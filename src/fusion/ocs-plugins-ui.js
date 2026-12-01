@@ -2,7 +2,7 @@
  'use strict';
  let current=null,pending=null;
  const apply=value=>{current=value;const render=window.store?.render;if(render){if(value.scripts)render.scripts=value.scripts;render.setting??={};render.setting.fusionOcsPlugins=value.preferences;}window.dispatchEvent(new CustomEvent('fusion-ocs-plugins',{detail:value}));return value;};
- async function action(method,input){if(pending)await pending;await window.__fusionSaveStore?.();pending=window.xingchanBridge[method](input).then(apply);try{return await pending;}finally{pending=null;}}
+ async function action(method,input){if(pending)await pending;await window.__fusionSaveStore?.();const before=current;pending=window.xingchanBridge[method](input).then(value=>{apply(value);if(before&&['changeOcsPlugins','checkOcsUpdate'].includes(method)&&input?.automatic!==true)void window.FusionRestartPrompts?.ocsChanged(before,value);return value;});try{return await pending;}finally{pending=null;}}
  const node=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e;};
  function mount(host){
   if(!host||host.__fusionOcsPlugins)return;host.__fusionOcsPlugins=true;

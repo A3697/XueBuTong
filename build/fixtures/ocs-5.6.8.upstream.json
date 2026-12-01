@@ -1,0 +1,7 @@
+{
+  "version": "5.6.8",
+  "sha256": "33c2b376afac9a157bfb45ddbcbb8c2ec0e4e1486819ae655fff6c014b02b6ae",
+  "source": "https://github.com/ocsjs/ocsjs/releases/download/5.6.8/ocs.user.js",
+  "release": "https://github.com/ocsjs/ocsjs/releases/tag/5.6.8",
+  "origin": "Unmodified official GitHub release asset downloaded 2026-11-28. GitHub marks v5.6.8 as latest; release date 2026-11-26."
+}

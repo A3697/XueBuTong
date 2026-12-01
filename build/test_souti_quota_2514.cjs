@@ -18,6 +18,7 @@ test('only explicit official quota results qualify for browser rotation',()=>{
  for(const body of [{errNo:0},{errNo:303},{errNo:410004},{errNo:15,errstr:'请求频繁，请验证'},{errNo:500,errstr:'请求失败'},{errNo:500,errstr:'会员权益不足'}])assert.equal(quotaResult('sse','data: '+JSON.stringify(body)+'\n\n'),null);
  assert.equal(quotaResult('screenshot','{"errNo":4002}'),null);
  assert.equal(methodFor('https://www.daxuesoutijiang.com/dxkits/dxai/submit/exercise/solve'),'solve');
+ assert.equal(methodFor('https://www.daxuesoutijiang.com/dxai/submit/pc/aisearch'),'sse');
  assert.equal(methodFor('https://www.daxuesoutijiang.com.evil.test/dxkits/dxai/submit/exercise/solve'),null);
 });
 test('quota observer ignores website requests and detaches after closing',async()=>{
@@ -26,4 +27,14 @@ test('quota observer ignores website requests and detaches after closing',async(
  send('https://course.example');await new Promise(setImmediate);assert.equal(events.length,0);
  identity='first';send('chrome-extension://'+EXTENSION_ID+'/options.html');await new Promise(setImmediate);assert.equal(events.length,1);assert.equal(events[0].identity,'first');
  observer.dispose();send('chrome-extension://'+EXTENSION_ID+'/options.html');await new Promise(setImmediate);assert.equal(events.length,1);assert.equal(context.listenerCount('response'),0);
+});
+
+test('browser observer handles successful-envelope restrictions without declaring quota exhaustion',()=>{
+ for(const mask of [1,true,'1']){
+  const text='data: '+JSON.stringify({errNo:0,data:{content:{showVipMask:mask}}})+'\n\n';
+  assert.equal(quotaResult('sse',text),null);
+  const result=quotaResult('sse',text,true);assert.equal(result.restriction,'entitlement');assert.equal(result.error,0);assert.equal(require('../src/fusion/soutijiang.cjs').classifyError(result),'blocked');
+ }
+ assert.equal(require('../src/fusion/soutijiang.cjs').classifyError(quotaResult('sse','data: {"errNo":0,"data":{"ban":1}}\n\n',true)),'blocked');
+ assert.equal(quotaResult('sse','data: {"errNo":0,"data":{"ban":0,"content":{"questionList":[]}}}\n\n',true),null);
 });

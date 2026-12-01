@@ -116,6 +116,7 @@ ipcMain.handle('fusion-html:about',event=>{
  if(![...windows.values()].some(win=>!win.isDestroyed()&&win.webContents===event.sender&&event.senderFrame===event.sender.mainFrame))throw Error('控制面板未授权');
  return openAbout();
 });
+controller.onRefreshHtml=async({uid})=>{const win=windows.get(uid);if(win&&!win.isDestroyed()&&!win.fusionClosePending)win.webContents.reload();};
 controller.onOpenHtml=async({uid,url,mode})=>{
   const native=mode==='native',endpoint=new URL(url),token=new URLSearchParams(endpoint.hash.slice(1)).get('t');
   if(native&&!token)throw Error('原生星蝉服务凭据缺失');
@@ -285,14 +286,23 @@ const handlers={
   if(decision.canceled)return {applied:false};
   const plan=transfer.parse(JSON.stringify(merge.finish(decision.decisions)));
   await stopSoutijiangHelpers();
-  return {applied:true,...transfer.apply(plan)};
+  return {applied:true,...transfer.apply(plan),importSummary:merge.summary(decision.decisions)};
  }
 };
 function isLabSender(event){const u=event.senderFrame?.url||'';return u.startsWith(publicRootUrl);}
 ipcMain.handle('xingchan-poc:focus-main',event=>{if(!isLabSender(event))throw Error('仅允许融合版主页面');const win=BrowserWindow.fromWebContents(event.sender);if(win&&!win.isDestroyed()){win.show();win.focus();}return true;});
+const RestartPolicy=require(path.join(lab,'src/restart-policy.cjs'));
+const restartSettingMethods=new Set(['saveSettings','syncNativeLogin','removeQuestionBank','importQuestionBanks']);
 for(const method of allowed)ipcMain.handle('xingchan-poc:'+method,async(event,payload)=>{
   if(!isLabSender(event))throw Error('仅允许学不通主页面调用此接口');
-  try{await ready;return await (handlers[method]?handlers[method](payload||{},event):controller[method](payload||{}));}catch(err){throw Error(String(err.message||'融合接口失败').replace(/([?&](?:key|token|t)=)[^&\s]+/gi,'$1[隐藏]'));}
+  try{
+    await ready;
+    const tracked=restartSettingMethods.has(method)&&payload?.uid;
+    const before=tracked?RestartPolicy.snapshot(controller,payload.uid):null;
+    const result=await (handlers[method]?handlers[method](payload||{},event):controller[method](payload||{}));
+    if(before){const affected=RestartPolicy.affected(before,RestartPolicy.snapshot(controller,payload.uid),{answerSettingsApplied:result?.answerSettingsApplied===true,enhanced:controller.runtimes.get(payload.uid)?.enhanced!==false});if(affected.length&&!event.sender.isDestroyed())event.sender.send('fusion-restart-required',{uid:payload.uid,modes:affected});}
+    return result;
+  }catch(err){throw Error(String(err.message||'融合接口失败').replace(/([?&](?:key|token|t)=)[^&\s]+/gi,'$1[隐藏]'));}
 });
 const filteredSessions=new WeakSet();
 const observedWindows=new WeakSet();
@@ -316,14 +326,14 @@ app.on('web-contents-created',(_event,contents)=>{
       for(const type of ['show','hide','minimize','restore'])mainWindow.on(type,notify);
     }
     const bridge=`Object.defineProperty(window,'__xingchanFusionPublicRoot',{value:${JSON.stringify(publicRootUrl)},writable:false});window.xingchanBridge=Object.freeze({apiVersion:1,${allowed.map(method=>`${method}:(payload)=>require('electron').ipcRenderer.invoke('xingchan-poc:${method}',payload)`).join(',')}});`;
-    await contents.executeJavaScript(bridge+';void 0;');
+    await contents.executeJavaScript(bridge+`;(()=>{const ipc=require('electron').ipcRenderer;ipc.removeAllListeners('fusion-restart-required');ipc.on('fusion-restart-required',(_event,change)=>window.FusionRestartPrompts?.request(change));})();void 0;`);
     await contents.executeJavaScript(fs.readFileSync(path.join(lab,'src','automation-config.js'),'utf8')+'\n;void 0;');
     await contents.executeJavaScript(fs.readFileSync(path.join(lab,'src','login-profiles.js'),'utf8')+'\n;void 0;');
     await contents.executeJavaScript(versionInfoScript);
     await contents.executeJavaScript(fs.readFileSync(path.join(lab,'src','version-ui.js'),'utf8'));
     const uiRoot=path.join(lab,'src','ocs-ui');
     await contents.insertCSS(fs.readFileSync(path.join(lab,'src/dialogs.css'),'utf8'));
-    for(const file of ['dialogs.js','answer-settings.js','account-tags.js','ai-config.js','ai-providers.js','soutijiang-ui.js','provider-config-ui.js','client-environment.js','enrollment-year.js','import-conflicts.js','account-form.js'])await contents.executeJavaScript(fs.readFileSync(path.join(lab,'src',file),'utf8')+'\n;void 0;');
+    for(const file of ['dialogs.js','restart-prompts.js','answer-settings.js','account-tags.js','ai-config.js','ai-providers.js','soutijiang-ui.js','provider-config-ui.js','client-environment.js','enrollment-year.js','import-conflicts.js','account-form.js'])await contents.executeJavaScript(fs.readFileSync(path.join(lab,'src',file),'utf8')+'\n;void 0;');
     const js=path.join(uiRoot,'renderer.js');const css=path.join(uiRoot,'renderer.css');
     if(fs.existsSync(css))await contents.insertCSS(fs.readFileSync(css,'utf8'));
     await contents.insertCSS(fs.readFileSync(path.join(lab,'src','workspace-ui.css'),'utf8'));

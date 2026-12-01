@@ -16,11 +16,13 @@ import json
 import re
 import threading
 from datetime import date
+from pathlib import Path
 from urllib.parse import urlsplit
 
 MAX_BODY = 65536
 UPSTREAM_TIMEOUT = 25
 _UNSET = object()
+_STUDY_PROMPTS = json.loads(Path(__file__).with_name('ai-study-prompts.json').read_text(encoding='utf-8'))
 
 
 class BridgeError(Exception):
@@ -60,6 +62,9 @@ def _configuration(payload, source):
     kind = payload.get('type')
     if kind not in ('single', 'multiple', 'judgement', 'completion', 'short'):
         raise BridgeError('question_type_invalid', 400)
+    task_kind = payload.get('taskKind', 'question')
+    if task_kind not in ('question', 'discussion') or (task_kind == 'discussion' and kind != 'short'):
+        raise BridgeError('question_task_kind_invalid', 400)
     local_ollama = source == 'ai' and isinstance(payload.get('ai'), dict) and payload['ai'].get('type') == 'ollama'
     key = _text(payload.get('key'), 4096, 'upstream_key_required', empty=local_ollama)
     if key != key.strip() or '\n' in key or '\r' in key or '\t' in key:
@@ -83,7 +88,7 @@ def _configuration(payload, source):
     blanks = payload.get('blankCount', 1 if kind == 'completion' else 0)
     if type(blanks) is not int or not 0 <= blanks <= 64 or (kind == 'completion' and blanks == 0):
         raise BridgeError('blank_count_invalid', 400)
-    result = {'title': title, 'type': kind, 'options': mapped, 'blankCount': blanks, 'key': key,
+    result = {'title': title, 'type': kind, 'taskKind': task_kind, 'options': mapped, 'blankCount': blanks, 'key': key,
               'courseName': _text(payload.get('courseName', ''), 500, empty=True),
               'enrollmentYear': _enrollment_year(payload.get('enrollmentYear'))}
     if source == 'ai':
@@ -283,7 +288,8 @@ class OriginalSearchService:
                  'short': QuestionType.SHORT_ANSWER}[config['type']]
         question = Question(stem=config['title'], qtype=qtype, options=[o['text'] for o in config['options']],
                             answer_num=config['blankCount'], course_name=config['courseName'],
-                            extra={'fusion_study_prompt': source == 'ai', 'fusion_enrollment_year': config['enrollmentYear']})
+                            extra={'fusion_study_prompt': source == 'ai', 'fusion_enrollment_year': config['enrollmentYear'],
+                                   'fusion_task_kind': config['taskKind'], 'fusion_question_type': config['type']})
         context = QueryContext(token=config['key'])
         session = _ObservedSession((self.session_factory or Session)(), judgement=source == 'ai' and config['type'] == 'judgement')
         try:
@@ -355,8 +361,25 @@ def explicit_refusal(answer):
         r'^\s*(?:(?:很抱歉|抱歉|对不起)[，,。!！\s]*)?(?:我(?:暂时)?(?:不能|无法)(?:为你|为您)?(?:解答|回答|提供答案)|(?:暂时)?(?:无法|不能)(?:解答|回答|提供答案)|unable to answer|I (?:cannot|can\x27t) answer)', answer, re.I))
 
 
+def study_prompt(question):
+    """Managed AI prompts: explicit task metadata separates discussions from short exams."""
+    extra = question.extra
+    kind = extra['fusion_question_type']
+    task = 'discussion' if extra.get('fusion_task_kind') == 'discussion' and kind == 'short' else 'question'
+    spec = _STUDY_PROMPTS['types'][kind]
+    course = str(getattr(question, 'course_name', '') or '当前课程').strip()[:500] or '当前课程'
+    student = student_description(extra.get('fusion_enrollment_year'))
+    lines = ['我是一名' + student + '，这是[' + course + ']课上的' + ('讨论题' if task == 'discussion' else '题目') + '。',
+             *_STUDY_PROMPTS[task], '题目类型：' + spec['label'], '题干：' + question.stem]
+    if kind == 'completion':
+        lines.append('填空数量：' + str(question.answer_num or 1) + ' 个')
+    if question.options:
+        lines.extend(['选项：', *(chr(65+i) + '. ' + option for i, option in enumerate(question.options))])
+    return '\n'.join([*lines, '作答要点：', spec['format'], *_STUDY_PROMPTS['output']])
+
+
 def install_short_answer_prompt():
-    """Fill the shipped 1.3.0 prompt's missing public SHORT_ANSWER branch."""
+    """Use managed task-specific prompts; preserve the native path when unmarked."""
     import core.question_bank.ai as ai
     from core.question_bank.models import QuestionType
     from functools import wraps
@@ -365,6 +388,8 @@ def install_short_answer_prompt():
         return
     @wraps(original)
     def build_prompt(question):
+        if getattr(question, 'extra', {}).get('fusion_study_prompt'):
+            return study_prompt(question)
         if question.qtype != QuestionType.SHORT_ANSWER:
             prompt = original(question)
         else:
@@ -372,10 +397,6 @@ def install_short_answer_prompt():
                 '\n\n作答要点：\n- 用文字直接回答题目，保留必要的步骤和分段。\n'
                 '- 最后一行必须是 JSON：{"answer": "答案正文"}。\n'
                 '- 无法解答时返回 {"answer": null}，JSON 后不要附加文字。')
-        if getattr(question, 'extra', {}).get('fusion_study_prompt'):
-            course = str(getattr(question, 'course_name', '') or '当前课程').strip()[:500]
-            student = student_description(question.extra.get('fusion_enrollment_year'))
-            prompt = '我是一名' + student + '，这是[' + course + ']课上的题目。\n' + prompt
         return prompt
     build_prompt._fusion_short_answer = True
     ai.build_prompt = build_prompt

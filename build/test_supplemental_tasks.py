@@ -86,6 +86,18 @@ class ExtraTests(unittest.TestCase):
         payload=self.posts()[0][2]['data'];self.assertEqual(payload['urlToken'],'fixture-page-token-261114');self.assertEqual(payload['classId'],'200');self.assertEqual(payload['bbsid'],'b'*32)
         self.assertEqual(self.posts()[0][2]['headers']['X-Requested-With'],'XMLHttpRequest')
         self.assertFalse(self.task.extra['completion_verified'])
+    def test_discussion_extracts_title_and_body_before_ordered_bank_query(self):
+        seen=[]
+        def query(batch, question, context):
+            seen.append(question)
+            return result()
+        value=self.execute(query)
+        self.assertTrue(value.success)
+        self.assertEqual(len(seen),1)
+        self.assertEqual(seen[0].stem,'我眼中的思想家 请结合课程回答')
+        self.assertEqual(int(seen[0].qtype),4)
+        self.assertEqual(seen[0].options,[])
+        self.assertEqual(seen[0].extra['fusion_task_kind'],'discussion')
     def test_missing_page_token_never_posts(self):
         self.session.token=False; value=self.execute();self.assertFalse(value.finished);self.assertFalse(self.posts());self.assertIn('提交凭据',value.message)
     def test_confirmed_completion_is_explicit_and_retries_do_not_duplicate_reply(self):
@@ -137,9 +149,12 @@ class ExtraTests(unittest.TestCase):
         state={**copy.deepcopy(POLICY),'runner':self.runner,'queried':0,'found':0}
         batch=SearchBatch(state)
         try:
-            with patch.object(requests,'Session',Gateway):batch.query(Question(stem='raw title',qtype=QuestionType.SHORT_ANSWER),None)
+            with patch.object(requests,'Session',Gateway):
+                for task in ('question','discussion'):
+                    batch.query(Question(stem='raw title',qtype=QuestionType.SHORT_ANSWER,extra={'fusion_task_kind':task}),None)
         finally:batch.close()
         self.assertEqual(captured[0]['courseName'],'思想理论课');self.assertEqual(captured[0]['title'],'raw title')
+        self.assertEqual([q['taskKind'] for q in captured],['question','discussion'])
     def test_questionnaire_completion_callback_requires_confirmed_submission(self):
         self.task.task_type='survey';self.task.extra.update(jtoken='fixture-token');self.task.extra['property'].update(module='insertvote',id='900')
         form=work.WorkForm(action='https://mooc1.chaoxing.com/submit',fields=[('answerwqbid','q1'),('typeq1','4')],questions=[work.WorkQuestion(stem='你的理解',qtype=4,question_id='q1')])

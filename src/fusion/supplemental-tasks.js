@@ -38,9 +38,10 @@
   throw Error('讨论页面未提供有效的提交凭据，请本人打开页面检查；未发布回复');
  }
  async function query(title,options,config,course){
+  const manual=globalThis.XBTManualMaterials.reason(title,'short');if(manual)throw Error(manual);
   const wrapper=config.answererWrappers?.find(bank=>bank.fusionManaged===true);if(!wrapper)throw Error('请在学不通为此账号配置并启用题库或 AI');
   const url=new URL(wrapper.url);if(url.protocol!=='http:'||url.hostname!=='127.0.0.1'||url.pathname!=='/fusion/answer')throw Error('学不通搜题连接配置无效');
-  const result=parseJSON(await request('POST',url.href,{question:{title,type:'short',options:[],blankCount:0,images:[],courseName:course||'',normalized:true}},{json:true,local:true,timeout:(config.answerWrapperHandlerTimeout||120)*1000+5000}),'搜题服务');
+  const result=parseJSON(await request('POST',url.href,{question:{title,type:'short',taskKind:'discussion',options:[],blankCount:0,images:[],courseName:course||'',normalized:true}},{json:true,local:true,timeout:(config.answerWrapperHandlerTimeout||120)*1000+5000}),'搜题服务');
   if(result.kind==='miss'&&result.explicitMiss)return null;
   if(result.kind!=='hit'||typeof result.answer!=='string'||!result.answer.trim())throw Error('未取得有效答案');
   return result.answer;

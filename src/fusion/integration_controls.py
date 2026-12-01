@@ -161,7 +161,15 @@ def install_routes(application, *, token, host, port, store, state=None):
             return JSONResponse({'error':'local_auth_failed'},status_code=403)
         return JSONResponse(submission_summary(store),headers={'Cache-Control':'no-store'})
 
+    async def resume_recovery(request: Request):
+        if not authorized(request):
+            return JSONResponse({'error':'local_auth_failed'},status_code=403)
+        if state is not None:
+            state.engine._emit_fn({'type':'integration.recovery-resume','payload':{}})
+        return JSONResponse({'resumed':True},headers={'Cache-Control':'no-store'})
+
     for path,handler,methods in (
+            ('/api/integration/recovery/resume',resume_recovery,['POST']),
             ('/api/integration/recovery/cancel',cancel_recovery,['POST']),
             ('/api/integration/queue/prune-pending',prune_pending,['POST']),
             ('/api/integration/answer-policy',answer_policy,['PUT']),

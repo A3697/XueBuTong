@@ -80,6 +80,7 @@
   state.unwatchCredentials=native.watchFusionCredentials(items=>{state.credentials.nativeChanged(items);emit();window.dispatchEvent(new Event('fusion-login-profiles-changed'));});
   native.setFusionBrowserActions({start,stop,restart,openHtml});
   state.unwatch=native.watchFusionProcesses(nativeChanged);nativeChanged();
+  window.FusionRestartPrompts?.initialize();
   try{state.prefs={...state.prefs,...await bridge.getWorkspacePreferences()};}catch{}
   emit();
   setTimeout(()=>{if(!state.disposed){window.FusionDefaultSetup?.maybePrompt().catch(notifyError);window.FusionLaunchPlans?.autoStart().catch(notifyError);}},0);
@@ -145,7 +146,7 @@
    const browserStart=button('启动浏览器',()=>profile(item.uid)?.launch(),'fusion-button fusion-primary-button');
    const starStart=button('启动星蝉',()=>start(item.uid),'fusion-button fusion-primary-button');
    const edit=button('账号设置',()=>{window.store.render.browser.currentBrowserUid=item.uid;location.hash='#/browsers';});actions.append(open,runningSplit,browserStart,starStart,edit);
-   const tasks=isStar?window.FusionStarMonitor.mount({host:splitHost,uid:item.uid,bridge:state.bridge,onError:notifyError,onSnapshot:snapshot=>{const speed=snapshot.progress?.playback?.beisu;if(!view.speedTouched&&!view.speedSaving&&!Object.hasOwn(state.prefs.speeds||{},item.uid)&&typeof speed==='number'&&Number.isFinite(speed)&&speed>=1&&speed<=1000)speedInput.value=String(speed);}}):null;
+   const tasks=isStar?window.FusionStarMonitor.mount({host:splitHost,uid:item.uid,bridge:state.bridge,onError:notifyError,onSnapshot:snapshot=>{view.video=snapshot.progress?.video;speedHint.textContent=window.FusionTaskState.playbackHint(view.video,state.prefs.autoVideo2x!==false);const speed=snapshot.progress?.playback?.beisu;if(!view.speedTouched&&!view.speedSaving&&!Object.hasOwn(state.prefs.speeds||{},item.uid)&&typeof speed==='number'&&Number.isFinite(speed)&&speed>=1&&speed<=1000)speedInput.value=String(speed);}}):null;
    if(tasks){splitHost.insertBefore(tasks.root,logPanel);tasks.setOnlyFailed(state.prefs.onlyFailed===true);}
    card.append(top,badges,playback,body,actions);
    const view={card,name,meta,mode,status,login,message,image,logs,logPanel,followButton,clearButton,tasks,open,restartButton,stopButton,browserStart,starStart,speedInput,speedButton,speedHint,modeValue:item.mode,pending:false,cursor:undefined,lines:[],generation:0,logGeneration:0,lastRequest:0,inViewport:false,follow:true,followFrame:0,logPointerActive:false,logTop:0,clearing:false,speedTouched:false,speedSaving:false,logEmpty:isStar?'等待后端日志…':'等待浏览器日志…',browserLogCursor:0,browserLogTail:'',browserLogSource:null,browserLogArray:null};
@@ -181,7 +182,8 @@
     const current=isStar?s?.state||'stopped':nativeLive?'running':nativeBusy?'starting':'stopped';
     const set=(element,value)=>{if(element.textContent!==value)element.textContent=value;};
     const originalStar=isStar&&s?.starEnhancementsEnabled===false;view.speedInput.disabled=originalStar;view.speedButton.disabled=originalStar||view.speedSaving;view.speedInput.parentElement.parentElement.hidden=originalStar;
-    set(view.speedHint,isStar?(state.prefs.autoVideo2x!==false?'自动 1× / 2× 已开启':'1～1000× · 下一视频生效'):'1～16× · 立即生效');
+    if(!activeStar)view.video=null;
+    set(view.speedHint,isStar?window.FusionTaskState.playbackHint(view.video,state.prefs.autoVideo2x!==false):'1～16× · 立即生效');
     set(view.name,item.name);set(view.meta,isStar?(s?.displayName?'登录姓名：'+s.displayName:'星蝉日志'):'浏览器画面');
     set(view.mode,isStar?(originalStar?'星蝉 1.3.1 原生':'星蝉'):'浏览器');view.mode.className='fusion-badge fusion-badge-kind';
     set(view.status,label[current]||current);view.status.className='fusion-badge fusion-state-'+current;
@@ -266,7 +268,7 @@
   if((state.native?.x||[]).some(p=>p.status!=='closed')){notify('请先在学不通中停止所有浏览器和星蝉任务，并结束正在进行的登录验证，再导入配置。');return;}
   let applied=false;importPending=true;try{
    await window.FusionAccountForm?.flush();await flushCredentials();await window.__fusionSaveStore?.();window.__fusionImportInProgress=true;
-   const result=await state.bridge.importConfig(input&&typeof input.filePath==='string'?{filePath:input.filePath}:undefined);if(result?.applied){applied=true;sessionStorage.setItem('fusion-import-complete',String(result.accountCount));void state.native.r.webContents.call('reload');}
+   const result=await state.bridge.importConfig(input&&typeof input.filePath==='string'?{filePath:input.filePath}:undefined);if(result?.applied){applied=true;sessionStorage.setItem('fusion-import-complete',JSON.stringify(result.importSummary||{total:result.accountCount}));void state.native.r.webContents.call('reload');}
   }catch(error){notify(String(error?.message||'导入失败，原配置已保留。').replace(/^Error invoking remote method '[^']+': (?:Error: )?/,''));}finally{importPending=false;if(!applied)window.__fusionImportInProgress=false;}
  }
  let toastTimer=null;
@@ -283,5 +285,12 @@
   try{const electron=require('electron'),filePath=electron.webUtils?.getPathForFile?electron.webUtils.getPathForFile(files[0]):files[0].path;if(!filePath)throw Error('无法读取拖入文件的位置，请使用工具菜单中的导入配置。');await importData({filePath});}catch(error){notify(error.message||'无法读取拖入的配置文件。');}
  },true);
  window.dispatchEvent(new Event('fusionworkspace-ready'));
- const imported=sessionStorage.getItem('fusion-import-complete');if(imported!==null){sessionStorage.removeItem('fusion-import-complete');notify('已导入 '+imported+' 个账号及对应配置。');}
+ const imported=sessionStorage.getItem('fusion-import-complete');if(imported!==null){
+  sessionStorage.removeItem('fusion-import-complete');let summary;try{summary=JSON.parse(imported);}catch{}
+  const count=value=>Number.isSafeInteger(value)&&value>=0;
+  if(summary&&['incoming','added','updated','skipped','unchanged','total'].every(key=>count(summary[key]))&&summary.incoming===summary.added+summary.updated+summary.skipped+summary.unchanged){
+   const details=['新增 '+summary.added+' 个','更新 '+summary.updated+' 个'];if(summary.skipped)details.push('跳过 '+summary.skipped+' 个');if(summary.unchanged)details.push('无需更改 '+summary.unchanged+' 个');
+   notify('已处理本次导入的 '+summary.incoming+' 个账号：'+details.join('，')+'；当前共 '+summary.total+' 个账号。');
+  }else{const total=typeof summary==='number'?summary:summary?.total;notify('配置已导入'+(count(total)?'，当前共有 '+total+' 个账号':'')+'。');}
+ }
 })();

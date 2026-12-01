@@ -36,7 +36,7 @@ for(const q of cases)test('Soutijiang screenshot and solve parse '+q.type+' with
  const screenshot=q.type==='multiple'?{stem:q.title+'\nA. 丙\nB. 甲\nC. 乙',answer:'AC'}:{stem:q.title,answer:raw};
  assert.deepEqual(parseScreenshot(q,{message:{errNo:0,list:[{question:screenshot.stem,answer:screenshot.answer}]}}),{kind:'hit',answer:q.answer});
  assert.deepEqual(parseSolve(q,{errNo:0,result:{answer:q.answer}}),{kind:'hit',answer:q.answer});
- assert.deepEqual(parseScreenshot(q,{message:{errNo:0,list:[]}}),{kind:'miss',explicitMiss:true});assert.deepEqual(parseSolve(q,{errNo:0,result:{answer:''}}),{kind:'miss',explicitMiss:true});
+ assert.deepEqual(parseScreenshot(q,{message:{errNo:0,list:[]}}),{kind:'miss',explicitMiss:true});assert.throws(()=>parseSolve(q,{errNo:0,result:{answer:''}}),e=>e.code==='soutijiang_response_incomplete');
  assert.throws(()=>parseScreenshot(q,{message:{errNo:0}}));assert.throws(()=>parseSolve(q,{errNo:0}));
 });
 

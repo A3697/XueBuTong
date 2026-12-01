@@ -18,7 +18,8 @@ class Engine:
     def __init__(self, store):
         self.store, self.logged_in, self.is_running = store, True, True
         self.course = types.SimpleNamespace(course_id='1', clazz_id='2', cpi='3')
-        self.queue = [types.SimpleNamespace(course=self.course, chapter_id='0', status='running')]
+        old_course = types.SimpleNamespace(course_id='8', clazz_id='9', cpi='3')
+        self.queue = [types.SimpleNamespace(course=old_course, chapter_id='0', status='running')]
         self.calls, self.events = [], []
         self.stops = True
     def emit(self, event):
@@ -84,7 +85,7 @@ class WatchTests(unittest.TestCase):
         self.assertEqual(store[SEEN], {'1:2:4': True})
         self.assertFalse(watch.suspended)
 
-    def test_unknown_does_not_requeue_and_close_reopen_does(self):
+    def test_unknown_and_close_reopen_do_not_requeue_accepted_work(self):
         watch, engine, _, clock = self.make()
         watch.tick()
         count = len(engine.calls)
@@ -94,7 +95,7 @@ class WatchTests(unittest.TestCase):
         self.rows = [{'chapter_id': '4', 'available': False}]; clock[0] += 61; watch.tick()
         self.rows = [{'chapter_id': '4', 'available': True, 'pending': True}]; clock[0] += 61; watch.tick()
         self.assertEqual(len(engine.queue), 2)
-        self.assertGreater(len(engine.calls), count)
+        self.assertEqual(len(engine.calls), count)
 
     def test_failed_stop_never_reorders_or_starts(self):
         watch, engine, store, _ = self.make(); engine.stops = False
@@ -106,6 +107,7 @@ class WatchTests(unittest.TestCase):
     def test_current_chapter_already_running_is_not_restarted(self):
         watch, engine, store, _ = self.make()
         engine._active_index = 0
+        engine.queue[0].course = engine.course
         engine.queue[0].current_chapter_id = '4'
         watch.tick()
         self.assertEqual(engine.calls, [])
@@ -118,6 +120,157 @@ class WatchTests(unittest.TestCase):
         watch.tick()
         self.assertEqual(engine.calls[:3], ['stop', 'reload:4', 'move'])
         self.assertIs(engine.queue[0], item)
+        self.assertEqual(store[SEEN], {'1:2:4': True})
+
+    def test_waiting_whole_course_owns_known_chapters_without_extra_items(self):
+        watch, engine, store, clock = self.make()
+        queued = types.SimpleNamespace(course=engine.course, chapter_id='0', mode='task', status='ready',
+            chapters=[types.SimpleNamespace(chapter_id='4', status='open')], chapter_state={'4': 'pending'})
+        engine.queue.append(queued)
+        for _ in range(4):
+            watch.tick(); clock[0] += 61
+        self.assertEqual(engine.calls, [])
+        self.assertEqual(len(engine.queue), 2)
+        self.assertEqual(store[SEEN], {'1:2:4': True})
+
+    def test_active_whole_course_does_not_split_other_pending_chapters(self):
+        watch, engine, store, _ = self.make()
+        engine.queue[0] = types.SimpleNamespace(course=engine.course, chapter_id='0', status='running',
+            current_chapter_id='3', chapters=[types.SimpleNamespace(chapter_id='4', status='open')],
+            chapter_state={'4': 'pending'})
+        engine._active_index = 0
+        watch.tick()
+        self.assertEqual(engine.calls, [])
+        self.assertEqual(store[SEEN], {'1:2:4': True})
+
+    def test_whole_course_does_not_hide_a_genuinely_new_chapter(self):
+        watch, engine, store, _ = self.make()
+        engine.queue[0].course = engine.course
+        engine.queue[0].chapters = [types.SimpleNamespace(chapter_id='3', status='open')]
+        engine.queue[0].chapter_state = {'3': 'running'}
+        watch.tick()
+        self.assertEqual(engine.calls[:3], ['stop', 'add:4', 'move'])
+        self.assertEqual(store[SEEN], {'1:2:4': True})
+
+    def test_whole_course_does_not_hide_a_previously_closed_chapter(self):
+        watch, engine, store, _ = self.make()
+        engine.queue[0].course = engine.course
+        engine.queue[0].chapters = [types.SimpleNamespace(chapter_id='4', status='close')]
+        engine.queue[0].chapter_state = {'4': 'pending'}
+        watch.tick()
+        self.assertIn('add:4', engine.calls)
+        self.assertEqual(store[SEEN], {'1:2:4': True})
+
+    def test_queued_exact_chapter_is_not_reloaded_or_restarted(self):
+        for status in ('pending', 'ready', 'loading', 'running', 'paused'):
+            with self.subTest(status=status):
+                watch, engine, store, _ = self.make()
+                item = types.SimpleNamespace(course=engine.course, chapter_id='4', mode='task', status=status)
+                engine.queue.append(item)
+                watch.tick()
+                self.assertEqual(engine.calls, [])
+                self.assertEqual(store[SEEN], {'1:2:4': True})
+
+    def test_homework_item_does_not_cover_chapter_tasks(self):
+        watch, engine, store, _ = self.make()
+        engine.queue.append(types.SimpleNamespace(course=engine.course, chapter_id='0', mode='homework', status='ready'))
+        watch.tick()
+        self.assertIn('add:4', engine.calls)
+
+    def test_combined_course_item_covers_chapter_tasks(self):
+        watch, engine, store, _ = self.make()
+        item = types.SimpleNamespace(course=engine.course, chapter_id='0', mode='both', status='ready')
+        engine.queue.append(item)
+        watch.tick()
+        self.assertEqual(engine.calls, [])
+        self.assertEqual(item.mode, 'both')
+        self.assertEqual(store[SEEN], {'1:2:4': True})
+
+    def test_completed_combined_chapter_is_reused_without_changing_mode(self):
+        watch, engine, store, _ = self.make()
+        item = types.SimpleNamespace(course=engine.course, chapter_id='4', mode='both', status='done')
+        engine.queue.append(item)
+        watch.tick()
+        self.assertEqual(engine.calls[:3], ['stop', 'reload:4', 'move'])
+        self.assertIs(engine.queue[0], item)
+        self.assertEqual(item.mode, 'both')
+
+    def test_closed_unclaimed_chapter_can_open_once(self):
+        watch, engine, store, clock = self.make([{'chapter_id': '4', 'available': False}])
+        watch.tick()
+        self.assertEqual(store[SEEN], {'1:2:4': False})
+        self.assertEqual(engine.calls, [])
+        self.rows = [{'chapter_id': '4', 'available': True, 'pending': True}]
+        clock[0] += 61; watch.tick()
+        self.assertEqual(engine.calls.count('add:4'), 1)
+        clock[0] += 61; watch.tick()
+        self.assertEqual(engine.calls.count('add:4'), 1)
+
+    def test_accepted_claim_survives_failed_start_and_restart(self):
+        watch, engine, store, clock = self.make()
+        def fail_start(*args, **kwargs):
+            raise RuntimeError('synthetic start failure')
+        engine.start_run = fail_start
+        watch.tick()
+        self.assertEqual(watch.status, 'error')
+        self.assertEqual(store[SEEN], {'1:2:4': True})
+        fresh_engine = Engine(store)
+        fresh_watch = CourseWatch(fresh_engine, store, reader=lambda *_: self.rows, clock=lambda: clock[0])
+        fresh_watch.tick()
+        self.assertEqual(fresh_engine.calls, [])
+
+    def test_manual_removal_is_not_undone_by_resume_or_restart(self):
+        watch, engine, store, clock = self.make()
+        watch.tick()
+        engine.queue_remove(0)
+        watch.resume(); clock[0] += 61; watch.tick()
+        self.assertEqual(engine.calls.count('add:4'), 1)
+        fresh_engine = Engine(store)
+        fresh_watch = CourseWatch(fresh_engine, store, reader=lambda *_: self.rows, clock=lambda: clock[0])
+        fresh_watch.configure({'enabled': True, 'interval_seconds': 60,
+                              'courses': [{'course_id': '1', 'clazz_id': '2'}]})
+        fresh_watch.tick()
+        self.assertEqual(fresh_engine.calls, [])
+
+    def test_concurrent_scan_does_not_enter_reader_twice(self):
+        watch, engine, store, _ = self.make()
+        entered, release, reads = threading.Event(), threading.Event(), []
+        def reader(*args):
+            reads.append(True); entered.set()
+            self.assertTrue(release.wait(2))
+            return self.rows
+        watch.reader = reader
+        first = threading.Thread(target=watch.tick)
+        first.start()
+        try:
+            self.assertTrue(entered.wait(1))
+            second = threading.Thread(target=watch.tick)
+            second.start(); second.join(1)
+            self.assertFalse(second.is_alive())
+            self.assertEqual(len(reads), 1)
+            release.set(); first.join(2)
+            self.assertFalse(first.is_alive())
+            self.assertEqual(engine.calls.count('add:4'), 1)
+        finally:
+            release.set(); first.join(2)
+
+    def test_duplicate_observations_only_admit_one_item(self):
+        row = {'chapter_id': '4', 'available': True, 'pending': True}
+        watch, engine, store, _ = self.make([row, dict(row)])
+        watch.tick()
+        self.assertEqual(engine.calls.count('add:4'), 1)
+        self.assertFalse(any(str(call).startswith('reload:') for call in engine.calls))
+
+    def test_queue_added_after_read_is_not_interrupted(self):
+        watch, engine, store, _ = self.make()
+        dispatch = watch.dispatch
+        def intervening_add(course, chapter_ids, generation):
+            engine.queue.append(types.SimpleNamespace(course=course, chapter_id='0', status='ready'))
+            return dispatch(course, chapter_ids, generation)
+        watch.dispatch = intervening_add
+        watch.tick()
+        self.assertEqual(engine.calls, [])
+        self.assertTrue(engine.is_running)
         self.assertEqual(store[SEEN], {'1:2:4': True})
 
     def test_manual_stop_during_switch_has_priority(self):
@@ -211,7 +364,7 @@ class WatchTests(unittest.TestCase):
             self.assertEqual(engine.queue, [original])
             self.assertTrue(watch.suspended)
             self.assertFalse(any(isinstance(call, tuple) and call[0] == 'start' for call in engine.calls))
-            self.assertEqual(store.get(SEEN, {}), {})
+            self.assertEqual(store.get(SEEN, {}), {'1:2:4': True})
         finally:
             watch.close()
             worker.join(1)
@@ -265,6 +418,41 @@ class WatchTests(unittest.TestCase):
         self.assertEqual(calls, ['6', '7', '8'])
         self.assertEqual(rows, [{'chapter_id': '4', 'available': False}, {'chapter_id': '5', 'available': False},
             {'chapter_id': '6', 'available': True, 'pending': True}, {'chapter_id': '8', 'available': True, 'pending': False}])
+
+    def test_reader_fetches_only_unclaimed_chapter_cards(self):
+        watch, engine, _, _ = self.make()
+        engine._fusion_course_watch = watch
+        watch.seen = {'1:2:4': True, '1:2:5': False}
+        engine.session = object()
+        tree = types.SimpleNamespace(chapters=[types.SimpleNamespace(chapter_id=cid, status='open', parent_node_id='0')
+            for cid in ('4', '5', '6')], face_check=False, status=types.SimpleNamespace(face_check=False, filed=False))
+        calls = []
+        def fetch(*args, chapter_id, **kwargs):
+            calls.append(chapter_id)
+            return types.SimpleNamespace(face_check=False, diag={}, points=[types.SimpleNamespace(task_type='video', finished=False, extra={'is_job': True})])
+        fake = types.SimpleNamespace(fetch_chapter_tree=lambda *args, **kwargs: tree, fetch_task_points_ex=fetch)
+        with patch.dict(sys.modules, {'core': types.ModuleType('core'), 'core.taskpoint': fake}):
+            rows = read_course(engine, engine.course, lambda: False)
+        self.assertEqual(calls, ['5', '6'])
+        self.assertEqual([row['chapter_id'] for row in rows], ['5', '6'])
+
+    def test_reader_refreshes_tree_but_no_cards_when_all_chapters_are_claimed(self):
+        watch, engine, _, _ = self.make()
+        engine._fusion_course_watch = watch
+        watch.seen = {'1:2:4': True}
+        engine.session = object()
+        tree = types.SimpleNamespace(chapters=[types.SimpleNamespace(chapter_id='4', status='open', parent_node_id='0')],
+            face_check=False, status=types.SimpleNamespace(face_check=False, filed=False))
+        catalogues = []
+        def catalogue(*args, **kwargs):
+            catalogues.append(True)
+            return tree
+        fake = types.SimpleNamespace(fetch_chapter_tree=catalogue,
+            fetch_task_points_ex=lambda *args, **kwargs: self.fail('claimed chapter must not request cards'))
+        with patch.dict(sys.modules, {'core': types.ModuleType('core'), 'core.taskpoint': fake}):
+            rows = read_course(engine, engine.course, lambda: False)
+        self.assertEqual(rows, [])
+        self.assertEqual(catalogues, [True])
 
 
 if __name__ == '__main__':

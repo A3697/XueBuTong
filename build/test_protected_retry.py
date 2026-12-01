@@ -8,6 +8,7 @@ _run_loop, _run_lazy, _make_runner and TaskRunner execute their shipped code.
 from pathlib import Path
 import argparse
 import dataclasses
+import html.parser  # Match the host bootstrap before upstream's partial html package.
 import json
 import os
 import socket

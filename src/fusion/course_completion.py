@@ -77,7 +77,7 @@ def read_completion(engine, course_id, clazz_id, include_homework):
             if engine.session is None:
                 raise ValueError('not_logged_in')
             rows = fetch_homework_list(engine.session, course.course_id, course.clazz_id,
-                                       course.cpi, timeout=20)
+                                       course.cpi, timeout=20, recovery=False)
             result['homework'] = homework_summary(rows)
         except Exception as error:
             result['homework'] = {'known': False, 'complete': None}

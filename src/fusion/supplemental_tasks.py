@@ -11,6 +11,7 @@ from html.parser import HTMLParser
 import re
 from urllib.parse import quote, urlencode, urljoin, urlsplit
 import uuid
+from manual_materials import reason as manual_material_reason
 
 MISS='所有搜题方式均未找到可用答案，请本人填写'
 TYPES={'insertbbs':'discussion','inserttopic':'discussion','discussion':'discussion',
@@ -21,7 +22,7 @@ def text(value):
     return re.sub(r'\s+',' ',unescape(re.sub(r'<[^>]*>',' ',str(value or '')))).strip()
 
 def manual_reason(title, options=(), kind='short'):
-    return '' if text(title) else '未取得题目内容，请本人检查'
+    return manual_material_reason(title,kind) if text(title) else '未取得题目内容，请本人检查'
 
 def checked_url(value, base=''):
     value=urljoin(base,value);url=urlsplit(value)
@@ -83,11 +84,12 @@ class Executor:
         except Exception:
             return self.manual(task,'任务页面读取或提交未确认，请打开课程检查；未标记完成')
         finally:batch.close()
-    def query(self,batch,title,kind='short',options=(),blank_count=0):
+    def query(self,batch,title,kind='short',options=(),blank_count=0,task_kind='question'):
         from core.question_bank.models import Question,QuestionType
         from answer_policy import TYPES
         code=next(k for k,v in TYPES.items() if v==kind)
-        return batch.query(Question(stem=title,qtype=QuestionType(code),options=list(options),answer_num=blank_count),None)
+        return batch.query(Question(stem=title,qtype=QuestionType(code),options=list(options),answer_num=blank_count,
+                                    extra={'fusion_task_kind':task_kind}),None)
     def confirm(self,task,runner):
         from core.taskpoint import fetch_task_points
         ctx=context(task,runner);job=str(task.extra.get('job_id') or (task.extra.get('property') or {}).get('jobid') or '')
@@ -124,7 +126,7 @@ class Executor:
         if reason:return self.manual(task,reason)
         if data.get('lock_reply') not in (None,False,0,'0') or (data.get('userAuth') or {}).get('operationAuth',{}).get('reply')!=1:
             return self.manual(task,'讨论当前不允许回复')
-        result=self.query(batch,title)
+        result=self.query(batch,title,task_kind='discussion')
         if not result.success:return self.manual(task,MISS)
         answer=result.answer.normalized or result.answer.raw
         minimum=int(prop.get('replywordnum') or 0)

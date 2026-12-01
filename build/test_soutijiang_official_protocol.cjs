@@ -126,8 +126,26 @@ for(const spec of specs){
   const options=setupOptions(spec),sse=setupSse(spec),session=await coreSession(options,sse);
   try{
    sse.events([{event:'message',data:'{"errNo":303,"errstr":"mock expired"}'}]);const result=await session.screenshot('data:image/jpeg;base64,bW9jaw==',3000);assert.equal(result.message.errNo,303);assert.equal(sse.requests.length,1);
-   sse.events([{transportError:true}]);await assert.rejects(session.screenshot('data:image/jpeg;base64,bW9jaw==',3000),/official_screenshot_transport_error/);assert.equal(sse.requests.length,2);
+   sse.events([{transportError:true}]);await assert.rejects(session.screenshot('data:image/jpeg;base64,bW9jaw==',3000),e=>e.code==='soutijiang_network_error');assert.equal(sse.requests.length,2);
    options.respond({errNo:303,data:{}});const before=sse.requests.length,failed=await session.screenshot('data:image/jpeg;base64,bW9jaw==',3000);assert.equal(failed.message.errNo,303);assert.equal(sse.requests.length,before);
+  }finally{await session.close();}
+ });
+ test(`official ${spec.version}: real modules replay numeric entitlement mask without questions`,{skip},async()=>{
+  const options=setupOptions(spec),sse=setupSse(spec),session=await coreSession(options,sse);
+  try{
+   sse.events([{event:'recognition',data:JSON.stringify({errNo:0,data:{contentType:28}})},{event:'notification',data:JSON.stringify({errNo:0,data:{contentType:28,ban:0,content:{activityId:'fixture',showVipMask:1,imgUrl:'https://example.invalid/vip.png'}}})}]);
+   const result=await session.screenshot('data:image/jpeg;base64,bW9jaw==',3000);
+   assert.throws(()=>require('../src/fusion/soutijiang.cjs').parseScreenshot({type:'judgement',title:'fixture',options:[]},result),e=>e.code==='soutijiang_answer_restricted');
+   assert.equal(sse.requests.length,1);assert.equal(sse.requests[0].options.signal.aborted,true);
+  }finally{await session.close();}
+ });
+ test(`official ${spec.version}: screenshot AI tab uses its own stream and preserves all answer chunks`,{skip},async()=>{
+  const options=setupOptions(spec),sse=setupSse(spec),session=await coreSession(options,sse);
+  try{
+   sse.events([{event:'recognition',data:JSON.stringify({errNo:0,data:{answerId:'fixture'}})},...['# 解析\n计算。\n# 答案\n','A：','264271'].map(text=>({event:'notification',data:JSON.stringify({errNo:0,data:{content:{text}}})})),{event:'finish',data:'{"errNo":0}'}]);
+   const result=await session.screenshotAi('data:image/jpeg;base64,bW9jaw==',3000);assert.equal(result.message.aiText,'# 解析\n计算。\n# 答案\nA：264271');
+   assert.equal(sse.requests.length,1);const request=sse.requests[0];assert.equal(request.url,'https://www.daxuesoutijiang.com/dxai/submit/pc/aisearch');
+   const params=new URLSearchParams(request.options.body);assert.equal(params.get('picType'),'1');assert.equal(params.get('image'),'data:image/jpeg;base64,bW9jaw==');assert.equal(params.get('fromPage'),'collegepcpi');assert.equal(params.get('sessionId'),'mock-session');assert.equal(request.options.signal.aborted,true);
   }finally{await session.close();}
  });
  test(`official ${spec.version}: solve handler and API preserve request fields and response`,{skip},async()=>{

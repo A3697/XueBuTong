@@ -75,12 +75,12 @@
   const universalPage=pages.get('universal');universalPage.append(el('p','xc-poc-note','沿用星蝉原题库接口，与普通题库 JSON 解析相互独立。'));
   const universalKey=field(universalPage,'万能题库 Key',{password:true}),universalStatus=el('p','xc-poc-key-preview',snapshot.xingchanBank.keyPreview?'已保存：'+snapshot.xingchanBank.keyPreview:'未配置，默认关闭');universalKey.maxLength=8192;universalKey.placeholder='留空保留已保存密钥';
   const clear=button('清除万能题库配置',async()=>{if(await confirmRemove('万能题库')){universalKey.value='';universalCleared=true;universalStatus.textContent='将在点击“确定”后清除';clear.disabled=true;}},{danger:true});clear.disabled=!snapshot.xingchanBank.hasKey;universalPage.append(universalStatus,clear);universalKey.oninput=()=>{if(universalKey.value){universalCleared=false;clear.disabled=false;}};
-  const soutiUI=window.FusionSoutijiangUI.mount(pages.get('soutijiang'),{uid,bridge,enabled:snapshot.soutijiangEnabled});
+  const soutiUI=window.FusionSoutijiangUI.mount(pages.get('soutijiang'),{uid,bridge,enabled:snapshot.soutijiangEnabled,methods:snapshot.soutijiangMethods});
   renderBanks();renderAI();select(initialTab);
   const dialog=window.FusionDialogs.open({title:'题库配置',content:body,buttons:['取消','确定'],defaultId:1,cancelId:0,onAction:async index=>{
    if(index!==1)return;if(json.value.trim())throw Error('普通题库中还有未解析的 JSON，请先“解析并添加”，或清空后再确定。');
    reconcile();const bankMethod=methods.find(m=>m.id==='xingchan-bank');if(universalCleared)bankMethod.enabled=false;else if(universalKey.value&&!snapshot.xingchanBank.hasKey)bankMethod.enabled=true;
-   await save({questionBankConfig:B.parse(banks.map(bank=>bank.wrapper)).json,aiConfigurations:ais,searchMethods:methods,xingchanBankKey:universalKey.value,clearXingchanBankKey:universalCleared,soutijiangEnabled:soutiUI.enabled});
+   await save({questionBankConfig:B.parse(banks.map(bank=>bank.wrapper)).json,aiConfigurations:ais,searchMethods:methods,xingchanBankKey:universalKey.value,clearXingchanBankKey:universalCleared,soutijiangEnabled:soutiUI.enabled,soutijiangMethods:soutiUI.methods});
   }});dialog.panel.classList.add('fusion-provider-dialog');const abort=()=>dialog.close();signal?.addEventListener('abort',abort,{once:true});
   if(editId)Promise.resolve().then(()=>active&&(A.isId(editId)?editAI(editId):editId==='soutijiang'?select('soutijiang'):editId==='xingchan-bank'?select('universal'):editBank(editId))).catch(error=>window.FusionDialogs.alert(error.message));
   await dialog.result;signal?.removeEventListener('abort',abort);active=false;soutiUI.dispose();child?.close();banks=[];ais=[];universalKey.value='';json.value='';body.replaceChildren();

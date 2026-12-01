@@ -6,7 +6,7 @@ function methodFor(url){
   const pathname=u.pathname.replace(/^\/dxkits(?=\/)/,'');
   if(pathname==='/dxai/submit/exercise/solve')return 'solve';
   if(pathname==='/dxtools/pc/picsearch')return 'screenshot';
-  if(u.pathname==='/dxkits/aisearch/pc/askstream')return 'sse';
+  if(u.pathname==='/dxkits/aisearch/pc/askstream'||pathname==='/dxai/submit/pc/aisearch')return 'sse';
  }catch{}return null;
 }
 function quotaResult(method,text,includeAttention=false){
@@ -16,6 +16,12 @@ function quotaResult(method,text,includeAttention=false){
   for(const block of text.split(/\r?\n\r?\n/)){const data=block.split(/\r?\n/).filter(line=>line.startsWith('data:')).map(line=>line.slice(5).trimStart()).join('\n');if(data)try{values.push(JSON.parse(data));}catch{}}
  }else try{values.push(JSON.parse(text));}catch{}
  for(const value of values){const result={error:value?.errNo,message:String(value?.errstr||value?.data?.errstr||'').slice(0,500),method:method==='solve'?'solve':'screenshot',...(method==='sse'?{protocol:'sse'}:{})};
+  if(includeAttention&&result.error===0){
+   let content=value.data?.content;try{if(typeof content==='string')content=JSON.parse(content);}catch{continue;}
+   const flag=v=>v===true||v===1||v==='1'||v==='true';
+   if(flag(content?.showVipMask)||flag(value.result?.showVipMask)||flag(value.result?.answerHide))return {...result,restriction:'entitlement',message:'官方答案需要会员权益'};
+   if(flag(value.data?.ban))return {...result,message:'官方要求本人完成验证'};
+  }
   if(Number.isInteger(result.error)&&result.error!==0&&['quota',...(includeAttention?['login','blocked']:[])].includes(classifyError(result)))return result;
  }return null;
 }

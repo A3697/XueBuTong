@@ -39,9 +39,21 @@ function alignScreenshotOptions(question,stem,answer){
 function normalizedAnswer(question,value){
  if(typeof value==='string'){
   value=plain(value).replace(/^(?:(?:正确|参考)?答案|选项)\s*[:：]\s*/u,'').trim();
-  if(question.type==='completion'&&/^\[/.test(value)){try{const parsed=JSON.parse(value);if(Array.isArray(parsed))value=parsed;}catch{}}
+  if(['completion','multiple'].includes(question.type)&&/^\[/.test(value)){try{const parsed=JSON.parse(value);if(Array.isArray(parsed))value=parsed;}catch{}}
  }
  if(Array.isArray(value))value=value.map(item=>typeof item==='string'?plain(item):item);
+ if(['single','multiple'].includes(question.type)){
+  const choice=item=>{
+   if(typeof item!=='string')return item;
+   const text=item.replace(/\*\*/g,'').trim();
+   if(/^[A-Z](?:[\s,;、/|]*[A-Z])*[。.]?$/.test(text))return text.replace(/[\s,;、/|。.]/g,'');
+   const labeled=text.match(/^[A-Z]\s*[.、:：)）]\s*(.+)$/u);
+   if(labeled){const rows=question.options.filter(x=>comparable(x.text)===comparable(labeled[1]));if(rows.length===1)return rows[0].label;}
+   return text;
+  };
+  if(typeof value==='string'&&question.type==='multiple'&&/\n|;\s*[A-Z]\s*[.、:：)）]/.test(value))value=value.split(/\n+|;\s*(?=[A-Z]\s*[.、:：)）])/).filter(x=>x.trim());
+  value=Array.isArray(value)?value.map(choice):choice(value);
+ }
  if(question.type==='judgement'&&typeof value==='string'){
   // Official screenshot results include e.g. "A. 正确". The text carries the
   // truth value; its letter belongs to the provider's option order, not ours.
@@ -51,6 +63,24 @@ function normalizedAnswer(question,value){
  }
  try{return require('./gateway/index.cjs').normalizeBankAnswer(question,value);}
  catch{throw new SoutijiangError('soutijiang_answer_invalid','搜题酱答案格式无法可靠匹配当前题目');}
+}
+function parseScreenshotAi(question,response){
+ const data=response?.message;
+ if(!data||!Number.isInteger(data.errNo))throw new SoutijiangError('soutijiang_response_invalid','搜题酱截图 AI 响应格式已变化');
+ if(data.errNo!==0)return {error:data.errNo,message:data.errstr||'',method:'screenshot',protocol:'sse'};
+ if(data.info?.showVipMask)throw new SoutijiangError('soutijiang_answer_restricted','搜题酱未开放本次截图 AI 答案');
+ if(typeof data.aiText!=='string'||!data.aiText.trim())throw new SoutijiangError('soutijiang_response_incomplete','搜题酱截图 AI 未返回完整答案');
+ // Read the final answer section, never option letters from the analysis.
+ const text=plain(data.aiText).replace(/\*\*/g,'');
+ const headings=[...text.matchAll(/^(?:[ \t]*#{1,6}[ \t]*)?(?:(?:参考|正确|最终)?答案)(?=[:：\s]|$)[ \t]*[:：]?[ \t]*/gm)];
+ const last=headings.at(-1),answer=(last?text.slice(last.index+last[0].length).split(/\n[ \t]*#{1,6}[ \t]+/)[0]:text).trim();
+ if(!answer||/^(?:抱歉|对不起|无法(?:解答|回答|确定|识别)|未能(?:解答|识别)|没有(?:找到|识别到))/.test(answer))throw new SoutijiangError('soutijiang_answer_unavailable','搜题酱 AI 未给出可用答案，未将其视为题库无答案');
+ let value=answer;
+ if(question.type==='completion'&&question.blankCount>1&&!/^\[/.test(answer)){
+  const rows=answer.split(/\n+/).filter(x=>x.trim());
+  if(rows.length===question.blankCount&&rows.every(x=>/^\s*(?:第?\d+[.、:：)）]|[（(]\d+[)）])\s*\S/.test(x)))value=rows.map(x=>x.replace(/^\s*(?:第?\d+[.、:：)）]|[（(]\d+[)）])\s*/,''));
+ }
+ return {kind:'hit',answer:normalizedAnswer(question,value)};
 }
 function parseScreenshot(question,response){
  const data=response?.message;
@@ -64,7 +94,7 @@ function parseScreenshot(question,response){
   if(!item||typeof item!=='object')throw new SoutijiangError('soutijiang_response_invalid','搜题酱题目列表格式异常');
   // The official renderer treats the final AI entry as a separate placeholder.
   const stem=typeof item.question==='string'?item.question:item.question?.content;
-  if(!stem)continue;
+  if(typeof stem!=='string'||!stem.trim()){if(item.isLastAi!==1)invalid=true;continue;}
   if(!questionMatches(question.title,stem))continue;
   if(item.answerHide||item.showVipMask)throw new SoutijiangError('soutijiang_answer_restricted','搜题酱返回的答案需要官方权益');
   const answer=typeof item.answer==='string'?item.answer:Array.isArray(item.answer)?item.answer[0]?.content:undefined;
@@ -81,11 +111,14 @@ function parseSolve(question,response){
  if(!response||typeof response.errNo!=='number')throw new SoutijiangError('soutijiang_response_invalid','搜题酱答题响应格式已变化');
  if(response.errNo!==0)return {error:response.errNo,message:response.transport?.errstr||response.errstr||'',method:'solve'};
  const result=response.result;
- if(!result||typeof result!=='object')throw new SoutijiangError('soutijiang_response_invalid','搜题酱未返回有效答案');
+ if(!result||typeof result!=='object'||Array.isArray(result))throw new SoutijiangError('soutijiang_response_invalid','搜题酱未返回有效答案');
+ if(result.showVipMask||result.answerHide||response.transport?.showVipMask)throw new SoutijiangError('soutijiang_answer_restricted','搜题酱未开放本次答案，请在官方界面检查权益');
+ if(!Object.hasOwn(result,'answer')&&!Object.hasOwn(result,'option'))throw new SoutijiangError('soutijiang_response_invalid','搜题酱响应缺少答案字段，未将其视为无答案');
  const candidates=['single','multiple'].includes(question.type)?[result.option,result.answer]:[result.answer,result.option];
  const answer=candidates.find(value=>value!==undefined&&value!==null&&value!=='');
- if(answer===undefined||answer===null||answer==='')return {kind:'miss',explicitMiss:true};
- return {kind:'hit',answer:normalizedAnswer(question,answer)};
+ if(answer===undefined||answer===null||answer==='')throw new SoutijiangError('soutijiang_response_incomplete','搜题酱自动答题未返回答案，未将其视为无答案');
+ for(const value of candidates){if(value===undefined||value===null||value==='')continue;try{return {kind:'hit',answer:normalizedAnswer(question,value)};}catch(error){if(error.code!=='soutijiang_answer_invalid')throw error;}}
+ throw new SoutijiangError('soutijiang_answer_invalid','搜题酱答案格式无法可靠匹配当前题目');
 }
 function classifyError(result){
  if(result.protocol==='sse'){
@@ -94,7 +127,7 @@ function classifyError(result){
   return /(?:今日|今天|当天|每日).*(?:次数|额度|配额).*(?:用尽|耗尽|上限|不足|已满)|(?:daily|today).*(?:quota|limit).*(?:exhaust|reach|exceed)/i.test(result.message)?'quota':'failed';
  }
  if([3,303].includes(result.error))return 'login';
- if(result.error===410004||/验证|风控|频繁|风险|captcha|too.?many|rate.?limit/i.test(result.message))return 'blocked';
+ if(result.error===410004||/验证|风控|频繁|风险|会员|权限|付费|订阅|vip|captcha|too.?many|rate.?limit/i.test(result.message))return 'blocked';
  // 4002 is proved by the official solve handler. Screenshot codes are not
  // assumed identical; use the service's explicit quota statement when present.
  if(result.method==='solve'&&result.error===4002||/(?:次数|额度|权益|配额).*(?:用尽|耗尽|上限|不足|已满)|(?:quota|limit).*(?:exhaust|reach|exceed)/i.test(result.message))return 'quota';
@@ -180,11 +213,11 @@ async function createChromeSession({root,profile,extension,chromium,visible=fals
   });}
   async function showLogin(){await page.bringToFront();if(!(await user()).loggedIn)await message('getUserInfo',undefined,15000);}
   async function loginQr(){if((await user()).loggedIn)return {};await showLogin();return readOfficialQr(page);}
-  async function screenshot(image,ms){
+  async function screenshot(image,ms,ai=false){
    // Reuse the installed extension's own session/VC helpers and native SSE
    // router. Its current screenshot UI is ImageMessenger/category 257; the
    // legacy FetchPicSearch handler returned HTML during live acceptance.
-   return timeout(page.evaluate(async({image,ms})=>{
+   try{return await timeout(page.evaluate(async({image,ms,ai})=>{
     const vendor=globalThis.parcelRequire4416;
     if(typeof vendor!=='function')throw Error('official_screenshot_modules_unavailable');
     const session=await vendor('785n3').fetchSessionId();
@@ -192,34 +225,63 @@ async function createChromeSession({root,profile,extension,chromium,visible=fals
     const sessionId=session.data?.sessionId;if(!sessionId)throw Error('official_screenshot_session_invalid');
     const kinds=vendor('8YU2f').MessageType,vc=vendor('6YnMs').default();
     return new Promise((resolve,reject)=>{
-     const port=chrome.runtime.connect({name:'aiChat'});let finished=false,list=null,showVipMask=false,contentType=0;
+     const port=chrome.runtime.connect({name:'aiChat'});let finished=false,list=null,showVipMask=false,contentType=0,aiText='';
      const close=()=>{clearTimeout(timer);try{port.postMessage({body:{type:kinds.CloseSSE}});port.disconnect();}catch{}};
      const done=(value,error)=>{if(finished)return;finished=true;close();error?reject(Error(error)):resolve(value);};
      const failure=body=>done({protocol:'sse',message:{errNo:body.errNo,errstr:String(body.errstr||body.data?.errstr||'').slice(0,500)}});
      const timer=setTimeout(()=>done(null,'official_screenshot_timeout'),ms);
      port.onDisconnect.addListener(()=>{if(!finished)done(null,'official_screenshot_disconnected');});
      port.onMessage.addListener(event=>{
+      if(finished)return;
       if(event.type===kinds.SSEError){done(null,'official_screenshot_transport_error');return;}
       if(event.type===kinds.SSEClose){if(!finished)done(null,'official_screenshot_incomplete');return;}
       if(event.type!==kinds.SSEData)return;
       let body;try{body=JSON.parse(event.data?.data||'{}');}catch{done(null,'official_screenshot_invalid_json');return;}
+      if(!body||typeof body!=='object'||Array.isArray(body)||!Number.isInteger(body.errNo)){done(null,'official_screenshot_invalid_body');return;}
       const name=String(event.data?.event||'message').toLowerCase();
       if(typeof body.errNo==='number'&&body.errNo!==0){failure(body);return;}
+      const flag=value=>value===true||value===1||value==='1'||value==='true';
+      if(flag(body.data?.ban)){failure({errNo:410004,errstr:'官方要求本人完成验证'});return;}
       if(name==='recognition'){contentType=body.data?.contentType||0;return;}
+      if(ai&&name==='question'&&Array.isArray(body.data?.content?.moreQues)&&!body.data.content.moreQues.length){done(null,'official_screenshot_question_unrecognized');return;}
       if(name==='notification'){
-       if(contentType!==28){done(null,'official_screenshot_response_type_changed');return;}
        let content=body.data?.content;try{if(typeof content==='string')content=JSON.parse(content);}catch{done(null,'official_screenshot_invalid_content');return;}
+       // Official entitlement notices have showVipMask: 1 and no questionList.
+       // They are restrictions, never a quota signal or an explicit no-answer.
+       if(flag(content?.showVipMask)){done({protocol:'sse',message:{errNo:0,info:{showVipMask:true}}});return;}
+       if(ai){
+        if(!content||typeof content.text!=='string'){done(null,'official_screenshot_invalid_ai_content');return;}
+        aiText+=content.text;if(aiText.length>64000)done(null,'official_screenshot_ai_too_large');return;
+       }
+       if(contentType!==28){done(null,'official_screenshot_response_type_changed');return;}
        if(!Array.isArray(content?.questionList)){done(null,'official_screenshot_missing_questions');return;}
-       list=content.questionList.slice(0,4);showVipMask=content.showVipMask===true;
+       list=content.questionList.slice(0,4);showVipMask=false;
       }
       if(name==='finish'){
+       if(ai){if(!aiText.trim()){done(null,'official_screenshot_missing_result');return;}done({protocol:'sse',message:{errNo:0,aiText}});return;}
        if(!list){done(null,'official_screenshot_missing_result');return;}
        done({protocol:'sse',message:{errNo:0,list,info:{showVipMask}}});
       }
      });
-     port.postMessage({body:{type:kinds.CreateSSE,url:'https://www.daxuesoutijiang.com/dxkits/aisearch/pc/askstream',params:{appId:'collegepcpi',sessionId,vc,ext:JSON.stringify({editFlag:'0',questionId:''}),localMsgId:Date.now()+'-0',scene:1,questionType:1,chatPageFrom:'collegepcpi',messageCategory:257,questionData:JSON.stringify({text:'pc截图搜题'}),image:image.replace('data:image/jpeg;base64,','')}}});
+     const url=ai?'/dxai/submit/pc/aisearch':'/dxkits/aisearch/pc/askstream';
+     const params=ai?{picType:1,appId:'collegepcpi',vc,sessionId,image,id:'',fromPage:'collegepcpi'}:{appId:'collegepcpi',sessionId,vc,ext:JSON.stringify({editFlag:'0',questionId:''}),localMsgId:Date.now()+'-0',scene:1,questionType:1,chatPageFrom:'collegepcpi',messageCategory:257,questionData:JSON.stringify({text:'pc截图搜题'}),image:image.replace('data:image/jpeg;base64,','')};
+     port.postMessage({body:{type:kinds.CreateSSE,url:'https://www.daxuesoutijiang.com'+url,params}});
     });
-   },{image,ms}),ms+16000);
+   },{image,ms,ai}),ms+16000);}catch(error){
+    if(error instanceof SoutijiangError)throw error;
+    // Only expose a fixed diagnostic code; Playwright errors may contain URLs.
+    const reason=String(error?.message||'').match(/\bofficial_screenshot_[a-z_]+\b/)?.[0];
+    const errors={
+     official_screenshot_timeout:['soutijiang_timeout','搜题酱请求超时，已跳过本次请求'],
+     official_screenshot_disconnected:['soutijiang_session_unavailable','搜题酱辅助窗口连接已断开'],
+     official_screenshot_transport_error:['soutijiang_network_error','搜题酱网络请求失败，已跳过本次请求'],
+     official_screenshot_incomplete:['soutijiang_response_incomplete','搜题酱响应提前结束，未取得完整结果'],
+     official_screenshot_missing_result:['soutijiang_response_incomplete','搜题酱响应未包含完整结果'],
+     official_screenshot_modules_unavailable:['soutijiang_extension_incompatible','搜题酱官方模块已变化，请检查扩展兼容性'],
+    };
+    const details=errors[reason]||(reason?['soutijiang_response_invalid','搜题酱响应格式异常，未将其视为无答案']:['soutijiang_request_failed','搜题酱请求未完成，已跳过本次请求']);
+    throw new SoutijiangError(...details);
+   }
   }
   async function image(question){
    const Images=require('./question-images.cjs'),html=question.title+'\n'+question.options.map(o=>o.text).join('\n'),urls=Images.imageUrls(html),attachments=Array.isArray(question.images)?question.images:[],loaded={};let size=0;
@@ -265,7 +327,7 @@ async function createChromeSession({root,profile,extension,chromium,visible=fals
    }finally{await render.close().catch(()=>{});}
   }
   const auth=require('./soutijiang-auth.cjs');
-  return {user,message,image,screenshot,loginQr,readAuth:()=>auth.read(context),applyAuth:input=>auth.apply(context,input),show:showLogin,close:()=>context.close(),closed:()=>page.isClosed()};
+  return {user,message,image,screenshot,screenshotAi:(image,ms)=>screenshot(image,ms,true),loginQr,readAuth:()=>auth.read(context),applyAuth:input=>auth.apply(context,input),show:showLogin,close:()=>context.close(),closed:()=>page.isClosed()};
  }catch(error){await context.close().catch(()=>{});throw error;}
 }
 
@@ -278,7 +340,33 @@ class SoutijiangManager{
   if(fs.existsSync(this.bindingFile))try{const value=JSON.parse(fs.readFileSync(this.bindingFile,'utf8'));if(value&&typeof value==='object'&&!Array.isArray(value))this.bindings=value;}catch{}
  }
  enabled(uid){uidOf(uid);return this.controller?.data?.profiles?.[uid]?.soutijiangEnabled===true;}
+ methods(uid){return require('./soutijiang-accounts.cjs').methods(this.controller?.data?.profiles?.[uid]?.soutijiangMethods);}
+ restrictMethod(uid,method){
+  const old=this.states.get(uid)||{},restrictions={...old.methodRestrictions,[method]:true};
+  this.states.set(uid,{...old,blocked:false,methodRestrictions:restrictions,error:'soutijiang_answer_restricted',status:'attention',message:(method==='screenshot'?'截图搜题':'自动答题')+'权益受限，其他已启用方式仍可使用'});
+  if(!old.methodRestrictions?.[method])try{this.controller.appendLog?.(uid,'WARN','['+(method==='screenshot'?'截图搜题':'自动答题')+'权益受限] 已跳过此方式，继续检查其他已启用的搜题方式。');}catch{}
+ }
  profilePath(uid){return confined(this.root,this.profileFor?this.profileFor(uid):path.join(this.home,uid,'profile'));}
+ prepareProfile(uid){
+  const profile=this.profilePath(uid);fs.mkdirSync(profile,{recursive:true});
+  const file=confined(this.root,path.join(profile,'Local State'));let state={},original;
+  try{
+   try{original=fs.readFileSync(file,'utf8');}catch(error){if(error.code!=='ENOENT')throw error;}
+   if(original!==undefined)state=JSON.parse(original);
+   if(!state||typeof state!=='object'||Array.isArray(state)||(state.background_mode!==undefined&&(!state.background_mode||typeof state.background_mode!=='object'||Array.isArray(state.background_mode))))throw Error('invalid local state');
+  }catch{throw new SoutijiangError('soutijiang_profile_invalid','搜题酱辅助浏览器配置无法读取，原文件已保留，请检查后重试',500);}
+  if(state.background_mode?.enabled===false)return profile;
+  // Chrome 137 no longer implements --disable-background-mode. Set only this
+  // helper's local preference before launch; keep extensions and other state.
+  state.background_mode={...state.background_mode,enabled:false};
+  if(original!==undefined){
+   const backup=confined(this.root,file+'.xuebutong-background-backup');
+   try{fs.writeFileSync(backup,original,{encoding:'utf8',flag:'wx'});}catch(error){if(error.code!=='EEXIST')throw error;}
+  }
+  const temporary=confined(this.root,file+'.tmp-'+crypto.randomBytes(6).toString('hex'));
+  try{fs.writeFileSync(temporary,JSON.stringify(state),{encoding:'utf8',flag:'wx'});fs.renameSync(temporary,file);}finally{if(fs.existsSync(temporary))fs.unlinkSync(temporary);}
+  return profile;
+ }
  bindingKey(uid){return this.bindingKeyFor?this.bindingKeyFor(uid):uid;}
  configured(uid){uidOf(uid);return this.bindings[this.bindingKey(uid)]?.configured===true&&fs.existsSync(this.profilePath(uid));}
  setConfigured(uid,configured){
@@ -298,7 +386,7 @@ class SoutijiangManager{
  view(uid){
   uidOf(uid);const ext=this.extension(),state=this.states.get(uid)||{},day=dayKey(this.clock()),quota=this.quotas[state.providerUid]||{};
   const exhausted=quota.day===day&&quota.screenshot===true&&quota.solve===true;
-  return {uid,enabled:this.enabled(uid),configured:this.configured(uid),installed:ext.installed,version:ext.version,compatible:ext.compatible,loggedIn:state.loggedIn===true,name:state.name||'',status:state.status||'idle',phase:state.status||'idle',error:state.error||'',message:state.message||'',qrImage:state.qrImage||'',qrDataUrl:state.qrImage||'',loginMethod:state.loginMethod||'',screenshotExhausted:quota.day===day&&quota.screenshot===true,solveExhausted:quota.day===day&&quota.solve===true,screenshotRemaining:null,solveRemaining:null,disabledUntil:exhausted?new Date(Date.parse(day+'T00:00:00+08:00')+86400000).toISOString():null,blocked:state.blocked===true};
+  return {uid,methods:this.methods(uid),methodRestrictions:{screenshot:state.methodRestrictions?.screenshot===true,solve:state.methodRestrictions?.solve===true},enabled:this.enabled(uid),configured:this.configured(uid),installed:ext.installed,version:ext.version,compatible:ext.compatible,loggedIn:state.loggedIn===true,name:state.name||'',status:state.status||'idle',phase:state.status||'idle',error:state.error||'',message:state.message||'',qrImage:state.qrImage||'',qrDataUrl:state.qrImage||'',loginMethod:state.loginMethod||'',screenshotExhausted:quota.day===day&&quota.screenshot===true,solveExhausted:quota.day===day&&quota.solve===true,screenshotRemaining:null,solveRemaining:null,disabledUntil:exhausted?new Date(Date.parse(day+'T00:00:00+08:00')+86400000).toISOString():null,blocked:state.blocked===true};
  }
  async state(uid,{refresh=false,connect=false}={}){
   uidOf(uid);if(connect){try{return await this.probe(uid);}catch(error){if(!['soutijiang_extension_missing','soutijiang_extension_incompatible'].includes(error.code))throw error;this.states.set(uid,{...this.states.get(uid),status:'attention',error:error.code,message:error.message});return this.view(uid);}}const session=this.sessions.get(uid);
@@ -320,7 +408,7 @@ class SoutijiangManager{
   const ext=this.extension();if(!ext.installed)throw new SoutijiangError('soutijiang_extension_missing','请先在应用中心安装大学搜题酱官方扩展',409);
   if(!ext.compatible)throw new SoutijiangError('soutijiang_extension_incompatible','当前搜题酱扩展版本尚未验证，已停止接管以避免错误请求',409);
   const generation=this.generations.get(uid)||0;
-  const profile=this.profilePath(uid);fs.mkdirSync(profile,{recursive:true});
+  const profile=this.prepareProfile(uid);
   const pending=(async()=>{
    const session=await this.sessionFactory({root:this.runtimeRoot,profile,extension:ext,chromium:this.chromium,visible});
    if(this.closed||(this.generations.get(uid)||0)!==generation){await session.close();throw new SoutijiangError('soutijiang_cancelled','搜题酱启动已取消',409);}
@@ -364,29 +452,52 @@ class SoutijiangManager{
   const gap=this.interval-(this.clock()-this.lastRequest);if(gap>0)await wait(gap);
   if(!this.enabled(uid)||this.closed||this.sessions.get(uid)!==session)throw new SoutijiangError('soutijiang_cancelled','搜题酱请求已取消',409);
   this.lastRequest=this.clock();
-  try{return type==='ScreenshotSearch'?await session.screenshot(data.image,ms):await session.message(type,data,ms);}
-  catch(error){await this.stop(uid);throw error instanceof SoutijiangError?error:new SoutijiangError('soutijiang_request_failed','搜题酱请求未完成；不会自动重试');}
+  try{return type==='ScreenshotSearch'?await session.screenshot(data.image,ms):type==='ScreenshotAi'?await session.screenshotAi(data.image,ms):await session.message(type,data,ms);}
+  catch(error){await this.stop(uid);const failure=error instanceof SoutijiangError?error:new SoutijiangError('soutijiang_request_failed','搜题酱请求未完成，已跳过本次请求');this.states.set(uid,{...this.states.get(uid),status:'attention',error:failure.code,message:failure.message});throw failure;}
  }
  async doQuery(uid,question){
   if(!this.enabled(uid))throw new SoutijiangError('soutijiang_disabled','该账号未启用搜题酱接管',409);
   if(!question||!TYPE_NAMES[question.type]||typeof question.title!=='string'||!question.title.trim()||question.title.length>16000||!Array.isArray(question.options)||question.options.length>100||question.options.some(o=>!o||typeof o.label!=='string'||typeof o.text!=='string'||o.text.length>16000))throw new SoutijiangError('soutijiang_question_invalid','搜题酱题目格式无效',400);
-  if(this.states.get(uid)?.blocked)throw new SoutijiangError('soutijiang_verification_required','搜题酱要求本人处理验证，已停止自动请求',409);
+  if(this.states.get(uid)?.blocked){const state=this.states.get(uid);if(state.error==='soutijiang_answer_restricted'){const method=this.view(uid).screenshotExhausted?'solve':'screenshot';this.restrictMethod(uid,method);}else throw new SoutijiangError('soutijiang_verification_required',state.message||'搜题酱要求本人处理，已停止自动请求',409);}
+  const methods=this.methods(uid);if(!methods.screenshot&&!methods.solve)throw new SoutijiangError('soutijiang_methods_disabled','截图搜题和自动答题均已关闭',409);
   const session=await this.ensure(uid),user=await session.user();this.setConfigured(uid,user.loggedIn===true);this.states.set(uid,{...this.states.get(uid),...user,checkedAt:this.clock()});
   if(!user.loggedIn)throw new SoutijiangError('soutijiang_login_required','请先扫码登录该账号的搜题酱',409);
-  const status=this.view(uid);if(status.screenshotExhausted&&status.solveExhausted)throw new SoutijiangError('soutijiang_daily_exhausted','搜题酱今日额度已耗尽，今日跳过此方式',429);
+  const status=this.view(uid),restricted=()=>this.states.get(uid)?.methodRestrictions||{};
+  const unavailable=()=>{if(Object.keys(methods).some(method=>methods[method]&&restricted()[method]))return new SoutijiangError('soutijiang_answer_restricted','已启用的搜题方式均不可用，请检查官方权益或启用其他方式',409);return new SoutijiangError('soutijiang_daily_exhausted','已启用的搜题方式今日额度已耗尽，今日跳过',429);};
+  if(Object.keys(methods).every(method=>!methods[method]||status[method+'Exhausted']||restricted()[method]))throw unavailable();
   const image=await session.image(question),ms=Math.min(120000,Math.max(1000,Number(question.timeoutMs)||60000));
-  if(!status.screenshotExhausted){
+  let screenshotError;
+  const accept=result=>{this.states.set(uid,{...this.states.get(uid),status:'ready',error:'',message:''});return result;};
+  if(methods.screenshot&&!status.screenshotExhausted&&!restricted().screenshot){
    const response=await this.request(uid,session,'ScreenshotSearch',{image},ms);let result;
-   try{result=parseScreenshot(question,response);}catch(error){if(error.code==='soutijiang_answer_restricted')this.states.set(uid,{...this.states.get(uid),blocked:true,status:'attention',error:error.code,message:error.message});throw error;}
-   if(result.kind){this.markUsage(uid,'screenshot');this.states.set(uid,{...this.states.get(uid),status:'ready',error:'',message:''});return result;}
-   const action=classifyError(result);
-   if(action==='quota')this.markQuota(uid,'screenshot');else throw this.providerError(uid,result,action);
+   try{result=parseScreenshot(question,response);}catch(error){
+    if(error.code==='soutijiang_answer_restricted')this.restrictMethod(uid,'screenshot');
+    else if(['soutijiang_answer_invalid','soutijiang_answer_ambiguous'].includes(error.code))screenshotError=error;
+    else throw error;
+   }
+   if(result?.kind==='hit'){this.markUsage(uid,'screenshot');return accept(result);}
+   if(result?.kind==='miss'||screenshotError){
+    // This is the official screenshot UI's AI tab, still controlled by the
+    // screenshot switch. SolveExercise is a separate quota/channel.
+    this.markUsage(uid,'screenshot');
+    try{this.controller.appendLog?.(uid,'INFO','[截图搜题转 AI] 题库未提供可用答案，正在接收搜题酱截图 AI 的完整解答。');}catch{}
+    if(typeof session.screenshotAi!=='function')throw new SoutijiangError('soutijiang_extension_incompatible','搜题酱截图 AI 接口不可用');
+    try{result=parseScreenshotAi(question,await this.request(uid,session,'ScreenshotAi',{image},ms));}
+    catch(error){
+     if(error.code==='soutijiang_answer_restricted')this.restrictMethod(uid,'screenshot');
+     else if(['soutijiang_answer_invalid','soutijiang_answer_unavailable'].includes(error.code))screenshotError=error;
+     else throw error;
+     result=null;
+    }
+    if(result?.kind==='hit')return accept(result);
+   }
+   if(result){const action=classifyError(result);if(action==='quota')this.markQuota(uid,'screenshot');else throw this.providerError(uid,result,action);}
   }
-  if(this.view(uid).solveExhausted)throw new SoutijiangError('soutijiang_daily_exhausted','搜题酱今日额度已耗尽，今日跳过此方式',429);
+  if(!methods.solve||this.view(uid).solveExhausted||restricted().solve)throw screenshotError||unavailable();
   const data={base64:image,historyResult:'',questionText:plain(question.title),options:question.options.map(o=>o.label+'. '+plain(o.text)),questionType:TYPE_NAMES[question.type],blankNum:question.blankCount||0,llmType:(question.images||[]).length?'img':'',courseName:String(question.courseName||''),questionFrom:'',index:0};
-  const result=parseSolve(question,await this.request(uid,session,'SolveExercise',data,ms));
+  let result;try{result=parseSolve(question,await this.request(uid,session,'SolveExercise',data,ms));}catch(error){if(error.code==='soutijiang_answer_restricted')this.restrictMethod(uid,'solve');throw error;}
   if(result.kind){this.markUsage(uid,'solve');this.states.set(uid,{...this.states.get(uid),status:'ready',error:'',message:''});return result;}
-  const action=classifyError(result);if(action==='quota'){this.markQuota(uid,'solve');throw new SoutijiangError('soutijiang_daily_exhausted','搜题酱今日额度已耗尽，今日跳过此方式',429);}throw this.providerError(uid,result,action);
+  const action=classifyError(result);if(action==='quota'){this.markQuota(uid,'solve');throw unavailable();}throw this.providerError(uid,result,action);
  }
  providerError(uid,result,action){
   let code='soutijiang_provider_error',message='搜题酱服务返回异常（'+result.error+'），已跳过本次请求';
@@ -406,4 +517,4 @@ class SoutijiangManager{
  async logout(uid){const session=await this.ensure(uid);const response=await session.message('LogOut',undefined,15000);if(response?.success!==true)throw new SoutijiangError('soutijiang_logout_failed','搜题酱退出未成功，请稍后重试');this.setConfigured(uid,false);this.states.set(uid,{loggedIn:false,status:'idle'});await this.stop(uid);return this.view(uid);}
  async dispose(){this.closed=true;await Promise.all([...new Set([...this.sessions.keys(),...this.pending.keys()])].map(uid=>this.stop(uid)));await Promise.allSettled([...this.pending.values()]);}
 }
-module.exports={createManager:options=>new SoutijiangManager(options),SoutijiangManager,SoutijiangError,createChromeSession,readOfficialQr,parseScreenshot,parseSolve,classifyError,normalizedAnswer,dayKey,EXTENSION_ID,SUPPORTED_VERSION};
+module.exports={createManager:options=>new SoutijiangManager(options),SoutijiangManager,SoutijiangError,createChromeSession,readOfficialQr,parseScreenshot,parseScreenshotAi,parseSolve,classifyError,normalizedAnswer,dayKey,EXTENSION_ID,SUPPORTED_VERSION};

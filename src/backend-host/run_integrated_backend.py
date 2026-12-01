@@ -35,7 +35,7 @@ DPAPI_ENTROPY = b'XingchanLiveBackendTokenV1'
 _ACCOUNT_LOCK = None  # Keep the OS lock until interpreter/process exit, including cleanup failures.
 ENHANCEMENT_MODULES = (
     'account_environment', 'upstream_updates', 'antispider_recovery',
-    'video_speed_policy', 'answer_policy', 'supplemental_tasks', 'homework_catalog',
+    'video_speed_policy', 'answer_policy', 'quiz_extraction', 'supplemental_tasks', 'homework_catalog',
     'course_metadata', 'integration_state', 'queue_prune',
     'original_search_bridge', 'integration_controls', 'course_watch',
 )
@@ -473,6 +473,8 @@ def launch(args):
             from integration_controls import install_routes as install_controls
             install_controls(application, token=token, host=HOST, port=port, store=account_store, state=integration_state)
             course_watcher.install_routes(application, token=token, host=HOST, port=port)
+            from integration_state import TaskEvidence
+            application = TaskEvidence(application, integration_state)
             from websocket_lifecycle import WebSocketLifecycle
             application = WebSocketLifecycle(application)
         else:

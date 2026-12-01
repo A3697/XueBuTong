@@ -12,4 +12,9 @@ function normalize(input){
  if(input.selectedId!==undefined&&(typeof input.selectedId!=='string'||!items.some(item=>item.id===input.selectedId)))throw Error('当前搜题酱登录不在账号列表中');
  return {items,...(input.selectedId===undefined?{}:{selectedId:input.selectedId})};
 }
-module.exports={normalize,MAX_ACCOUNTS};
+function methods(input){
+ if(input===undefined)return {screenshot:true,solve:true};
+ if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).some(key=>!['screenshot','solve'].includes(key))||['screenshot','solve'].some(key=>typeof input[key]!=='boolean'))throw Error('截图搜题和自动答题开关必须为布尔值');
+ return {screenshot:input.screenshot,solve:input.solve};
+}
+module.exports={normalize,methods,MAX_ACCOUNTS};

@@ -1,16 +1,20 @@
 """Per-account queue persistence and observations around the original engine.
 
-No method here logs in, starts a runner, probes a version, or sends HTTP.
-Saved task summaries are display data; executable task payloads are fetched by
-the original engine when the user starts work.
+This adapter does not log in, start a runner, or probe a version. An already
+started runner can read back legacy quiz completion before skipping old work.
+Saved summaries contain completion evidence but no executable task payloads.
+Confirmed chapters can be excluded before fetching; the original engine still
+fetches payloads for chapters that need work when the user starts a run.
 """
 from dataclasses import fields, is_dataclass
 from copy import copy
 from functools import wraps
 import importlib
+import hashlib
 import json
 import logging
 import math
+import re
 import threading
 import time
 from urllib.parse import parse_qs, urlsplit
@@ -89,13 +93,39 @@ def _item_key(item):
             _mode(getattr(item, 'mode', 'task')))
 
 
-def _task_row(task):
+def _chapter_scan_key(chapter):
+    # Completion counters can lag behind a successful run. A changed task count
+    # or chapter title, however, requires reading the chapter again.
+    return [_count(getattr(chapter, 'jobcount', 0)), _text(getattr(chapter, 'name', ''))]
+
+
+def _task_identity(task):
+    extra = getattr(task, 'extra', {}) or {}
+    prop = extra.get('property') or {}
+    # Persist a non-secret identity, not executable payloads. An array position
+    # or a repeated title cannot prove that a reloaded quiz is the same task.
+    ids = {prefix + key: _text(source.get(key), 512) for prefix, source, keys in (
+        ('extra.', extra, ('job_id', 'work_id', 'workid', 'objectid', 'id')),
+        ('property.', prop, ('objectid', 'workid', 'id', '_jobid', 'jobid')))
+        for key in keys if isinstance(source, dict) and source.get(key) not in (None, '')}
+    if not ids:
+        return ''
+    value = [_text(getattr(task, 'chapter_id', '')), _text(getattr(task, 'task_type', '')), ids]
+    return hashlib.sha256(json.dumps(value, sort_keys=True, ensure_ascii=False).encode('utf-8')).hexdigest()
+
+
+def _task_row(task, index=None):
     extra = getattr(task, 'extra', {}) or {}
     finished = bool(getattr(task, 'finished', False) or extra.get('isPassed'))
+    if getattr(task, 'task_type', '') in _VERIFIED_TASKS and extra.get('is_job') is False and not extra.get('isPassed'):
+        finished = False  # Optional parser defaults mean skip, not confirmed completion.
     return {'chapter_id': _text(getattr(task, 'chapter_id', '')),
             'name': _text(getattr(task, 'name', '')),
             'task_type': _text(getattr(task, 'task_type', '')),
-            'index': _count(getattr(task, 'index', 0)),
+            # The original parser numbers each card separately. Task events
+            # use positions in the combined chapter list instead.
+            'index': _count(getattr(task, 'index', 0) if index is None else index),
+            'task_id': _task_identity(task),
             'finished': finished,
             'server_done': bool(getattr(task, 'server_done', False) or extra.get('isPassed') or
                                 finished and extra.get('is_job') is not False),
@@ -136,13 +166,14 @@ def _summary_rows(rows):
     if not isinstance(rows, list) or len(rows) > MAX_ROWS:
         raise ValueError('queue_task_summaries_invalid')
     result = []
-    for row in rows:
+    for index, row in enumerate(rows):
         if not isinstance(row, dict) or type(row.get('index', 0)) is not int:
             raise ValueError('queue_task_summary_invalid')
         result.append({'chapter_id': _text(row.get('chapter_id', '')),
                        'name': _text(row.get('name', '')),
                        'task_type': _text(row.get('task_type', '')),
-                       'index': max(0, row.get('index', 0)),
+                       'index': index,
+                       'task_id': _text(row.get('task_id', ''), 64),
                        'finished': bool(row.get('finished', False) or row.get('isPassed')),
                        'server_done': bool(row.get('server_done', False) or row.get('isPassed')),
                        'local_done': bool(row.get('local_done', False)),
@@ -166,6 +197,7 @@ class IntegrationState:
         self._summaries = {}
         self._runner_observation = None
         self._homework_loads = set()
+        self._scan_context = threading.local()
         self._video = {'active': False, 'queue_index': -1, 'chapter_id': '',
                        'task_index': -1, 'name': '', 'current_seconds': None,
                        'duration_seconds': None, 'percent': None, 'source': None,
@@ -189,6 +221,7 @@ class IntegrationState:
         engine._emit_fn = emit
         self._wrap_make_runner()
         self._wrap_chapter_cache()
+        self._wrap_chapter_scan()
         self._wrap_login()
         if instrument_video:
             self._install_video(video_module or importlib.import_module('core.video'),
@@ -216,6 +249,10 @@ class IntegrationState:
         def make_runner(*args, **kwargs):
             adjusted = []
             points = kwargs.get('points', args[2] if len(args) > 2 else None)
+            item = kwargs.get('item', args[0] if args else None)
+            executors = kwargs.get('executors', args[4] if len(args) > 4 else {})
+            if points and item is not None:
+                self._inherit_completion(item, getattr(points[0], 'chapter_id', ''), points)
             if self._force_optional_quizzes() and points:
                 prepared = []
                 for task in points:
@@ -235,11 +272,16 @@ class IntegrationState:
                     else:
                         args = (*args[:2], prepared, *args[3:])
             runner = original(*args, **kwargs)
-            if adjusted:
+            if points:
                 original_run = runner.run
                 @wraps(original_run)
                 def run(*run_args, **run_kwargs):
                     try:
+                        self._verify_legacy_completion(item, points, runner, executors)
+                        for source, prepared in adjusted:
+                            if (getattr(source, 'extra', {}) or {}).get('completion_verified') is True:
+                                prepared.extra = dict(getattr(prepared, 'extra', {}) or {}, completion_verified=True)
+                                prepared.finished = True
                         return original_run(*run_args, **run_kwargs)
                     finally:
                         # Only confirmed completion travels back to the cache
@@ -247,18 +289,60 @@ class IntegrationState:
                         for source, prepared in adjusted:
                             if (getattr(prepared, 'extra', {}) or {}).get('completion_verified') is True:
                                 source.extra = dict(getattr(source, 'extra', {}) or {}, completion_verified=True)
+                        # Completion can arrive after the initial chapter cache
+                        # write. Save it before a reload or a new runner replaces
+                        # these executable task objects.
+                        try:
+                            self._cache_runner_completion(item, points)
+                        except Exception as exc:
+                            self.persistence_error = type(exc).__name__
                 runner.run = run
             runner._integration_state_adapter = self
-            item = kwargs.get('item', args[0] if args else None)
             if isinstance(getattr(runner, 'context', None), dict) and getattr(item, 'course', None):
                 runner.context['course_name'] = _text(getattr(item.course, 'name', ''), 500)
             index = kwargs.get('index', args[1] if len(args) > 1 else None)
             state_key = kwargs.get('state_key', args[3] if len(args) > 3 else '')
             homework = (_mode(getattr(item, 'mode', 'task')) == 'homework'
                         or isinstance(state_key, str) and state_key.endswith('|homework'))
-            self._runner_observation = (runner, item, index, homework)
+            self._runner_observation = (runner, item, index, homework, points)
             return runner
         self.engine._make_runner = make_runner
+
+    def _verify_legacy_completion(self, item, points, runner, executors):
+        # Old optional quizzes are skipped by the original scheduler before an
+        # executor runs. Preserving evidence is insufficient when old releases
+        # never stored it: perform a read-only platform check before that skip.
+        if item is None or not isinstance(executors, dict):
+            return
+        key = _item_key(item)
+        for index, task in enumerate(points):
+            extra = getattr(task, 'extra', {}) or {}
+            cid = _text(getattr(task, 'chapter_id', ''))
+            if (getattr(task, 'task_type', '') not in _QUIZ or extra.get('is_job') is not False
+                    or extra.get('completion_verified') is True or extra.get('isPassed')
+                    or not getattr(task, 'finished', False)
+                    or self._task_states.get(key, {}).get(cid + ':' + str(index)) in _INCOMPLETE):
+                continue
+            history = self.store.get('task.progress.' + '.'.join((*key[:2], cid)), {})
+            previous = history.get(str(index), {}) if isinstance(history, dict) else {}
+            if (not isinstance(previous, dict) or previous.get('state') != 'done'
+                    or previous.get('name') != getattr(task, 'name', '')):
+                continue
+            executor = executors.get(task.task_type)
+            if not callable(getattr(executor, '_load_work_page', None)):
+                continue
+            if callable(getattr(runner, 'wait_if_paused', None)) and not runner.wait_if_paused():
+                break
+            from answer_confirmation import verify_existing
+            if verify_existing(executor, task, runner):
+                # Save before the original runner emits its "skipped" event.
+                try:
+                    self._cache_runner_completion(item, points)
+                except Exception as exc:
+                    self.persistence_error = type(exc).__name__
+                logging.getLogger(__name__).info('旧测验已只读核对平台完成状态：%s', task.name)
+            else:
+                logging.getLogger(__name__).info('旧测验尚未取得平台完成确认，保留待确认：%s', task.name)
 
     def _force_optional_quizzes(self):
         policy = self.store.get('config.fusion_answer_policy', {}) or {}
@@ -288,8 +372,8 @@ class IntegrationState:
         if self._force_optional_quizzes():
             for cid, points in (getattr(item, 'chapter_points', {}) or {}).items():
                 rows = []
-                for task in points:
-                    row = _task_row(task)
+                for i, task in enumerate(points):
+                    row = _task_row(task, i)
                     # The original parser marks optional quizzes finished before
                     # execution. Only explicit platform/confirmation evidence can
                     # exclude these from a user-requested forced quiz run.
@@ -322,12 +406,84 @@ class IntegrationState:
             def todo_chapters(*args, _item=item, _original=original, **kwargs):
                 normal = _original(*args, **kwargs)
                 retry = self._retry_chapters(_item)
-                if not retry:
-                    return normal
                 wanted = {_text(getattr(chapter, 'chapter_id', '')) for chapter in normal} | set(retry)
-                return [chapter for chapter in _item.chapters if _text(getattr(chapter, 'chapter_id', '')) in wanted]
+                candidates = [chapter for chapter in _item.chapters if _text(getattr(chapter, 'chapter_id', '')) in wanted]
+                if (not getattr(_item, 'lazy', False) or _mode(_item.mode) == 'homework' or
+                        getattr(self._scan_context, 'ignore_progress', self.store.get('config.ignore_progress', False))):
+                    return candidates
+                skipped = self._completed_scan_chapters(_item, candidates) - set(retry)
+                if skipped and getattr(self._scan_context, 'report', False):
+                    logging.getLogger(__name__).info('启动扫描：跳过 %d 个已确认完成小节，保留 %d 个小节检查',
+                                                     len(skipped), len(candidates) - len(skipped))
+                    self._scan_context.report = False
+                return [chapter for chapter in candidates if _text(chapter.chapter_id) not in skipped]
             todo_chapters._integration_retry = True
             item.todo_chapters = todo_chapters
+
+    def _completed_scan_chapters(self, item, chapters):
+        key = _item_key(item)
+        with self.lock:
+            summary = self._summaries.get(key, {})
+            scans = dict(summary.get('chapter_scan', {}))
+            groups = dict(summary.get('chapter_points', {}))
+            states = dict(self._task_states.get(key, {}))
+        groups.update({str(cid): [_task_row(task, i) for i, task in enumerate(points)]
+                       for cid, points in (getattr(item, 'chapter_points', {}) or {}).items()})
+        completed = set()
+        for chapter in chapters:
+            cid = _text(chapter.chapter_id)
+            rows = groups.get(cid, [])
+            if ((getattr(item, 'chapter_state', {}) or {}).get(cid) != 'done' or not rows or
+                    scans.get(cid) != _chapter_scan_key(chapter) or len(rows) < _count(chapter.jobcount) or
+                    any(status in _INCOMPLETE for task_key, status in states.items() if task_key.startswith(cid + ':'))):
+                continue
+            # Legacy quiz 'finished' flags may only mean that the parser skipped
+            # an optional card. Require actual platform/submission confirmation.
+            if all(_row_complete(row, states.get(cid + ':' + str(i))) and
+                   (row.get('task_type') not in _VERIFIED_TASKS or row.get('server_done') or
+                    row.get('completion_verified') is True or states.get(cid + ':' + str(i)) == 'server_done')
+                   for i, row in enumerate(rows)):
+                completed.add(cid)
+        return completed
+
+    def _wrap_chapter_scan(self):
+        start = getattr(self.engine, 'start_run', None)
+        if callable(start):
+            @wraps(start)
+            def start_run(args=None):
+                previous = vars(self._scan_context).copy()
+                self._scan_context.ignore_progress = bool((args or {}).get('ignore_progress'))
+                try:
+                    return start(args)
+                finally:
+                    vars(self._scan_context).clear()
+                    vars(self._scan_context).update(previous)
+            self.engine.start_run = start_run
+        original = getattr(self.engine, '_run_lazy', None)
+        if callable(original):
+            @wraps(original)
+            def run_lazy(item, index, executors, context, ignore_progress):
+                # Use this run's argument, not a setting the user may change
+                # while it is running. Course-watch resumes explicitly pass False.
+                previous = vars(self._scan_context).copy()
+                self._scan_context.ignore_progress = bool(ignore_progress)
+                self._scan_context.report = True
+                try:
+                    return original(item, index, executors, context, ignore_progress)
+                finally:
+                    vars(self._scan_context).clear()
+                    vars(self._scan_context).update(previous)
+            self.engine._run_lazy = run_lazy
+        reload = getattr(self.engine, 'request_load', None)
+        if callable(reload):
+            @wraps(reload)
+            def request_load(item, *, force=False):
+                if force:
+                    with self.lock:
+                        self._summaries.setdefault(_item_key(item), {})['chapter_scan'] = {}
+                    self.save_queue()
+                return reload(item, force=True) if force else reload(item)
+            self.engine.request_load = request_load
 
     def _reconcile_completion(self, item):
         retry = self._retry_chapters(item)
@@ -358,12 +514,17 @@ class IntegrationState:
             return
         @wraps(original)
         def cache_points(*args, **kwargs):
-            result = original(*args, **kwargs)
             item = kwargs.get('item', args[0] if args else None)
             cid = kwargs.get('cid', kwargs.get('chapter_id', args[1] if len(args) > 1 else None))
             points = kwargs.get('points', args[2] if len(args) > 2 else None)
+            self._inherit_completion(item, cid, points or [])
+            result = original(*args, **kwargs)
             try:
                 key = _item_key(item)
+                chapter = next((c for c in item.chapters if str(c.chapter_id) == str(cid)), None)
+                if chapter is not None:
+                    with self.lock:
+                        self._summaries.setdefault(key, {}).setdefault('chapter_scan', {})[str(cid)] = _chapter_scan_key(chapter)
                 cache_key = 'engine.chapter_cache.' + key[0] + '.' + key[1]
                 saved = self.store.get(cache_key, {})
                 if not isinstance(saved, dict) or not isinstance(saved.get(str(cid)), list):
@@ -374,7 +535,9 @@ class IntegrationState:
                 for i, task in enumerate(points or []):
                     if i >= len(rows):
                         break
-                    row = _task_row(task)
+                    row = _task_row(task, i)
+                    rows[i]['index'] = i
+                    rows[i]['task_id'] = row['task_id']
                     rows[i]['completion_verified'] = row['completion_verified']
                     rows[i]['server_done'] = row['server_done']
                     status = states.get(str(cid) + ':' + str(row['index']))
@@ -386,6 +549,70 @@ class IntegrationState:
                 self.persistence_error = type(exc).__name__
             return result
         self.engine.cache_chapter_points = cache_points
+
+    def _inherit_completion(self, item, cid, points):
+        key = _item_key(item)
+        cache = self.store.get('engine.chapter_cache.' + key[0] + '.' + key[1], {})
+        rows = self._summaries.get(key, {}).get('chapter_points', {}).get(str(cid), [])
+        cached_rows = cache.get(str(cid), []) if isinstance(cache, dict) else []
+        rows = (list(rows) if isinstance(rows, list) else []) + (cached_rows if isinstance(cached_rows, list) else [])
+        confirmed = {r.get('task_id') for r in rows if isinstance(r, dict)
+                     and r.get('completion_verified') is True and r.get('status') not in _INCOMPLETE}
+        confirmed.discard('')
+        confirmed.discard(None)
+        states = self._task_states.get(key, {})
+        for index, task in enumerate(points):
+            extra = getattr(task, 'extra', {}) or {}
+            if states.get(str(cid) + ':' + str(index)) in _INCOMPLETE:
+                continue
+            if extra.get('is_job') is True and not (getattr(task, 'finished', False) or extra.get('isPassed')):
+                continue  # A fresh negative platform task-point result wins.
+            if _task_identity(task) in confirmed:
+                task.extra = dict(extra, completion_verified=True)
+
+    def _cache_runner_completion(self, item, points):
+        if not points or _mode(getattr(item, 'mode', 'task')) == 'homework' or all(getattr(t, 'task_type', '') == 'homework' for t in points):
+            return
+        cid = _text(getattr(points[0], 'chapter_id', ''))
+        if cid and callable(getattr(self.engine, 'cache_chapter_points', None)):
+            self.engine.cache_chapter_points(item, cid, points)
+        self.save_queue()
+
+    def task_payload(self, index, payload):
+        """Enrich the original HTTP projection, which drops task extra fields."""
+        if not isinstance(payload, dict) or not 0 <= index < len(self.engine.queue):
+            return payload
+        with self.lock:
+            item = self.engine.queue[index]
+            key = _item_key(item)
+            cached = self.store.get('engine.chapter_cache.' + key[0] + '.' + key[1], {})
+            summaries = self._summaries.get(key, {}).get('chapter_points', {})
+            live = getattr(item, 'chapter_points', {}) or {}
+            states = self._task_states.get(key, {})
+            def enrich(cid, rows, points=None):
+                proof = ([_task_row(t, i) for i, t in enumerate(points)] if points is not None else
+                         cached.get(cid, summaries.get(cid, [])) if isinstance(cached, dict) else summaries.get(cid, []))
+                for i, row in enumerate(rows if isinstance(rows, list) else []):
+                    if not isinstance(row, dict):
+                        continue
+                    row['index'] = i
+                    candidate = proof[i] if i < len(proof) else {}
+                    if (candidate.get('name') == row.get('name') and
+                            candidate.get('task_type', candidate.get('type')) == row.get('type', row.get('task_type'))):
+                        row.update(completion_verified=candidate.get('completion_verified') is True,
+                                   server_done=candidate.get('server_done') is True)
+                    status = states.get(cid + ':' + str(i))
+                    if status:
+                        row['status'] = status
+            for chapter in payload.get('chapters', []):
+                if isinstance(chapter, dict):
+                    cid = str(chapter.get('id', chapter.get('chapter_id', '')))
+                    enrich(cid, chapter.get('tasks'), live.get(cid))
+            if isinstance(payload.get('tasks'), list):
+                points = getattr(item, 'tasks', []) or []
+                cid = 'homework' if key[3] == 'homework' else _text(getattr(points[0], 'chapter_id', key[2])) if points else key[2]
+                enrich(cid, payload['tasks'], points if points else None)
+        return payload
 
     def _after_login(self):
         if not bool(getattr(self.engine, 'logged_in', False)):
@@ -408,23 +635,26 @@ class IntegrationState:
     def _encode_item(self, item):
         key = _item_key(item)
         mode = key[3]
-        rows = [(_homework_row(t, i) if mode == 'homework' else _task_row(t))
+        rows = [(_homework_row(t, i) if mode == 'homework' else _task_row(t, i))
                 for i, t in enumerate(getattr(item, 'tasks', []))]
         homeworks = [_homework_row(t, i) for i, t in enumerate(getattr(item, 'homeworks', []) or [])]
-        points = {str(cid): [_task_row(t) for t in tasks]
-                  for cid, tasks in (getattr(item, 'chapter_points', {}) or {}).items()}
+        points = dict(self._summaries.get(key, {}).get('chapter_points', {}))
+        points.update({str(cid): [_task_row(t, i) for i, t in enumerate(tasks)]
+                       for cid, tasks in (getattr(item, 'chapter_points', {}) or {}).items()})
         if not rows and key in self._summaries:
             rows = self._summaries[key].get('tasks', [])
         if not points and key in self._summaries:
             points = self._summaries[key].get('chapter_points', {})
         if not homeworks and key in self._summaries:
             homeworks = self._summaries[key].get('homeworks', [])
+        scans = self._summaries.get(key, {}).get('chapter_scan', {})
+        self._summaries[key] = {'tasks': rows, 'chapter_points': points, 'homeworks': homeworks, 'chapter_scan': scans}
         return {'course': _plain(item.course), 'chapter_id': key[2],
                 'mode': mode, 'lazy': bool(item.lazy), 'status': _state(item.status),
                 'chapters': _plain(getattr(item, 'chapters', [])),
                 'chapter_state': {str(k): _state(v) for k, v in
                                   (getattr(item, 'chapter_state', {}) or {}).items()},
-                'tasks': rows, 'chapter_points': points, 'homeworks': homeworks,
+                'tasks': rows, 'chapter_points': points, 'homeworks': homeworks, 'chapter_scan': scans,
                 'task_states': self._task_states.get(key, {}),
                 'current_chapter_id': _text(getattr(item, 'current_chapter_id', '')),
                 'face_check': bool(getattr(item, 'face_check', False)),
@@ -502,7 +732,12 @@ class IntegrationState:
                         raise ValueError('queue_chapter_points_invalid')
                     summaries[key] = {'tasks': _summary_rows(saved.get('tasks', [])),
                                       'chapter_points': {str(cid): _summary_rows(rows) for cid, rows in points.items()},
-                                      'homeworks': _summary_rows(saved.get('homeworks', []))}
+                                      'homeworks': _summary_rows(saved.get('homeworks', [])),
+                                      # Older snapshots already contain the catalog
+                                      # against which their chapter rows were read.
+                                      'chapter_scan': saved.get('chapter_scan', {
+                                          str(c.chapter_id): _chapter_scan_key(c) for c in item.chapters
+                                          if str(c.chapter_id) in points})}
                     restored.append(item)
                 self._restoring = True
                 self._task_states, self._summaries = states, summaries
@@ -519,6 +754,7 @@ class IntegrationState:
                                            'type': _text(r.get('task_type', '')),
                                            'done': _row_complete(r, states[key].get(str(cid) + ':' + str(r.get('index', 0)))),
                                            'status': states[key].get(str(cid) + ':' + str(r.get('index', 0)), 'pending'),
+                                           'index': r['index'], 'task_id': r.get('task_id', ''),
                                            'server_done': bool(r.get('server_done')),
                                            'completion_verified': r.get('completion_verified') is True} for r in rows]
                     if cache:
@@ -561,6 +797,12 @@ class IntegrationState:
                             task_key = _text(payload.get('chapter_id', '')) + ':' + str(task_index)
                             rows[task_key] = _state(payload.get('status'))
                             self._fresh_task_states.add((key, task_key))
+                    points = (getattr(item, 'chapter_points', {}) or {}).get(str(payload.get('chapter_id', '')))
+                    if points and task_index < len(points) and payload.get('status') in ('ok', 'server_done', 'skipped', 'partial', 'failed'):
+                        if payload.get('status') in ('partial', 'failed'):
+                            task = points[task_index]
+                            task.extra = dict(getattr(task, 'extra', {}) or {}, completion_verified=False)
+                        self._cache_runner_completion(item, points)
         elif kind == 'queue.item':
             index = payload.get('index')
             if type(index) is int and 0 <= index < len(self.engine.queue):
@@ -664,7 +906,7 @@ class IntegrationState:
                     observed = {}
                     if rows is not None:
                         for i, task in enumerate(rows):
-                            row = task if isinstance(task, dict) else _task_row(task)
+                            row = dict(task, index=i) if isinstance(task, dict) else _task_row(task, i)
                             task_key = cid + ':' + str(row.get('index', i))
                             observed[task_key] = _row_complete(row, states.get(task_key),
                                                                fresh=(key, task_key) in self._fresh_task_states)
@@ -685,7 +927,7 @@ class IntegrationState:
                 tasks = item.tasks
                 item_total += len(tasks)
                 for i, task in enumerate(tasks):
-                    row = _task_row(task)
+                    row = _task_row(task, i)
                     task_key = row['chapter_id'] + ':' + str(row.get('index', i))
                     item_done += _row_complete(row, states.get(task_key), fresh=(key, task_key) in self._fresh_task_states)
             else:
@@ -835,6 +1077,48 @@ class IntegrationState:
                 return response
             send._integration_observer = True
             session_type.send = send
+
+
+class TaskEvidence:
+    """Keep upstream routes/auth intact; enrich only successful task JSON reads."""
+    def __init__(self, app, state):
+        self.app, self.state = app, state
+
+    async def __call__(self, scope, receive, send):
+        match = re.fullmatch(r'/api/queue/(\d+)/(?:chapters|tasks)', scope.get('path', ''))
+        if scope['type'] != 'http' or scope.get('method') != 'GET' or not match:
+            return await self.app(scope, receive, send)
+        start, chunks, size, buffering = None, [], 0, False
+        async def capture(message):
+            nonlocal start, size, buffering
+            if message['type'] == 'http.response.start':
+                headers = dict(message.get('headers', []))
+                buffering = message['status'] == 200 and b'application/json' in headers.get(b'content-type', b'')
+                if buffering:
+                    start = message
+                    return
+            elif message['type'] == 'http.response.body' and buffering:
+                chunks.append(message)
+                size += len(message.get('body', b''))
+                if size > MAX_QUEUE_BYTES * 2:
+                    buffering = False
+                    await send(start)
+                    for chunk in chunks:
+                        await send(chunk)
+                    chunks.clear()
+                elif not message.get('more_body', False):
+                    raw = b''.join(chunk.get('body', b'') for chunk in chunks)
+                    try:
+                        value = self.state.task_payload(int(match[1]), json.loads(raw))
+                        raw = json.dumps(value, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
+                    except Exception as exc:
+                        self.state.persistence_error = 'task_projection_' + type(exc).__name__
+                    headers = [(k, v) for k, v in start.get('headers', []) if k.lower() not in (b'content-length', b'etag')]
+                    await send(dict(start, headers=headers + [(b'content-length', str(len(raw)).encode())]))
+                    await send({'type': 'http.response.body', 'body': raw})
+                return
+            await send(message)
+        await self.app(scope, receive, capture)
 
 
 def install(engine, store, *, model_types=None, video_module=None,

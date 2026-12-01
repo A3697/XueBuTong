@@ -32,3 +32,11 @@ test('star AI gateway preserves each account enrollment year through the protect
  t.after(()=>gateway.close());await gateway.queryBrowser('a0',question);await gateway.queryBrowser('a1',question);
  assert.deepEqual(captured.map(p=>p.enrollmentYear),[2025,2024]);assert(captured.every(p=>p.courseName==='合成课程'));
 });
+
+test('browser discussion metadata reaches the AI subprocess without treating ordinary short questions as discussions',async t=>{
+ const c=fixture(t);save(c,'a',{enrollmentYear:2025,aiConfigurations:[{id:'xingchan-ai',name:'fixture',model:'fixture',baseUrl:'https://example.invalid/v1',type:'openai',key:'fixture-key'}],searchMethods:methods});
+ const captured=[],provider=async(root,source,payload)=>{captured.push(payload);return {kind:'hit',answer:'正文'};};
+ const q={title:'普通简答也可能包含讨论二字',type:'short',options:[],courseName:'合成课程',images:[]};
+ await query(c,'a',q,{provider});await query(c,'a',{...q,taskKind:'discussion'},{provider});
+ assert.deepEqual(captured.map(x=>x.taskKind),['question','discussion']);assert(captured.every(x=>x.title===q.title&&x.enrollmentYear===2025));
+});

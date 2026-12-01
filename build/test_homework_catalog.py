@@ -96,6 +96,8 @@ class HomeworkCatalog(unittest.TestCase):
     def test_engine_and_completion_share_adapter(self):
         original=upstream.fetch_homework_list
         original_load=app.AppEngine._load_item
+        original_homework=app.AppEngine._load_homework_into
+        original_stop,original_request=app.AppEngine.stop,app.AppEngine.request_load
         bindings=[(m,k) for n,m in tuple(sys.modules.items()) if n.startswith(('engine.','core.','server.')) and m for k,v in tuple(vars(m).items()) if v is original]
         self.assertTrue(any(m.__name__.startswith('engine.') for m,k in bindings))
         try:
@@ -104,11 +106,15 @@ class HomeworkCatalog(unittest.TestCase):
         finally:
             for m,k in bindings:setattr(m,k,original)
             app.AppEngine._load_item=original_load
+            app.AppEngine._load_homework_into=original_homework
+            app.AppEngine.stop,app.AppEngine.request_load=original_stop,original_request
 
 
 class HomeworkQueue(unittest.TestCase):
     def setUp(self):
         self.original=upstream.fetch_homework_list;self.original_load=app.AppEngine._load_item
+        self.original_homework=app.AppEngine._load_homework_into
+        self.original_stop,self.original_request=app.AppEngine.stop,app.AppEngine.request_load
         self.bindings=[(m,k) for n,m in tuple(sys.modules.items()) if n.startswith(('engine.','core.','server.')) and m for k,v in tuple(vars(m).items()) if v is self.original]
         self.interval=patch.object(catalog,'_INTERVAL',0);self.interval.start();catalog.install()
         from core.storage import KeyValueStore
@@ -116,11 +122,17 @@ class HomeworkQueue(unittest.TestCase):
         from engine.models import QueueItem
         self.events=[]
         self.engine=app.AppEngine(store=KeyValueStore(DATA/(self.id()+'.json')),emit=self.events.append,base_dir=DATA)
+        # This suite checks catalogue states only. Real verification integration
+        # is covered separately by test_homework_recovery_runtime.py.
+        retry=self.engine.unlock.with_retry
+        self.engine.unlock.with_retry=lambda fetch, **kw: retry(fetch,auto=False,**kw)
         self.item=QueueItem(course=Course(course_id='100',clazz_id='200',cpi='300',name='Synthetic'),mode='homework')
         self.engine.queue.append(self.item)
     def tearDown(self):
         for m,k in self.bindings:setattr(m,k,self.original)
         app.AppEngine._load_item=self.original_load;self.interval.stop()
+        app.AppEngine._load_homework_into=self.original_homework
+        app.AppEngine.stop,app.AppEngine.request_load=self.original_stop,self.original_request
     def load(self,pages):
         self.engine.session=Session(pages)
         self.engine._load_item(self.item,force=True)

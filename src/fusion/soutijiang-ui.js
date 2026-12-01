@@ -1,10 +1,13 @@
 (()=>{
  'use strict';
  const el=(tag,cls,text)=>{const node=document.createElement(tag);node.className=cls||'';if(text!==undefined)node.textContent=text;return node;};
- function mount(host,{uid,bridge,enabled}){
+ function mount(host,{uid,bridge,enabled,methods={screenshot:true,solve:true}}){
   let active=true,visible=false,busy=false,state=null,selectedId='',timer,child;
   const label=el('label','fusion-provider-switch'),toggle=el('input','fusion-answer-switch');toggle.type='checkbox';toggle.setAttribute('role','switch');toggle.setAttribute('aria-label','接管大学搜题酱');toggle.checked=enabled===true;
   label.append(toggle,el('span','','接管大学搜题酱'));label.title='仅控制作为题库使用，不影响脚本选择。额度耗尽或账号异常时立即使用下一可用账号，没有可用账号则继续下一搜题方式。异常提醒不阻塞任务；重新登录成功后恢复该账号。';
+  const methodControls=el('div','fusion-souti-method-controls'),methodToggles={};
+  for(const [key,name]of [['screenshot','截图搜题'],['solve','自动答题']]){const row=el('label','fusion-provider-switch'),input=el('input','fusion-answer-switch');input.type='checkbox';input.setAttribute('role','switch');input.setAttribute('aria-label',name);input.checked=methods[key]!==false;row.append(input,el('span','',name));methodControls.append(row);methodToggles[key]=input;}
+  methodControls.title='只控制本账号作为题库调用的方式，点击“确定”保存，下一次搜题生效。优先使用截图搜题；关闭、明确额度耗尽或该方式权益受限时使用已开启的自动答题。登录失效或验证码属于账号异常。两项都关闭时不调用搜题酱。官方插件自己的设置不受影响。';
   const heading=el('div','fusion-souti-heading'),title=el('strong','','搜题酱账号'),list=el('div','fusion-souti-accounts'),status=el('p','xc-poc-note','正在读取登录状态…'),qr=el('img','fusion-soutijiang-qr'),tools=el('div','fusion-provider-actions');
   status.setAttribute('role','status');list.setAttribute('aria-label','搜题酱账号使用顺序');qr.alt='大学搜题酱官方登录二维码';qr.hidden=true;
   title.title='每个学不通账号独立管理。账号、备注、顺序、独立题库开关及登录操作立即保存；接管总开关点击外层“确定”后保存。每份登录凭据由插件与题库共用。';
@@ -15,7 +18,7 @@
   const open=button('打开官方登录窗口',()=>action(()=>bridge.loginSoutijiang({uid,slotId:selectedId,visible:true})));
   const refresh=button('检查登录状态',()=>load(true));
   const logout=button('退出此登录',async()=>{if((await window.FusionDialogs.show({title:'退出大学搜题酱',message:'插件与题库将同步退出当前选中的搜题酱登录，不影响学习平台及其他保存的搜题酱账号。此操作立即生效。',buttons:['取消','退出登录'],defaultId:0,cancelId:0})).response===1)await action(()=>bridge.logoutSoutijiang({uid,slotId:selectedId}));},{danger:true});
-  tools.append(install,login,open,refresh,logout);host.append(label,heading,list,status,qr,tools);
+  tools.append(install,login,open,refresh,logout);host.append(label,methodControls,heading,list,status,qr,tools);
   function schedule(){clearTimeout(timer);if(active&&visible&&state?.phase==='awaiting-login')timer=setTimeout(()=>void load(),3000);}
   async function action(run,selectResult=false){if(!active||busy)return;busy=true;render();let failure;
    try{let result=await run();if(!active)return;if(result.uid!==uid)throw Error('搜题酱账号不匹配');if(selectResult||!selectedId||!result.accounts?.some(row=>row.id===selectedId))selectedId=result.selectedId;
@@ -37,8 +40,9 @@
    list.replaceChildren();for(const [index,row]of rows.entries()){
     const card=el('article','fusion-souti-account'+(row.id===selectedId?' is-selected':'')),main=el('div','fusion-souti-account-main'),name=el('strong','',`${index+1}. ${row.remark||row.name||'未登录账号'}`);
     const detail=el('span','fusion-souti-detail',(row.name&&row.remark?row.name+' · ':'')+(row.attention?(row.attention.state==='pending'?'异常已跳过，等待处理':'已暂时跳过，请重新登录'):row.blocked?'需要处理验证':row.loggedIn?'已登录':row.configured?'已保存登录':'未登录')+(row.id===data.browserAccountId?' · 插件当前登录':''));
-    const usage=el('span','fusion-souti-usage',`本机今日成功搜题：截图 ${row.screenshotUsed} 次 · 自动答题 ${row.solveUsed} 次`);usage.title=data.usageNote||'统计本机题库调用，不代表官方扣减次数。';
+    const usage=el('span','fusion-souti-usage',`本机今日成功次数：截图搜题 ${row.screenshotUsed} 次 · 自动答题 ${row.solveUsed} 次`);usage.title=data.usageNote||'统计本机题库调用，不代表官方扣减次数。';
     const quota=el('span','fusion-souti-detail',row.screenshotExhausted&&row.solveExhausted?'官方确认：今日额度已耗尽':row.screenshotExhausted?'官方确认：截图额度已耗尽':row.solveExhausted?'官方确认：自动答题额度已耗尽':'官方已用／剩余额度：未提供');
+    if(row.methodRestrictions?.screenshot||row.methodRestrictions?.solve)main.append(el('span','fusion-souti-detail',[(row.methodRestrictions.screenshot?'截图搜题权益受限':''),(row.methodRestrictions.solve?'自动答题权益受限':'')].filter(Boolean).join(' · ')));
     main.append(name,detail,usage,quota);const controls=el('div','fusion-souti-row-actions');
     const bankLabel=el('label','fusion-provider-switch fusion-souti-account-toggle'),bankToggle=el('input','fusion-answer-switch');bankToggle.type='checkbox';bankToggle.setAttribute('role','switch');bankToggle.setAttribute('aria-label','用于题库 '+(row.remark||row.name||'账号'));bankToggle.checked=row.enabled!==false;bankToggle.disabled=busy;bankLabel.title='仅控制此登录参与题库搜题，即时保存。关闭后仍可在账号设置中选为插件登录，不会退出或删除账号。';bankLabel.append(bankToggle,el('span','','用于题库'));bankToggle.onchange=()=>void action(()=>bridge.changeSoutijiangAccounts({uid,action:'set-enabled',id:row.id,enabled:bankToggle.checked}));controls.append(bankLabel);
     const manage=button(row.id===selectedId?'当前查看':'管理',()=>{selectedId=row.id;void load();});manage.disabled=busy||row.id===selectedId;
@@ -48,11 +52,11 @@
    if(state&&!rows.length)list.append(el('p','xc-poc-note',selectedId?'尚未登录搜题酱，完成扫码后账号会显示在此处。':'尚未登录搜题酱，点击“添加账号”后扫码登录。'));
    status.textContent=!state?'正在读取登录状态…':!data.installed?'请先安装大学搜题酱官方扩展。':!data.compatible?'当前扩展版本尚未验证，暂不接管。':data.message||(data.loggedIn?'当前查看：'+(data.name||'已登录账号'):'选择账号后恢复登录或获取二维码。');
    const image=typeof data.qrDataUrl==='string'&&/^data:image\/png;base64,/.test(data.qrDataUrl)?data.qrDataUrl:'';qr.hidden=!image||data.loggedIn;if(image)qr.src=image;else qr.removeAttribute('src');
-   const needsLogin=rows.find(row=>row.id===selectedId)?.attention||data.blocked;
+   const needsLogin=rows.find(row=>row.id===selectedId)?.attention||data.blocked||Object.values(data.methodRestrictions||{}).some(Boolean);
    add.disabled=busy||rows.length>=20;install.hidden=!!data.installed;install.disabled=busy;login.hidden=open.hidden=data.loggedIn===true&&!needsLogin;login.disabled=open.disabled=busy||!ready||!selectedId;refresh.disabled=busy||!ready||!selectedId;logout.hidden=!data.loggedIn;logout.disabled=busy;
   }
   async function load(connect=false){await action(()=>bridge.getSoutijiangState({uid,slotId:selectedId||undefined,refresh:true,connect}));}
-  render();return {get enabled(){return toggle.checked;},setVisible(value){visible=value;clearTimeout(timer);if(visible)void load();},dispose(){active=false;clearTimeout(timer);child?.close();}};
+  render();return {get enabled(){return toggle.checked;},get methods(){return {screenshot:methodToggles.screenshot.checked,solve:methodToggles.solve.checked};},setVisible(value){visible=value;clearTimeout(timer);if(visible)void load();},dispose(){active=false;clearTimeout(timer);child?.close();}};
  }
  function mountSelector(host,{uid,bridge,onChange=()=>{},isActive=()=>true}={}){
   let alive=true,busy=false,state=null,loading=null,revision=0;

@@ -432,6 +432,10 @@ if (typeof _store.render === "string") {
     console.error("\u6570\u636E\u89E3\u5BC6\u5931\u8D25\uFF1A" + e);
   }
 }
+// An open account drawer is session-only; restore account data before resetting it.
+if (_store.render && typeof _store.render === "object" && _store.render.browser) {
+  _store.render.browser.currentBrowserUid = "";
+}
 const store = reactive(_store);
 window.store = store;
 reactive([]);
@@ -832,6 +836,24 @@ const _sfc_main$e = /* @__PURE__ */ defineComponent({
   }
 });
 class Process extends events.exports {
+  static stderrReporter({ diagnostic, error }) {
+    const decoder = new TextDecoder();let pending = "";
+    const report = lines => {
+      const failures = [];
+      for (const line of lines) {
+        if (!line.trim()) continue;
+        // These exact Crashpad registration failures concern crash reporting,
+        // not account startup. Keep their raw diagnostics without an error toast.
+        if (/^\[[0-9/:.]+:ERROR:(?:[^:\r\n]*[\\/])?registration_protocol_win\.cc(?:\(\d+\)|:\d+)\]\s*TransactNamedPipe:.*\((?:0xE9|0x6D)\)\s*$/i.test(line)) diagnostic(line);
+        else failures.push(line);
+      }
+      if (failures.length) error(failures.join("\n"));
+    };
+    return {
+      write(data) { pending += typeof data === "string" ? data : decoder.decode(data, { stream: true });const lines=pending.split(/\r?\n/);pending=lines.pop();if(pending.length>65536){lines.push(pending);pending="";}report(lines); },
+      end() { pending += decoder.decode();if(pending)report([pending]);pending=""; }
+    };
+  }
   constructor(browser, launchOptions) {
     super();
     __publicField(this, "uid");
@@ -890,16 +912,14 @@ class Process extends events.exports {
       this.logs.push(data.toString());
       onConsole == null ? void 0 : onConsole(data.toString());
     });
-    (_b2 = this.shell.stderr) == null ? void 0 : _b2.on("data", (data) => {
-      onConsole == null ? void 0 : onConsole(data.toString());
-      remote.logger.call("error", String(data));
-      this.logs.push(`${this.browser.name} \u9519\u8BEF`, data);
-      notify(`${this.browser.name} \u9519\u8BEF`, data, this.browser.uid, {
-        duration: 60 * 1e3,
-        copy: true,
-        type: "error"
+    if (this.shell.stderr) {
+      const reporter=Process.stderrReporter({
+        diagnostic:line=>{remote.logger.call("warn",line);this.logs.push("浏览器诊断（崩溃报告服务）",line);},
+        error:text=>{remote.logger.call("error",text);this.logs.push(`${this.browser.name} \u9519\u8BEF`,text);notify(`${this.browser.name} \u9519\u8BEF`,text,this.browser.uid,{duration:60*1e3,copy:true,type:"error"});}
       });
-    });
+      this.shell.stderr.on("data",data=>{onConsole?.(data.toString());reporter.write(data);});
+      this.shell.stderr.once("end",()=>reporter.end());
+    }
     const listeners = {
       'ocs-plugin-conflict':info=>{void window.FusionOcsPlugins?.action('reportOcsConflict',info).then(()=>window.FusionWorkspace?.notify('OCS 增强接口不兼容，已保留兼容版本并暂停自动更新。请停止后重新启动该账号浏览器。',{role:'alert'})).catch(()=>{});},
       "browser-identity":info=>{void window.xingchanBridge?.recordBrowserName({uid:this.uid,...info}).then(()=>window.dispatchEvent(new Event('fusion-login-verified'))).catch(()=>{});},
@@ -1370,9 +1390,16 @@ async function checkBrowserCaches() {
       return h("div", [h(IconSync, { spin: true }), "\u6B63\u5728\u8BA1\u7B97\u6D4F\u89C8\u5668\u7F13\u5B58..."]);
     }
   });
-  const totalSize = await remote.methods.call("statisticFolderSize", store.paths.userDataDirsFolder);
-  console.log("\u5F53\u524D\u6D4F\u89C8\u5668\u603B\u7F13\u5B58\u5927\u5C0F", size(totalSize));
-  modal.close();
+  let totalSize;
+  try {
+    totalSize = await remote.methods.call("statisticFolderSize", store.paths.userDataDirsFolder);
+  } catch (err) {
+    console.error(err);
+    Message.error("读取浏览器缓存失败：" + String(err));
+    return;
+  } finally {
+    modal.close();
+  }
   showClearBrowserCachesModal(totalSize);
 }
 function showClearBrowserCachesModal(totalSize) {
@@ -1382,7 +1409,7 @@ function showClearBrowserCachesModal(totalSize) {
     content: () => {
       return h("div", [
         h("p", { class: "text-secondary" }, [
-          "\u63D0\u793A\uFF1A\u6D4F\u89C8\u5668\u7F13\u5B58\u4E3B\u8981\u5B58\u50A8\u4E00\u4E9BCookie\uFF0C\u7F51\u9875\u6570\u636E\uFF0C\u5982\u679C\u5360\u7528\u975E\u5E38\u5927\u53EF\u4EE5\u6E05\u9664\uFF0C\u4E0D\u4F1A\u5F71\u54CD\u6D4F\u89C8\u5668\u6B63\u5E38\u4F7F\u7528\u3002"
+          "将清除已添加账号的浏览器 Cookie、登录状态和网页数据，请先关闭相关浏览器。软件中的账号配置、课程队列和进度会保留；清理后网页可能需要重新登录。"
         ]),
         h("p", [
           "\u5F53\u524D\u6D4F\u89C8\u5668\u7F13\u5B58\u8DEF\u5F84\uFF1A",
@@ -1396,45 +1423,25 @@ function showClearBrowserCachesModal(totalSize) {
       ]);
     },
     okText: "\u6E05\u9664\u7F13\u5B58",
-    onOk() {
-      const browsers = Folder.from(store.render.browser.root.uid).findAll((e) => e.type === "browser");
-      clearAllBrowserCaches(
-        store.paths.userDataDirsFolder,
-        browsers.map((b) => b.uid)
-      );
+    async onOk() {
+      await forceClearBrowserCache("正在清除浏览器缓存...", store.paths.userDataDirsFolder);
     }
   });
 }
-function clearAllBrowserCaches(userDataDirsFolder, uids) {
-  return new Promise((resolve, reject) => {
-    remote.fs.call("readdirSync", userDataDirsFolder, {}).then(async (_dirs) => {
-      try {
-        const paths = [];
-        const dirs = _dirs;
-        for (const dir of dirs) {
-          if (dir && dir.trim() && uids.includes(dir.trim())) {
-            paths.push(await remote.path.call("join", userDataDirsFolder, String(dir)));
-          }
-        }
-        await Promise.all(
-          paths.map((path) => {
-            return remote.fs.call("rmSync", path, {
-              recursive: true,
-              force: true
-            });
-          })
-        );
-      } catch (err) {
-        console.error(err);
-        if (String(err).includes("CrashpadMetrics.pma") === false) {
-          Message.error(String(err));
-          reject(err);
-        }
-      }
-      Message.success("\u6E05\u9664\u6D4F\u89C8\u5668\u7F13\u5B58\u5B8C\u6210");
-      resolve();
-    });
-  });
+async function clearAllBrowserCaches(userDataDirsFolder, uids) {
+  if (typeof userDataDirsFolder !== "string" || !userDataDirsFolder.trim()) throw Error("浏览器缓存路径为空");
+  const rootPath = await remote.path.call("resolve", userDataDirsFolder);
+  const dirs = await remote.fs.call("readdirSync", rootPath, {});
+  const paths = [];
+  for (const dir of dirs) {
+    if (typeof dir !== "string" || !uids.includes(dir)) continue;
+    if (!dir || dir === "." || dir === ".." || /[\\/]/.test(dir)) throw Error("浏览器缓存目录名称无效");
+    const target = await remote.path.call("resolve", rootPath, dir);
+    if (await remote.path.call("relative", rootPath, target) !== dir) throw Error("浏览器缓存目录超出清理范围");
+    paths.push(target);
+  }
+  // Validate every target before deleting; do not leave pending removals after a failure.
+  for (const target of paths) await remote.fs.call("rmSync", target, { recursive: true, force: true });
 }
 async function forceClearBrowserCache(title, userDataDirsFolder) {
   const modal = Modal.warning({
@@ -1444,18 +1451,21 @@ async function forceClearBrowserCache(title, userDataDirsFolder) {
     closable: false,
     footer: false
   });
-  const browsers = Folder.from(store.render.browser.root.uid).findAll((e) => e.type === "browser");
   try {
+    const browsers = Folder.from(store.render.browser.root.uid).findAll((e) => e.type === "browser");
     await clearAllBrowserCaches(
       userDataDirsFolder,
       browsers.map((b) => b.uid)
     );
+    Message.success("清除浏览器缓存完成");
+    return true;
   } catch (err) {
     console.error(err);
-    Message.error(String(err));
+    Message.error("清理未完成，请关闭相关浏览器后重试：" + String(err));
+    return false;
+  } finally {
+    modal.close();
   }
-  await sleep(500);
-  modal.close();
 }
 async function closeAllBrowser(confirmed=false) {
   if (processes.length) {
@@ -3928,6 +3938,7 @@ const _sfc_main$1 = /* @__PURE__ */ defineComponent({
             await remote["electron-store"].set("store", JSON.parse(JSON.stringify(_store2)));
           }
         }
+        window.FusionRestartPrompts?.nativeSaved(_store2);
       } catch (e) {
         console.error(e);
         throw e;
@@ -4415,11 +4426,11 @@ const config = reactive({
         search: async (keyword, page2, size2) => {
           const data = await remote.methods.call(
             "get",
-            "https://greasyfork.org/zh-CN/scripts.json?" + new URLSearchParams({
+            "https://api.greasyfork.org/zh-CN/scripts.json?" + new URLSearchParams({
               q: keyword,
               page: page2 <= 0 ? "1" : page2.toString()
             }),
-            {}
+            { timeout: 15000 }
           );
           let list = data;
           list = list.sort((a, b) => {
@@ -4434,13 +4445,14 @@ const config = reactive({
           });
         },
         async infoGetter(script) {
-          return (await remote.methods.call("get", `https://greasyfork.org/zh-CN/scripts/${script.id}.json`)).data;
+          return await remote.methods.call("get", `https://api.greasyfork.org/zh-CN/scripts/${script.id}.json`, { timeout: 15000 });
         },
         transformToCommonByInfo,
         versionProvider: async (script) => {
           const data = await remote.methods.call(
             "get",
-            `https://greasyfork.org/zh-CN/scripts/${script.id}/versions.json`
+            `https://api.greasyfork.org/zh-CN/scripts/${script.id}/versions.json`,
+            { timeout: 15000 }
           );
           return data.map((item) => ({
             version: item.version,

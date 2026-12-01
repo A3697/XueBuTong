@@ -11,7 +11,11 @@
   const config=normalize(value?.config),state=value?.state||{};
   return !config.enabled?'课程开放监控未启用':(messages[state.status]||'监控中')+' · '+config.courses.length+' 门课程'+(state.message?' · '+state.message:'');
  }
- let activeDialog=null,pendingOpen=null;
+ let activeDialog=null,pendingOpen=null,refreshActive=null,statusRevision=0,latestStatus=null;
+ function update(value){
+  if(!value?.config||!value?.state)return;
+  latestStatus=value;statusRevision++;refreshActive?.(value);
+ }
  function open(options){
   if(activeDialog?.isConnected){activeDialog.focus();return Promise.resolve(activeDialog);}
   if(pendingOpen)return pendingOpen;
@@ -19,7 +23,8 @@
   return pendingOpen;
  }
  async function showDialog({courses,blacklist=[],api,onChange=()=>{}}){
-  const initial=await api('GET','/api/integration/course-watch');
+  const revision=statusRevision,response=await api('GET','/api/integration/course-watch');
+  const initial=statusRevision===revision?response:latestStatus;
   let value=normalize(initial.config),saved=initial,busy=false,closed=false;
   const selected=new Map(value.courses.map(c=>[key(c),c])),known=new Map(courses.map(c=>[key(c),c]));
   const el=(tag,cls,text)=>{const node=document.createElement(tag);node.className=cls||'';if(text!==undefined)node.textContent=text;return node;};
@@ -31,9 +36,14 @@
   intervalLabel.title='每轮按顺序检查所选课程，间隔为 1～1440 分钟。发现新开放章节后请求停止当前执行，保存进度后优先切换；实际发现时间受扫描间隔影响。关闭面板后仍继续监控。';intervalLabel.append(interval);
   const search=el('input');search.type='search';search.placeholder='按课程名称筛选';search.setAttribute('aria-label','筛选监控课程');
   const status=el('p','note course-watch-status');status.setAttribute('role','status');status.textContent=describe(saved);
+  const notice=el('p','note course-watch-feedback');notice.setAttribute('role','alert');notice.hidden=true;
   const list=el('div','course-filter-list'),footer=el('footer','course-watch-footer'),resume=el('button','sm','恢复监控'),cancel=el('button','sm','取消'),save=el('button','sm primary','保存');
-  resume.title='手动暂停或停止任务后，课程监控暂停；点击恢复后继续检查所选课程。';footer.append(resume,cancel,save);dialog.append(header,intervalLabel,search,status,list,footer);document.body.append(dialog);
+  resume.title='手动暂停或停止任务后，课程监控暂停；点击恢复后继续检查所选课程。';footer.append(resume,cancel,save);dialog.append(header,intervalLabel,search,status,notice,list,footer);document.body.append(dialog);
   function lock(){for(const input of dialog.querySelectorAll('input,button'))input.disabled=busy;for(const input of list.querySelectorAll('[data-blocked]'))input.disabled=true;resume.hidden=!saved.config?.enabled||!saved.state?.suspended;}
+  function feedback(message=''){notice.textContent=message;notice.hidden=!message;}
+  // Runtime snapshots only update status and available actions, never the draft.
+  function refresh(value){if(closed)return;saved=value;status.textContent=describe(saved);lock();}
+  refreshActive=refresh;
   function draw(){
    list.replaceChildren();const query=search.value.trim().toLowerCase(),all=[...known.values(),...value.courses.filter(c=>!known.has(key(c)))];
    for(const course of all){const id=key(course),available=known.has(id),blocked=blacklist.includes(id),name=course.name||('课程 '+course.course_id);
@@ -47,14 +57,15 @@
   }
   cancel.onclick=()=>dialog.close();search.oninput=draw;
   save.onclick=async()=>{
-   if(busy)return;const minutes=Number(interval.value);
-   if(!Number.isInteger(minutes)||minutes<1||minutes>1440){status.textContent='扫描间隔请输入 1～1440 的整数分钟。';interval.focus();return;}
+   if(busy)return;feedback();const minutes=Number(interval.value);
+   if(!Number.isInteger(minutes)||minutes<1||minutes>1440){feedback('扫描间隔请输入 1～1440 的整数分钟。');interval.focus();return;}
    const next={enabled:enabled.checked,interval_seconds:minutes*60,courses:[...selected.values()]};
-   if(next.enabled&&!next.courses.length){status.textContent='请至少选择一门课程。';return;}
-   busy=true;lock();try{saved=await api('PUT','/api/integration/course-watch',next);onChange(saved);dialog.close();}catch(error){status.textContent='保存未完成：'+String(error?.message||'请重试');}finally{busy=false;if(!closed)lock();}
+   if(next.enabled&&!next.courses.length){feedback('请至少选择一门课程。');return;}
+   busy=true;lock();const revision=statusRevision;
+   try{const response=await api('PUT','/api/integration/course-watch',next);saved=statusRevision===revision?response:latestStatus;onChange(saved);dialog.close();}catch(error){feedback('保存未完成：'+String(error?.message||'请重试'));}finally{busy=false;if(!closed)lock();}
   };
-  resume.onclick=async()=>{if(busy)return;busy=true;lock();try{saved=await api('POST','/api/integration/course-watch/resume');status.textContent=describe(saved);onChange(saved);}catch(error){status.textContent='恢复未完成：'+String(error?.message||'请重试');}finally{busy=false;if(!closed)lock();}};
-  dialog.addEventListener('cancel',event=>{if(busy)event.preventDefault();});dialog.addEventListener('close',()=>{closed=true;dialog.remove();},{once:true});draw();dialog.showModal();return dialog;
+  resume.onclick=async()=>{if(busy)return;feedback();busy=true;lock();const revision=statusRevision;try{const response=await api('POST','/api/integration/course-watch/resume');refresh(statusRevision===revision?response:latestStatus);onChange(saved);}catch(error){feedback('恢复未完成：'+String(error?.message||'请重试'));}finally{busy=false;if(!closed)lock();}};
+  dialog.addEventListener('cancel',event=>{if(busy)event.preventDefault();});dialog.addEventListener('close',()=>{closed=true;if(refreshActive===refresh)refreshActive=null;dialog.remove();},{once:true});draw();dialog.showModal();return dialog;
  }
- return{key,normalize,describe,open};
+ return{key,normalize,describe,open,update};
 });

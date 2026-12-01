@@ -361,12 +361,12 @@ function prepareAccounts(accounts, mode) {
   return copy;
 }
 
-async function readJsonRequest(request) {
+async function readJsonRequest(request, limit = MAX_BODY) {
   const chunks = [];
   let size = 0;
   for await (const chunk of request) {
     size += chunk.length;
-    if (size > MAX_BODY) throw new GatewayError('request_too_large', 413);
+    if (size > limit) throw new GatewayError('request_too_large', 413);
     chunks.push(chunk);
   }
   try { return JSON.parse(Buffer.concat(chunks).toString('utf8')); }
@@ -419,9 +419,10 @@ function createGateway(options = {}) {
     }
     if(mode==='live'&&options.originalSearch&&(require('../ai-config.js').isId(id)||id==='xingchan-bank')){
       const result=await options.originalSearch(id,question);
-      if(result?.kind==='miss'&&result.explicitMiss===true)return null;
+      if(result?.kind==='miss'&&result.explicitMiss===true){emit({event:'miss',account:account.id,source:id});return null;}
       if(result?.kind!=='hit')throw new GatewayError('original_provider_protocol_error');
-      return completion(normalizeBankAnswer(question,result.answer),'configured-search-order',id,mode,'original-xingchan-module');
+      const answer=normalizeBankAnswer(question,result.answer);emit({event:'answer',account:account.id,source:id,status:200});
+      return completion(answer,'configured-search-order',id,mode,'original-xingchan-module');
     }
     if(/^ocs-/.test(id)&&!account.wrapperAdapters.has(id))throw new GatewayError('ocs_bank_configuration_required',503);
     if(account.wrapperAdapters.has(id)){
@@ -454,14 +455,14 @@ function createGateway(options = {}) {
     const ai=account.aiProviders?.find(item=>item.id===id)||(id==='xingchan-ai'?account.ai:null),aiUrl=ai?.url||(id==='xingchan-ai'?account.aiUrl:null);
     if(!ai||!aiUrl)throw new GatewayError('account_ai_configuration_required',503);
     if(ai.driver==='xingchan-original-ai'){
-      const data=await upstreamJson(new URL(aiUrl),{method:'POST',source:'ai',timeoutMs:Math.min(ai.timeoutMs,question.timeoutMs||Infinity),headers:{'X-Token':ai.sessionToken},body:{title:question.title,type:question.type,options:question.options,courseName:question.courseName||'',blankCount:question.blankCount??(question.type==='completion'?1:0),key:ai.apiKey,enrollmentYear:account.enrollmentYear,ai:{baseUrl:ai.baseUrl,model:ai.model,type:ai.type}}});
+      const data=await upstreamJson(new URL(aiUrl),{method:'POST',source:'ai',timeoutMs:Math.min(ai.timeoutMs,question.timeoutMs||Infinity),headers:{'X-Token':ai.sessionToken},body:{title:question.title,type:question.type,options:question.options,courseName:question.courseName||'',taskKind:question.taskKind||'question',blankCount:question.blankCount??(question.type==='completion'?1:0),key:ai.apiKey,enrollmentYear:account.enrollmentYear,ai:{baseUrl:ai.baseUrl,model:ai.model,type:ai.type}}});
       if(data?.kind==='miss'&&data.explicitMiss===true){emit({event:'miss',account:account.id,source:id});return null;}
       if(data?.kind!=='hit')throw new GatewayError('ai_protocol_error');
       const answer=normalizeBankAnswer(question,data.answer);
       emit({event:'answer',account:account.id,source:id,status:200});
       return completion(answer,ai.model,id,mode,'original-xingchan-module');
     }
-    const requestBody={model:ai.model,messages:body.messages,stream:false};
+    const requestBody={model:ai.model,messages:[{role:'user',content:require('../ai-study-prompt.cjs').buildPrompt(question,account.enrollmentYear)}],stream:false};
     if(ai.temperature!==undefined)requestBody.temperature=ai.temperature;
     if(ai.maxTokens!==undefined)requestBody.max_tokens=ai.maxTokens;
     const data=await upstreamJson(new URL(aiUrl),{method:'POST',source:'ai',timeoutMs:Math.min(ai.timeoutMs,question.timeoutMs||Infinity),headers:{Authorization:'Bearer '+ai.apiKey},body:requestBody});
@@ -497,7 +498,9 @@ function createGateway(options = {}) {
     if(!types[body.type]||typeof body.title!=='string'||!body.title.trim()||body.title.length>16000||!Array.isArray(body.options)||body.options.length>26||body.options.some((o,i)=>!o||o.label!==String.fromCharCode(65+i)||typeof o.text!=='string'||!o.text.trim()))throw new GatewayError('invalid_question',400);
     if(body.type==='completion'&&(!Number.isInteger(body.blankCount)||body.blankCount<1||body.blankCount>100))throw new GatewayError('invalid_blank_count',400);
     if(body.courseName!==undefined&&(typeof body.courseName!=='string'||body.courseName.length>500))throw new GatewayError('invalid_course_name',400);
-    const settings=account.answerSettings,question={title:body.title,type:body.type,options:body.options,blankCount:body.blankCount,courseName:body.courseName||'',browser};
+    const taskKind=body.taskKind??'question';
+    if(!['question','discussion'].includes(taskKind)||(taskKind==='discussion'&&body.type!=='short'))throw new GatewayError('invalid_question_task_kind',400);
+    const settings=account.answerSettings,question={title:body.title,type:body.type,taskKind,options:body.options,blankCount:body.blankCount,courseName:body.courseName||'',browser};
     for(const word of settings.redundanceWordsText.split(/\r?\n/).map(v=>v.trim()).filter(Boolean))question.title=question.title.split(word).join('');
     question.title=question.title.trim();if(!question.title)throw new GatewayError('empty_question_after_cleanup',400);
     const deadline=Date.now()+settings.answerWrapperHandlerTimeout*1000;
@@ -530,7 +533,7 @@ function createGateway(options = {}) {
       if (request.method === 'GET' && request.url === '/health') {
         return send(response, 200, { ok: true, mode, host: HOST, accountCount: accounts.length });
       }
-      if (request.method !== 'POST' || !['/v1/chat/completions','/v1/fusion/query'].includes(request.url)) {
+      if (request.method !== 'POST' || !['/v1/chat/completions','/v1/fusion/query','/v1/fusion/decode-font'].includes(request.url)) {
         throw new GatewayError('not_found', 404);
       }
       account = resolveAccount(request.headers.authorization);
@@ -541,8 +544,15 @@ function createGateway(options = {}) {
       if (account.active >= account.maxConcurrent) throw new GatewayError('account_busy', 429);
       account.active += 1;
       active = true;
-      const body = await readJsonRequest(request);
+      const body = await readJsonRequest(request, request.url === '/v1/fusion/decode-font' ? 6 * 1024 * 1024 : MAX_BODY);
       if (!body || typeof body !== 'object' || Array.isArray(body)) throw new GatewayError('invalid_request', 400);
+      if (request.url === '/v1/fusion/decode-font') {
+        try {
+          return send(response, 200, await (options.decodeFont || require('../font-decoder.cjs').decodeFont)(body));
+        } catch {
+          throw new GatewayError('question_font_unavailable', 422);
+        }
+      }
       send(response, 200, request.url==='/v1/fusion/query'?await structuredQuery({...account},body):await query({...account}, body));
     } catch (error) {
       const safe = error instanceof GatewayError ? error : new GatewayError('internal_error', 500);

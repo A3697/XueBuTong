@@ -87,6 +87,82 @@ def event(state, status, index=1, chapter='c'):
 
 
 class ProgressTests(unittest.TestCase):
+    def test_multiple_cards_use_scheduler_positions_not_repeated_card_indexes(self):
+        tasks = [Task(finished=True), Task(index=0, task_type='work', extra={'is_job': False})]
+        state = adapter([Item(chapters=[Chapter()], chapter_points={'c': tasks})])
+        event(state, 'skipped', index=0)
+        event(state, 'partial', index=1)
+        saved = state.store.get(QUEUE_KEY)['items'][0]['chapter_points']['c']
+        self.assertEqual([r['index'] for r in saved], [0, 1])
+        self.assertEqual(state._queue_progress()['task_done'], 1)
+        restored = adapter([], state.store)
+        rows = state.store.get('engine.chapter_cache.course.class')['c']
+        self.assertEqual([r['status'] for r in rows], ['skipped', 'partial'])
+        self.assertFalse(rows[1]['done'])
+        self.assertEqual(restored._queue_progress()['task_done'], 1)
+
+    def test_confirmed_quiz_survives_reparse_skip_save_and_restart(self):
+        quiz = Task(task_type='work', finished=True, extra={'is_job': False, 'job_id': 'quiz-1', 'completion_verified': True})
+        item = Item(chapters=[Chapter(jobcount=1)], chapter_points={'c': [quiz]})
+        state = adapter([item])
+        event(state, 'ok', index=0)
+        fresh = Task(task_type='work', finished=True, extra={'is_job': False, 'job_id': 'quiz-1'})
+        item.chapter_points['c'] = [fresh]
+        state.engine.cache_chapter_points(item, 'c', [fresh])
+        event(state, 'skipped', index=0)
+        self.assertTrue(fresh.extra['completion_verified'])
+        restored = adapter([], state.store)
+        cache = state.store.get('engine.chapter_cache.course.class')['c'][0]
+        self.assertTrue(cache['completion_verified'])
+        self.assertTrue(cache['done'])
+        self.assertEqual(restored._queue_progress()['task_done'], 1)
+
+    def test_confirmation_never_transfers_to_replaced_same_title_quiz(self):
+        old = Task(task_type='work', extra={'is_job': False, 'job_id': 'old', 'completion_verified': True})
+        item = Item(chapters=[Chapter(jobcount=1)], chapter_points={'c': [old]})
+        state = adapter([item])
+        event(state, 'ok', index=0)
+        fresh = Task(task_type='work', extra={'is_job': False, 'job_id': 'replacement'})
+        item.chapter_points['c'] = [fresh]
+        state.engine.cache_chapter_points(item, 'c', [fresh])
+        event(state, 'skipped', index=0)
+        self.assertFalse(fresh.extra.get('completion_verified', False))
+        self.assertFalse(state.store.get('engine.chapter_cache.course.class')['c'][0]['completion_verified'])
+
+    def test_negative_result_clears_old_confirmation_in_cache_and_snapshot(self):
+        quiz = Task(task_type='work', extra={'is_job': False, 'job_id': 'quiz', 'completion_verified': True})
+        item = Item(chapters=[Chapter(jobcount=1)], chapter_points={'c': [quiz]})
+        state = adapter([item])
+        event(state, 'ok', index=0)
+        event(state, 'partial', index=0)
+        restored = adapter([], state.store)
+        row = state.store.get('engine.chapter_cache.course.class')['c'][0]
+        self.assertFalse(row['completion_verified'])
+        self.assertFalse(row['done'])
+        self.assertEqual(restored._queue_progress()['task_done'], 0)
+
+    def test_loading_one_chapter_preserves_other_restored_summaries(self):
+        item = Item(chapter_points={'c': [Task(extra={'completion_verified': True})],
+                                   'other': [Task(chapter_id='other', extra={'completion_verified': True})]})
+        state = adapter([item])
+        state.save_queue()
+        restored = adapter([], state.store)
+        restored.engine.queue[0].chapter_points = {'other': [Task(chapter_id='other')]}
+        restored.save_queue()
+        self.assertIn('c', state.store.get(QUEUE_KEY)['items'][0]['chapter_points'])
+        self.assertTrue(state.store.get(QUEUE_KEY)['items'][0]['chapter_points']['c'][0]['completion_verified'])
+
+    def test_legacy_duplicate_indexes_are_migrated_by_list_order(self):
+        state = adapter([Item(chapter_points={'c': [Task(finished=True), Task(task_type='work')]})])
+        event(state, 'skipped', index=0)
+        event(state, 'partial', index=1)
+        saved = state.store.get(QUEUE_KEY)
+        saved['items'][0]['chapter_points']['c'][1]['index'] = 0
+        state.store.set(QUEUE_KEY, saved)
+        restored = adapter([], state.store)
+        self.assertEqual([r['index'] for r in restored._summaries[_item_key(restored.engine.queue[0])]['chapter_points']['c']], [0, 1])
+        self.assertEqual(state.store.get('engine.chapter_cache.course.class')['c'][1]['status'], 'partial')
+
     def test_homework_only_does_not_retry_unrelated_chapter_quiz_cache(self):
         item=Item(mode='homework',status='done',tasks=[])
         item._fusion_homework_loaded=True

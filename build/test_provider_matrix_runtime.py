@@ -40,7 +40,7 @@ def envelope(style,answer):
             'ollama':{'message':{'content':text}}}[style]
 
 class Matrix(unittest.TestCase):
-    def run_query(self,style,case,answer=None,status=200,body=None,fault=None,source='ai'):
+    def run_query(self,style,case,answer=None,status=200,body=None,fault=None,source='ai',task_kind='question'):
         kind,options,raw,expected,blanks=case
         calls=[];closed=[]
         class Session(requests.Session):
@@ -54,7 +54,7 @@ class Matrix(unittest.TestCase):
             def close(self):closed.append(True);super().close()
         service=OriginalSearchService(session_factory=Session)
         payload={'title':'离线验收 '+kind,'type':kind,'options':copy.deepcopy(options),'key':'' if style=='ollama' else 'fixture-secret',
-                 'blankCount':blanks,'courseName':'合成测试课程','enrollmentYear':2025,
+                 'blankCount':blanks,'courseName':'合成测试课程','enrollmentYear':2025,'taskKind':task_kind,
                  'ai':{'model':'fixture-model','baseUrl':'http://127.0.0.1:12345/v1','type':style}}
         try:return service.query(source,payload),calls
         finally:self.assertTrue(closed,'every request must release its own session')
@@ -75,6 +75,22 @@ class Matrix(unittest.TestCase):
         for style in ('openai','anthropic','gemini','ollama','auto'):
             for answer in (None,'无法解答','抱歉，我无法回答这个问题'):
                 with self.subTest(style=style,answer=answer):self.assertEqual(self.run_query(style,CASES[-1],answer)[0],{'kind':'miss','explicitMiss':True})
+
+    def test_two_prompt_sets_reach_all_actual_provider_interfaces(self):
+        for style in ('openai','anthropic','gemini','ollama','auto'):
+            for task in ('question','discussion'):
+                with self.subTest(style=style,task=task):
+                    result,calls=self.run_query(style,CASES[-1],CASES[-1][2],task_kind=task)
+                    self.assertEqual(result,{'kind':'hit','answer':CASES[-1][3]})
+                    sent=json.dumps(calls,ensure_ascii=False)
+                    self.assertIn('仅包含 answer 字段',sent)
+                    if task=='discussion':
+                        self.assertIn('课堂讨论题',sent);self.assertIn('不捏造本人',sent)
+                        self.assertNotIn('普通简答题直接回答知识点',sent)
+                    else:
+                        self.assertIn('普通简答题直接回答知识点',sent)
+                        self.assertNotIn('以符合上述学年的大学生表达方式',sent)
+                    self.assertEqual(len(calls),1)
 
     def test_judgment_json_booleans_do_not_depend_on_displayed_option_order(self):
         for style in ('openai','anthropic','gemini','ollama','auto'):

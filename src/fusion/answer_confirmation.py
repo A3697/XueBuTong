@@ -139,6 +139,19 @@ def _job_complete(executor, task, runner):
     return bool(matches[0].finished or (matches[0].extra or {}).get('isPassed'))
 
 
+def verify_existing(executor, task, runner):
+    """Read a skipped legacy quiz; never search, save answers, or submit it."""
+    try:
+        from core import work
+        _, graded = _read(executor, task, runner, work)
+        if graded and _job_complete(executor, task, runner):
+            task.extra = dict(task.extra or {}, completion_verified=True)
+            return True
+    except Exception:
+        pass
+    return False
+
+
 def confirm(executor, task, runner, module, state, original_submit):
     """Return (finished, message); confirmation failures deliberately stay partial."""
     try:

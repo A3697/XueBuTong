@@ -3,7 +3,9 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const Shared=require('../src/fusion/browser-answer-settings.cjs');
 const LocalPort=require('../src/ocs-app/lib/src/fusion-local-port.js');
 const Answers=require('../src/fusion/answer-settings.js');
-const script=fs.readFileSync(path.join(__dirname,'../assets/defaults/ocs.user.js'),'utf8');
+const script=process.env.XBT_OCS_TEST_VERSION==='5.6.5'
+ ? require('../src/fusion/ocs-enhancement.cjs').compose(fs.readFileSync(path.join(__dirname,'fixtures/ocs-5.6.5.upstream.user.js')),{root:path.resolve(__dirname,'..')}).code
+ : fs.readFileSync(path.join(__dirname,'../assets/defaults/ocs.user.js'),'utf8');
 const secret='isolated-fixture-capability-secret';
 const clone=value=>JSON.parse(JSON.stringify(value));
 
@@ -18,6 +20,7 @@ function controller(){
 function consumer({read,closeSync=false,environment='playwright',accountSync=true,authorized=true}={}){
  const values=new Map(),requests=[],errors=[],writes=[],timers=new Map(),listeners=new Map(),events=new Map();let nextTimer=1;
  const context={console:{log(){},error(){errors.push('request_failed');}},URLSearchParams,Reflect,Object,JSON,Promise,
+  md5:value=>require('node:crypto').createHash('md5').update(value).digest('hex'),
   setTimeout:(run,delay)=>{const id=nextTimer++;timers.set(id,{run,delay});return id;},clearTimeout:id=>timers.delete(id),window:{addEventListener:(name,run)=>events.set(name,run)},
   $:{isInBrowser:()=>true},$console:{log(){}},state$7:{app:{listenerIds:{}}},RenderScript:{namespace:'render'},
   fetch:async address=>{requests.push(address);return {json:async()=>({environment,accountConfigSync:accountSync})};},

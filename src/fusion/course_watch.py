@@ -74,6 +74,8 @@ def read_course(engine, course, cancelled):
     if getattr(tree.status, 'filed', False):
         return []
     observations = []
+    claimed = getattr(getattr(engine, '_fusion_course_watch', None), 'seen', {})
+    prefix = course_key(course) + ':'
     for chapter in tree.chapters:
         if cancelled():
             break
@@ -82,6 +84,10 @@ def read_course(engine, course, cancelled):
             continue
         # Skip catalogue containers. Only leaf chapters have runnable cards.
         if any(str(getattr(child, 'parent_node_id', '')) == cid for child in tree.chapters):
+            continue
+        # Accepted chapters cannot be admitted again. Refreshing the tree is
+        # enough to discover new chapters; do not fetch their old cards again.
+        if claimed.get(prefix + cid) is True:
             continue
         # Confirmed in the official Android Course2/ChapterDetailViewModel:
         # close = teacher-closed, time = outside the chapter's opening window.
@@ -109,6 +115,7 @@ class CourseWatch:
     def __init__(self, engine, store, blacklist=lambda: (), reader=read_course, clock=time.time):
         self.engine, self.store, self.blacklist, self.reader, self.clock = engine, store, blacklist, reader, clock
         self.gate, self.local = threading.RLock(), threading.local()
+        self.scan_gate = threading.Lock()
         self.wake, self.closed = threading.Event(), threading.Event()
         self.thread = None
         self.generation, self.transition = 0, False
@@ -204,7 +211,77 @@ class CourseWatch:
         blocked = set(self.blacklist())
         return [c for c in config['courses'] if c['course_id'] + ':' + c['clazz_id'] not in blocked]
 
+    def _remember(self, course, chapter_id, available=True):
+        """An accepted opening stays accepted, including across close/reopen.
+
+        A server's pending flag can lag execution; a closed catalogue row is
+        not evidence of a new task. Keep the existing on-disk boolean format,
+        but never turn a claimed chapter back into an undiscovered one.
+        """
+        key = course_key(course) + ':' + chapter_id
+        if self.seen.get(key) is True or self.seen.get(key) is available:
+            return
+        self.seen[key] = available
+        self.store.set(SEEN, dict(self.seen))
+
+    def _queue_covers(self, course, chapter_id):
+        """Do not split work already owned by a queued/active course item."""
+        for item in self.engine.queue:
+            if (course_key(item.course) != course_key(course)
+                    or getattr(item, 'mode', 'task') not in ('task', 'both')
+                    or getattr(item, '_fusion_pending_removal', False)):
+                continue
+            if getattr(item, 'status', '') not in ('pending', 'ready', 'loading', 'running', 'paused'):
+                continue
+            target = str(getattr(item, 'chapter_id', '') or '0')
+            if target == chapter_id:
+                return True
+            if target != '0':
+                continue
+            chapters = getattr(item, 'chapters', ()) or ()
+            # A not-yet-loaded whole-course item will acquire its own tree.
+            # Once known, only its actual runnable chapters are covered: a
+            # genuinely new/opened chapter still needs discovery/dispatch.
+            if not chapters:
+                return True
+            chapter = next((c for c in chapters if str(c.chapter_id) == chapter_id), None)
+            if chapter is not None and str(getattr(chapter, 'status', '')) not in ('close', 'time'):
+                state = (getattr(item, 'chapter_state', {}) or {}).get(chapter_id, 'pending')
+                if state in ('pending', 'ready', 'loading', 'running'):
+                    return True
+        return False
+
+    def _prepare_idle_acquisition(self):
+        """Release the previous run's stop after its worker is fully gone.
+
+        The original engine normally resets this flag in start_run, but watch
+        discovery and queued loaders run before start_run. Recovery/OCR consults
+        the same flag, so leaving it set cancels the newly authorized reads.
+        Call only under the gate after checking this watch generation; a new
+        manual stop still sets the flag and invalidates the generation.
+        """
+        if not getattr(self.engine, '_stop_requested', False):
+            return
+        worker = getattr(self.engine, '_run_worker', None)
+        if self.engine.is_running or (worker is not None and worker.is_alive()):
+            return
+        self.engine._stop_requested = False
+        # Loading may fail or find no runnable tasks, in which case upstream
+        # start_run raises without emitting any state. Publish the real idle
+        # snapshot now instead of leaving clients on the previous stopping one.
+        self.engine.emit({'type': 'run.state', 'payload': self.engine.snapshot()['run']})
+
     def tick(self):
+        # The background loop and a requested immediate scan may overlap.
+        # Queue admission and persisted claims must have a single owner.
+        if not self.scan_gate.acquire(blocking=False):
+            return
+        try:
+            self._tick()
+        finally:
+            self.scan_gate.release()
+
+    def _tick(self):
         with self.gate:
             if not self.config['enabled'] or self.suspended or self.closed.is_set():
                 return
@@ -214,6 +291,7 @@ class CourseWatch:
             if self.clock() < self.next_scan:
                 return
             generation, config = self.generation, copy.deepcopy(self.config)
+            self._prepare_idle_acquisition()
             self.status, self.message = 'scanning', ''
         self.emit()
         try:
@@ -232,26 +310,20 @@ class CourseWatch:
                     cid = str(row.get('chapter_id', ''))
                     if not re.fullmatch(r'[0-9]{1,32}', cid) or type(row.get('available')) is not bool:
                         continue
-                    key = course_key(course) + ':' + cid
-                    if row['available'] and row.get('pending') is True and self.seen.get(key) is not True:
-                        if course_key(course) in set(self.blacklist()):
-                            continue
-                        active_index = getattr(self.engine, '_active_index', -1)
-                        active = self.engine.queue[active_index] if 0 <= active_index < len(self.engine.queue) else None
-                        already_active = (self.engine.is_running and active is not None
-                            and course_key(active.course) == course_key(course)
-                            and str(getattr(active, 'current_chapter_id', '') or active.chapter_id) == cid)
-                        if not already_active:
-                            new_chapters.append(cid)
-                            continue
-                    # Unknown observations do not reset prior successful work.
-                    self.seen[key] = row['available']
-                    self.store.set(SEEN, self.seen)
+                    with self.gate:
+                        if not self.valid(generation):
+                            return
+                        key = course_key(course) + ':' + cid
+                        if row['available'] and row.get('pending') is True and self.seen.get(key) is not True:
+                            if course_key(course) in set(self.blacklist()):
+                                continue
+                            if not self._queue_covers(course, cid):
+                                if cid not in new_chapters:
+                                    new_chapters.append(cid)
+                                continue
+                        self._remember(course, cid, row['available'])
                 if new_chapters:
                     if self.dispatch(course, new_chapters, generation):
-                        for cid in new_chapters:
-                            self.seen[course_key(course) + ':' + cid] = True
-                        self.store.set(SEEN, self.seen)
                         self.status = 'waiting'
                     # A course's newly opened chapters enter one batch; do not
                     # immediately interrupt that batch for the next course.
@@ -276,6 +348,15 @@ class CourseWatch:
         with self.gate:
             if not self.valid(generation):
                 return False
+            pending = []
+            for cid in dict.fromkeys(chapter_ids):
+                if self._queue_covers(course, cid):
+                    self._remember(course, cid)
+                elif self.seen.get(course_key(course) + ':' + cid) is not True:
+                    pending.append(cid)
+            if not pending:
+                return True
+            chapter_ids = pending
             self.transition, self.status = True, 'switching'
         self.emit()
         try:
@@ -289,9 +370,11 @@ class CourseWatch:
             with self.gate, self.internal():
                 if not self.valid(generation) or course_key(course) in set(self.blacklist()):
                     return False
+                self._prepare_idle_acquisition()
                 items = []
-                for cid in chapter_ids:
-                    item = next((q for q in self.engine.queue if course_key(q.course) == course_key(course) and str(q.chapter_id) == cid), None)
+                for cid in dict.fromkeys(chapter_ids):
+                    item = next((q for q in self.engine.queue if course_key(q.course) == course_key(course)
+                                 and str(q.chapter_id) == cid and getattr(q, 'mode', 'task') in ('task', 'both')), None)
                     if item is None:
                         item = self.engine.queue_add(course, chapter_id=cid, mode='task')
                     else:
@@ -305,6 +388,10 @@ class CourseWatch:
                             item.status = previous_status
                             raise
                     items.append(item)
+                    # Admission, not successful execution, is the idempotency
+                    # boundary. A slow/failed loader, manual removal or process
+                    # restart must not manufacture another automatic task.
+                    self._remember(course, cid)
                 # Exact-chapter items are deliberately separate from the saved
                 # whole-course item; original runner resumes its saved progress.
                 for item in reversed(items):

@@ -67,8 +67,9 @@ const result={passed:false,mode:'local HTTP fixture with actual Vue/Arco/account
  const context=await browser.newContext({viewport:{width:1050,height:1000}});await context.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());const page=await context.newPage(),errors=[];result.pageErrors=errors;page.on('pageerror',error=>errors.push(error.message));
  await page.goto(origin);await page.waitForFunction(()=>window.fixtureReady===true);await page.waitForFunction(()=>!document.querySelector('[data-environment-field="deviceId"]').disabled);
  for(const id of ['bp-client-device','bp-client-fingerprint','bp-xterm','bp-file-history'])assert.equal(await page.locator('#'+id).evaluate(el=>el.open),false,id+' defaults collapsed');
- assert.equal(await page.locator('#bp-client-device').evaluate(el=>el.parentElement.previousElementSibling.id),'bp-connection-checks');
- result.checks.push('four sections default collapsed, environment follows connection checks');
+ assert.equal(await page.locator('#bp-client-device').evaluate(el=>el.parentElement.previousElementSibling.id),'bp-xingchan');
+ assert.equal(await page.locator('#bp-connection-checks').count(),0);
+ result.checks.push('four sections default collapsed; environment follows account settings and the retired connection section stays removed');
  const leave=page.getByRole('switch',{name:'鼠标移出网页时继续播放'});assert.equal(await leave.isChecked(),false);assert(await leave.isEnabled());await leave.check();await page.waitForFunction(()=>window.fixtureSettings.keepPlayingOnLeave===true);await leave.uncheck();await page.waitForFunction(()=>window.fixtureSettings.keepPlayingOnLeave===false);result.checks.push('per-account browser playback switch defaults off and persists both directions');
  await page.locator('#bp-client-device > summary').click();const device=page.locator('[data-environment-field="deviceId"]');assert.equal(await device.getAttribute('placeholder'),'00112233445566778899aabbccddeeff');
  await device.fill('0123456789abcdef0123456789abcdef');await page.locator('#bp-client-device > summary').focus();await page.waitForFunction(()=>window.fixtureSettings.clientEnvironment.deviceId==='0123456789abcdef0123456789abcdef');

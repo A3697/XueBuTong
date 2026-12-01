@@ -10,7 +10,7 @@ import json
 from pathlib import Path
 from urllib.parse import urlsplit
 
-SOURCE = 'chaoxing-player-2026-1012'
+SOURCE = 'chaoxing-player-2026-1125'
 POLICY_KEY = '_fusion_video_permission'
 CARD_KEY = '_fusion_video_frames'
 MAX_HTML = 2 * 1024 * 1024
@@ -123,6 +123,7 @@ def _metadata(data, point):
                         frame_value = 'invalid'
     return {'source': SOURCE, 'valid': valid, 'defaults_known': default_known,
             'cFid': _institution(defaults.get('cFid')),
+            'is_job': extra.get('is_job') if type(extra.get('is_job')) is bool else None,
             'schooldoublespeed': _flag(defaults['schooldoublespeed'], (0, 1, 2))
                                 if 'schooldoublespeed' in defaults else 'missing',
             'property_doublespeed': _flag(prop['doublespeed']) if 'doublespeed' in prop else 'missing',
@@ -175,6 +176,12 @@ def permission(task):
         return 'unknown', 'institution_unknown'
     if institution == '259036':
         return 'disallowed', 'institution_below_2x'
+    # The official player applies this override AFTER school/video flags:
+    # attachments without a job are permitted to change playback rate, including
+    # completed videos whose job marker has been removed by the platform. This
+    # is independent of seeking permission and does not override a rate cap.
+    if meta.get('is_job') is False:
+        return 'allowed', 'non_job_video_allowed'
     school, prop, frame = (meta.get('schooldoublespeed'), meta.get('property_doublespeed'),
                            meta.get('iframe_doublespeed'))
     if school not in (0, 1, 2, 'missing') or prop not in (0, 1, 'missing') or frame not in (0, 1, 'missing'):

@@ -12,7 +12,9 @@ import json
 import random
 import threading
 import time
+import uuid
 from urllib.parse import urlsplit
+from manual_materials import reason as manual_material_reason
 
 KEY = 'config.fusion_answer_policy'
 LOCAL = threading.local()
@@ -52,8 +54,48 @@ class SearchFailure(Exception):
     pass
 
 
+class ManualRequired(SearchFailure):
+    pass
+
+
+def watchdog_event(state, event_type, **payload):
+    runner = state['runner']
+    adapter = getattr(runner, '_integration_state_adapter', None)
+    observed = getattr(adapter, '_runner_observation', None)
+    engine = getattr(adapter, 'engine', None)
+    if not observed or observed[0] is not runner or getattr(engine, '_runner', None) is not runner:
+        return
+    points = observed[4]
+    payload.update(batch_id=state.setdefault('batch_id', uuid.uuid4().hex), queue_index=observed[2])
+    if points:
+        payload['chapter_id'] = str(getattr(points[0], 'chapter_id', '') or '')
+    try:
+        engine._emit_fn({'type': event_type, 'payload': payload})
+    except Exception:
+        pass  # Telemetry must never turn a valid answer into a failed submission.
+
+
+def wait_before_submission(state, seconds):
+    watchdog_event(state, 'integration.task-wait', seconds=seconds)
+    try:
+        return state['runner'].sleep(seconds)
+    finally:
+        watchdog_event(state, 'integration.task-wait', seconds=0)
+
+
+def guard_materials(state, questions):
+    for question in questions:
+        reason = manual_material_reason(question.stem, kind(question))
+        if reason:
+            state['manual_reason'] = reason
+            break
+    if state.get('manual_reason'):
+        raise ManualRequired('待人工处理：' + state['manual_reason'])
+
+
 def question_key(question):
-    return (question.stem, kind(question), tuple(question.options), question.answer_num)
+    return (question.stem, kind(question), tuple(question.options), question.answer_num,
+            (getattr(question, 'extra', {}) or {}).get('fusion_task_kind', 'question'))
 
 
 def kind(question):
@@ -63,8 +105,10 @@ def kind(question):
 class SearchBatch:
     def __init__(self, state):
         self.state = state
+        self.batch_id = state.setdefault('batch_id', uuid.uuid4().hex)
         self.pool = None
         self.pending = {}
+        self.completed = set()
         self.lock = threading.Lock()
         self.next_start = 0
 
@@ -75,12 +119,17 @@ class SearchBatch:
     def query(self, question, context):
         try:
             return self._query(question, context)
+        except ManualRequired:
+            raise
         except Exception:
             self.state['search_error'] = True
             raise SearchFailure('搜题失败，未随机补答或提交') from None
 
     def _query(self, question, context):
         state = self.state
+        # Inspect the whole form before starting parallel lookups. A mixed form
+        # must not publish a partial or fabricated answer for a personal upload.
+        guard_materials(state, [*getattr(state.get('form'), 'questions', []), question])
         if self.pool is None:
             self.pool = ThreadPoolExecutor(max_workers=state['settings']['thread'], thread_name_prefix='answer-search')
             from core.question_bank.models import QuestionType
@@ -96,15 +145,23 @@ class SearchBatch:
         if key not in self.pending:
             self.pending[key] = self.pool.submit(self.lookup, question)
         result = self.pending[key].result()
-        state['queried'] += 1
-        if result.success and not result.answer.extra.get('fusion_random'):
-            state['found'] += 1
+        with self.lock:
+            first = key not in self.completed
+            state['queried'] += 1
+            if result.success and not result.answer.extra.get('fusion_random'):
+                state['found'] += 1
+            if first:
+                self.completed.add(key)
+        if first:
+            total = len({question_key(q) for q in getattr(state.get('form'), 'questions', [])}) or len(self.pending)
+            watchdog_event(state, 'integration.answer-progress', completed=len(self.completed), total=total)
         return result
 
     def lookup(self, question):
         import requests
         from core.question_bank.models import Answer, QueryResult
         state, settings = self.state, self.state['settings']
+        guard_materials(state, [question])
         runner = state['runner']
         if not runner.wait_if_paused():
             raise SearchFailure('答题已停止')
@@ -114,6 +171,7 @@ class SearchBatch:
         if delay and not runner.sleep(delay):
             raise SearchFailure('答题已停止')
         body = {'title': question.stem, 'type': TYPES[kind(question)],
+                'taskKind': (getattr(question, 'extra', {}) or {}).get('fusion_task_kind', 'question'),
                 'courseName': str(getattr(question, 'course_name', '') or (getattr(runner, 'context', {}) or {}).get('course_name') or '')[:500],
                 'options': [{'label': chr(65+i), 'text': v} for i, v in enumerate(question.options)],
                 'blankCount': max(1, question.answer_num) if kind(question) == 2 else 0}
@@ -163,6 +221,8 @@ def install(store):
     install_local_progress_guard(store)
     if getattr(work.WorkExecutor.execute, '_fusion_answer_policy', False):
         return
+    from quiz_extraction import compatible_parse, ExtractionRequired
+    native_work_parse = work.parse_work_page
     for module, cls in ((work, work.WorkExecutor), (homework, homework.HomeworkExecutor)):
         original_execute = cls.execute
         original_bank = module.create_bank_from_ctx
@@ -170,11 +230,18 @@ def install(store):
         original_parse = getattr(module, parse_name)
         original_submit = module.submit_work
 
-        def parse(*args, _original=original_parse, **kwargs):
-            form = _original(*args, **kwargs)
+        def parse(*args, _original=original_parse, _fallback=native_work_parse if module is homework else None, **kwargs):
             state = getattr(LOCAL, 'state', None)
-            if state is not None:
-                state['form'] = form
+            if state is None:
+                return _original(*args, **kwargs)
+            try:
+                source = args[0] if args else kwargs.get('html', '')
+                form = compatible_parse(source, _original, fallback=_fallback, state=state)
+            except ExtractionRequired as error:
+                state['manual_reason'] = str(error)
+                raise ManualRequired(str(error)) from None
+            state['form'] = form
+            guard_materials(state, getattr(form, 'questions', []))
             return form
 
         def bank(*args, _original=original_bank, **kwargs):
@@ -190,6 +257,7 @@ def install(store):
             if state is None:
                 return _original(*args, **kwargs)
             settings = state['settings']
+            guard_materials(state, getattr(state.get('form'), 'questions', []))
             if state.get('search_error'):
                 raise SearchFailure('搜题失败，未提交')
             if not state['runner'].wait_if_paused():
@@ -197,7 +265,7 @@ def install(store):
             state['submitted'] = True
             if settings['upload'] == 'nomove':
                 return work.WorkSubmitResult(ok=True, message='已按设置保留，不保存或提交', mode='save')
-            if not state['runner'].sleep(settings['stopSecondWhenFinish']):
+            if not wait_before_submission(state, settings['stopSecondWhenFinish']):
                 state['cancelled'] = True
                 raise SearchFailure('答题已停止，未保存或提交')
             total = len(getattr(state.get('form'), 'questions', []))
@@ -216,6 +284,13 @@ def install(store):
             state = {**policy, 'runner': runner, 'submitted': False,
                      'did_submit': False, 'queried': 0, 'found': 0}
             task.extra = dict(task.extra or {}, completion_verified=False)
+            task.extra.pop('manual_required', None)
+            task.extra.pop('manual_reason', None)
+
+            def manual_result():
+                task.extra.update(manual_required=True, manual_reason=state['manual_reason'])
+                return TaskResult(success=False, finished=False,
+                                  message='待人工处理：' + state['manual_reason'])
             previous = getattr(LOCAL, 'state', None)
             old_auto, old_threshold = self.auto_submit, self.threshold
             LOCAL.state = state
@@ -224,6 +299,10 @@ def install(store):
             self.auto_submit, self.threshold = True, 0
             try:
                 result = _original(self, task, runner)
+                # The protected executor may catch parser exceptions itself.
+                # Preserve the manual state before any force-submit fallback.
+                if state.get('manual_reason'):
+                    return manual_result()
                 if state.get('cancelled'):
                     return TaskResult(success=False, message='答题已停止，未保存或提交', finished=False, cancelled=True)
                 if state.get('search_error'):
@@ -238,7 +317,7 @@ def install(store):
                         and result.success and not result.finished and not result.cancelled
                         and not result.blocked and not result.face_required
                         and form.action and runner.wait_if_paused()):
-                    if not runner.sleep(policy['settings']['stopSecondWhenFinish']):
+                    if not wait_before_submission(state, policy['settings']['stopSecondWhenFinish']):
                         return replace(result, success=False, cancelled=True, finished=False,
                                        message='答题已停止，未保存或提交')
                     response = _submit(self.session, form, work.apply_answers(form, {}),
@@ -261,6 +340,8 @@ def install(store):
                     finished, action = confirm(self, task, runner, _module, state, _submit)
                     result = replace(result, finished=finished, message=action)
                 return result
+            except ManualRequired:
+                return manual_result()
             except SearchFailure as error:
                 return TaskResult(success=False, message=str(error), finished=False, cancelled=state.get('cancelled', False))
             finally:

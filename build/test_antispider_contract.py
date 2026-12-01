@@ -52,7 +52,7 @@ store = Store()
 core.storage.get_store = lambda: store
 import core.antispider as anti
 from antispider_recovery import install
-state = install()
+state = install(ocr=types.SimpleNamespace(prepare=lambda: None, solve=lambda image: ('4826', 'synthetic OCR fixture')))
 import engine.unlock as unlock
 import requests
 

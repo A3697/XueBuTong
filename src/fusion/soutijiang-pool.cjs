@@ -35,7 +35,7 @@ class SoutijiangPool{
  retain(uid){
   const id=this.current.get(uid);if(!id)return;const state=this.engine.states.get(uid)||{};
   // No cookies, keys or QR images belong in the public account descriptor.
-  this.saved[uid]??={};const next={name:state.name||'',providerUid:state.providerUid||'',identityHash:stateIdentity(state)||stateIdentity(this.saved[uid][id]),blocked:state.blocked===true,error:state.error||'',message:state.message||'',browserImportBlocked:state.browserImportBlocked===true};
+  this.saved[uid]??={};const next={name:state.name||'',providerUid:state.providerUid||'',identityHash:stateIdentity(state)||stateIdentity(this.saved[uid][id]),blocked:state.blocked===true,error:state.error||'',message:state.message||'',browserImportBlocked:state.browserImportBlocked===true,methodRestrictions:{screenshot:state.methodRestrictions?.screenshot===true,solve:state.methodRestrictions?.solve===true}};
   if(JSON.stringify(this.saved[uid][id])!==JSON.stringify(next)){this.saved[uid][id]=next;this.persistState();}
  }
  lock(uid,fn){validUid(uid);if(this.closed)return Promise.reject(Error('搜题酱服务已关闭'));const run=(this.locks.get(uid)||Promise.resolve()).catch(()=>{}).then(()=>{if(this.closed)throw Error('搜题酱服务已关闭');return fn();});this.locks.set(uid,run);run.finally(()=>{if(this.locks.get(uid)===run)this.locks.delete(uid);}).catch(()=>{});return run;}
@@ -60,16 +60,16 @@ class SoutijiangPool{
   const live=this.current.get(uid)===item.id?this.engine.states.get(uid):null,state=live||this.saved[uid]?.[item.id]||{},quota=this.engine.quotas[state.providerUid],today=quota?.day===Core.dayKey(this.engine.clock())?quota:{};
   const configured=this.engine.bindings[this.binding(uid,item.id)]?.configured===true&&fs.existsSync(this.profile(uid,item.id));
   const attention=this.attention.find(uid,item.id);
-  return {...item,order:index+1,name:state.name||'',configured,loggedIn:live?.loggedIn===true,blocked:state.blocked===true,message:state.message||'',attention:attention?{state:attention.state,deadline:attention.deadline}:null,screenshotExhausted:today.screenshot===true,solveExhausted:today.solve===true,screenshotUsed:today.screenshotSuccessful||0,solveUsed:today.solveSuccessful||0,usageSource:'local-successful-requests',officialUsed:null};
+  return {...item,methodRestrictions:{screenshot:state.methodRestrictions?.screenshot===true,solve:state.methodRestrictions?.solve===true},order:index+1,name:state.name||'',configured,loggedIn:live?.loggedIn===true,blocked:state.blocked===true,message:state.message||'',attention:attention?{state:attention.state,deadline:attention.deadline}:null,screenshotExhausted:today.screenshot===true,solveExhausted:today.solve===true,screenshotUsed:today.screenshotSuccessful||0,solveUsed:today.solveSuccessful||0,usageSource:'local-successful-requests',officialUsed:null};
  });}
- bankPreferred(uid){const rows=this.rows(uid).filter(row=>row.enabled&&!row.attention);return rows.find(row=>!(row.screenshotExhausted&&row.solveExhausted))?.id||rows[0]?.id;}
+ bankPreferred(uid){const methods=this.engine.methods(uid),rows=this.rows(uid).filter(row=>row.enabled&&!row.attention);return rows.find(row=>Object.keys(methods).some(method=>methods[method]&&!row[method+'Exhausted']&&!row.methodRestrictions[method]))?.id||rows[0]?.id;}
  preferred(uid){return this.bankPreferred(uid)||this.definition(uid).items[0]?.id;}
  browserAccount(uid){const definition=this.definition(uid),current=this.browserIds.get(uid);return definition.selectedId||(definition.items.some(item=>item.id===current)?current:this.preferred(uid));}
- configured(uid){return this.rows(uid).some(row=>row.enabled&&row.configured);}
+ configured(uid){const methods=this.engine.methods(uid);return (methods.screenshot||methods.solve)&&this.rows(uid).some(row=>row.enabled&&row.configured);}
  view(uid,id){this.attention.expire();const accounts=this.rows(uid).filter(row=>row.configured||row.loggedIn||row.attention),selectedId=id||this.browserAccount(uid),row=accounts.find(item=>item.id===selectedId);const ext=this.engine.extension();
   const state=this.current.get(uid)===selectedId?this.engine.view(uid):{};
-  const connectionKey=crypto.createHash('sha256').update(JSON.stringify(accounts.filter(row=>row.enabled).map(row=>[uid,row.id,row.configured,this.saved[uid]?.[row.id]?.providerUid]))).digest('hex');
-  return {...state,uid,enabled:this.engine.enabled(uid),configured:this.configured(uid),installed:ext.installed,version:ext.version,compatible:ext.compatible,loggedIn:row?.loggedIn===true,name:row?.name||'',accounts,connectionKey,selectedId:selectedId||'',browserAccountId:this.browserAccount(uid)||'',browserAccountExplicit:this.definition(uid).selectedId!==undefined,usageNote:'仅统计本机经题库入口成功完成的搜题请求；不等同于官方扣减次数，不含插件自行搜题和其他设备用量。官方未提供可靠的已用／剩余额度数值。'};
+  const connectionKey=crypto.createHash('sha256').update(JSON.stringify(accounts.filter(row=>row.enabled).map(row=>[uid,row.id,row.configured,row.attention,row.methodRestrictions,this.engine.methods(uid),this.saved[uid]?.[row.id]?.providerUid]))).digest('hex');
+  return {...state,uid,methods:this.engine.methods(uid),enabled:this.engine.enabled(uid),configured:this.configured(uid),installed:ext.installed,version:ext.version,compatible:ext.compatible,loggedIn:row?.loggedIn===true,name:row?.name||'',accounts,connectionKey,selectedId:selectedId||'',browserAccountId:this.browserAccount(uid)||'',browserAccountExplicit:this.definition(uid).selectedId!==undefined,usageNote:'仅统计本机经题库入口成功完成的搜题请求；不等同于官方扣减次数，不含插件自行搜题和其他设备用量。官方未提供可靠的已用／剩余额度数值。'};
  }
  async state(uid,{slotId,refresh=false,connect=false,forBank=false,summaryOnly=false}={}){return this.lock(uid,async()=>{
   if(summaryOnly)return this.view(uid);
@@ -174,6 +174,7 @@ class SoutijiangPool{
    let unavailable=false;
    for(const item of items){
     if(this.closed||(this.cancellations.get(uid)||0)!==generation)throw new Core.SoutijiangError('soutijiang_cancelled','搜题酱请求已取消',409);
+    this.reconcileMethodAttention(uid,item.id);
     if(this.attention.find(uid,item.id)){unavailable=true;continue;}
     try{return await this.use(uid,item.id,async()=>{if(!definition.selectedId)this.browserIds.set(uid,item.id);const answer=await this.engine.query(uid,question);if(this.closed||(this.cancellations.get(uid)||0)!==generation)throw new Core.SoutijiangError('soutijiang_cancelled','搜题酱请求已取消',409);return answer;});}
     catch(error){if(error.code==='soutijiang_daily_exhausted')continue;if(this.markAttention(uid,item.id,error.code)){unavailable=true;continue;}throw error;}
@@ -183,10 +184,19 @@ class SoutijiangPool{
   });this.pendingQueries.set(key,run);run.finally(()=>this.pendingQueries.delete(key)).catch(()=>{});return run;
  }
  markAttention(uid,id,code){
+  const existed=this.attention.find(uid,id);
   if(!this.attention.mark(uid,id,code))return false;
+  if(!existed){const details=require('./search-log.cjs').describeError(code),order=this.definition(uid).items.findIndex(item=>item.id===id)+1;try{this.controller.appendLog?.(uid,details[0],'['+details[1]+'] 搜题酱账号 #'+order+'：'+details[2]+'；已提醒并立即跳过，继续其他可用账号或搜题方式。');}catch{}}
   const identity=stateIdentity(this.saved[uid]?.[id]);
   if(identity)for(const item of this.definition(uid).items)if(item.id!==id&&stateIdentity(this.saved[uid]?.[item.id])===identity)this.attention.mark(uid,item.id,code);
   return true;
+ }
+ reconcileMethodAttention(uid,id){
+  const attention=this.attention.find(uid,id),saved=this.saved[uid]?.[id];if(attention?.code!=='soutijiang_answer_restricted'||!saved)return;
+  // Old releases treated the first restricted channel as an account-wide block.
+  // Preserve that channel's restriction while permitting the other channel.
+  if(!Object.values(saved.methodRestrictions||{}).some(Boolean)){const quota=this.engine.quotas[saved.providerUid],method=quota?.day===Core.dayKey(this.engine.clock())&&quota.screenshot?'solve':'screenshot';saved.methodRestrictions={[method]:true};saved.blocked=false;this.persistState();if(this.current.get(uid)===id)this.engine.states.set(uid,{...this.engine.states.get(uid),blocked:false,methodRestrictions:saved.methodRestrictions});}
+  const methods=this.engine.methods(uid),quota=this.engine.quotas[saved.providerUid],today=quota?.day===Core.dayKey(this.engine.clock())?quota:{};if(Object.keys(methods).some(method=>methods[method]&&!saved.methodRestrictions[method]&&!today[method]))this.attention.remove(uid,id);
  }
  ticket(uid){validUid(uid);for(const [key,value]of this.tickets)if(value.uid===uid)this.tickets.delete(key);const token=crypto.randomBytes(32).toString('hex');this.tickets.set(token,{uid,revision:0,slotId:'',browserDigest:'',bankDigest:'',initialized:false,inputLoginDigest:''});return {token};}
  removedIdentities(uid){return Array.isArray(this.saved[uid]?._removedIdentities)?this.saved[uid]._removedIdentities.filter(value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value)):[];}
@@ -221,10 +231,14 @@ class SoutijiangPool{
    const reason=Core.classifyError(event);
    if(!['solve','screenshot'].includes(event.method)||!Number.isInteger(event.error)||!['quota','login','blocked'].includes(reason))return {rotated:false,reason:'not-quota'};
    if(reason==='quota')this.engine.markIdentityQuota(state.providerUid,event.method);
-   else this.markAttention(uid,id,reason==='login'?'soutijiang_login_required':'soutijiang_verification_required');
+   else if(event.restriction==='entitlement'){
+    state.methodRestrictions={...state.methodRestrictions,[event.method]:true};state.blocked=false;this.persistState();
+    if(this.current.get(uid)===id)this.engine.restrictMethod(uid,event.method);
+    const methods=this.engine.methods(uid);if(Object.keys(methods).every(method=>!methods[method]||state.methodRestrictions[method]))this.markAttention(uid,id,'soutijiang_answer_restricted');
+   }else this.markAttention(uid,id,reason==='login'?'soutijiang_login_required':'soutijiang_verification_required');
    const rows=this.rows(uid),index=rows.findIndex(row=>row.id===id),ordered=[...rows.slice(index+1),...rows.slice(0,index)];
    for(const next of ordered){
-    if(!next.configured||next.blocked||next.attention||next[event.method+'Exhausted']||stateIdentity(this.saved[uid]?.[next.id])===event.identity)continue;
+    if(!next.configured||next.blocked||next.attention||next.methodRestrictions?.[event.method]||next[event.method+'Exhausted']||stateIdentity(this.saved[uid]?.[next.id])===event.identity)continue;
     try{await this.use(uid,next.id,()=>this.engine.probe(uid));}
     catch{this.markAttention(uid,next.id,'soutijiang_session_unavailable');continue;}
     if(!this.engine.view(uid).loggedIn){this.markAttention(uid,next.id,'soutijiang_login_required');continue;}

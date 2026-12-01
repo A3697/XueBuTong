@@ -10,7 +10,9 @@ const PREVIOUS_BUNDLED_SHA256=new Set([
  '69421d8a5396e9801bbfcddeb8be9ebc05a57557d9f5c92c093f643baf09afa4',
  '565a965b7197c01c7405fad810c5b7c36c2cb746d74a810175237efc8bf48114',
  '3aa9cf73a557647302ba04ac4715969c464cba83d9f85294e1e1421e6bcbf810',
-  '116efc386c8bfccb366c29131ecc644874a3b2cf5eee22b7088d4eadf2f2069f'
+ '116efc386c8bfccb366c29131ecc644874a3b2cf5eee22b7088d4eadf2f2069f',
+ '3690c6bdb8b44f17dae6cf73c128f640ab15375ae398e3c8777d3e06f080576b',
+ 'f710b9b090a7be815570cae04f3309cc9c7f2ce736e2acf4e936ce54d9f4da2e'
 ]);
 function isOCSScript(script){return script?.fusionBundled===true||/^(?:https:\/\/cdn\.ocsjs\.com\/ocs\.user\.js)(?:[?#]|$)/i.test(script?.url||'')||/^OCS\s*网课助手$/i.test(script?.info?.name||'');}
 function bundledScript(root){

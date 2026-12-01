@@ -18,13 +18,13 @@
   document.body.append(shade);cancel.focus();
  });}
  async function applyRuntime(id,enabled){
-  const native=window.FusionWorkspace?.state.native;let requested=0,failed=0,unverified=0;
+  const native=window.FusionWorkspace?.state.native;let requested=0,failed=0,unverified=0;const affectedUids=[];
   for(const process of native?.x||[]){
    if(process.status!=='launched'||typeof process.worker!=='function'||window.FusionWorkspace?.isStarActive?.(process.uid))continue;
    requested++;
-   try{const result=await process.worker('setExtensionEnabled',{id,enabled});if(result?.applied===false)failed++;else if(result?.applied!==true)unverified++;}catch(_){failed++;}
+   try{const result=await process.worker('setExtensionEnabled',{id,enabled});if(result?.restartRequired===false)continue;if(result?.applied===false){failed++;affectedUids.push(process.uid);}else if(result?.applied!==true){unverified++;affectedUids.push(process.uid);}}catch(_){failed++;affectedUids.push(process.uid);}
   }
-  return{requested,failed,unverified,restartRequired:failed>0||unverified>0};
+  return{requested,failed,unverified,restartRequired:failed>0||unverified>0,affectedUids};
  }
  async function change(group,id,enabled,{installing=false}={}){
   const bridge=window.xingchanBridge;if(!bridge?.changeApplicationState)throw Error('应用开关服务尚未就绪');
@@ -37,6 +37,7 @@
   const runtime=group==='extensions'&&!installing?await applyRuntime(id,result.enabled):{requested:0,restartRequired:false};
   const value={...result,runtime,restartRequired:runtime.restartRequired};
   window.dispatchEvent(new CustomEvent('fusion-application-state',{detail:value}));
+  for(const uid of runtime.affectedUids||[])window.FusionRestartPrompts?.request({uid,modes:['browser']});
   return value;
  }
  window.FusionApplicationUI={change,confirmConflict,applyRuntime};

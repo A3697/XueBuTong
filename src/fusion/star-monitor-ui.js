@@ -1,7 +1,7 @@
 (()=>{
  'use strict';
  const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;};
- const statuses={manual:'待人工',pending:'待执行',done:'已完成',ok:'已完成',server_done:'平台已完成',skipped:'已跳过',local_done:'本地完成',unverified:'待确认',failed:'失败',running:'执行中',waiting_face:'待人脸',stopped:'已中断',partial:'未完成',empty:'无任务点'};
+ const statuses={manual:'待人工',pending:'待执行',done:'已完成',ok:'已完成',server_done:'平台已完成',skipped:'已跳过',local_done:'本地完成',unverified:'待确认',failed:'失败',running:'执行中',paused:'已暂停',stopping:'正在停止',waiting_face:'待人脸',stopped:'已中断',cancelled:'已中断',partial:'未完成',empty:'无任务点'};
  const isFailed=value=>value==='failed';
  const modes={task:'任务点',homework:'作业',both:'任务点与作业'};
  const types={discussion:'讨论',survey:'问卷',read:'阅读',book:'图书',video:'视频',work:'章节测试',workid:'章节测试',homework:'作业',live:'直播',document:'文档',audio:'音频',unknown:'其他任务'};
@@ -10,8 +10,20 @@
   const progressGroup=el('div','fusion-monitor-progress');
   function progressRow(label,kind){const row=el('div','fusion-progress-row'),heading=el('div','fusion-progress-heading'),title=el('strong','',label),detail=el('span','fusion-progress-detail'),track=el('div','fusion-task-progress'),fill=el('span','fusion-progress-fill');heading.append(title,detail);track.setAttribute('role','progressbar');track.setAttribute('aria-label',label);track.setAttribute('aria-valuemin','0');track.setAttribute('aria-valuemax','100');track.dataset.progressKind=kind;track.append(fill);row.append(heading,track);progressGroup.append(row);return {row,detail,track,fill};}
   const videoProgress=progressRow('当前视频','video'),queueProgress=progressRow('全队列总进度','queue');
-  const actions=el('div','fusion-task-run-buttons');let data=null,busy=false,onlyFailed=false,pinned=false,followed=-1,signature='',rendered='',alive=true;const expanded=new Set();
-  const action=async kind=>{if(busy)return;busy=true;renderRun();try{if(kind==='start')pinned=false;await bridge.starTaskAction({uid,action:kind,queueIndex:data?.queueIndex});await refresh(true);}finally{busy=false;renderRun();}};
+  const actions=el('div','fusion-task-run-buttons');let data=null,busy=false,onlyFailed=false,pinned=false,selectedIndex,requestRevision=0,followed=-1,signature='',rendered='',alive=true;const expanded=new Set();
+  const action=async kind=>{
+   if(busy)return;
+   if(kind==='visitEmpty'&&pinned&&selectedIndex!==data?.queueIndex){
+    const error=Error('所选课程正在加载，请稍候再补空章节。');
+    onError?.(error);throw error;
+   }
+   busy=true;renderRun();
+   try{
+    if(kind==='start')pinned=false;
+    await bridge.starTaskAction({uid,action:kind,queueIndex:data?.queueIndex});
+    await refresh(true);
+   }finally{busy=false;renderRun();}
+  };
   const btn=(text,kind)=>{const b=el('button','fusion-button'+(kind==='start'?' fusion-primary-button':''),text);b.type='button';b.onclick=()=>action(kind).catch(onError);b.setAttribute('aria-label',text+'当前账号');return b;};
   const start=btn('开始刷课','start'),pause=btn('暂停','pause'),resume=btn('继续','resume'),stop=btn('停止','stop');actions.append(start,pause,resume,stop);run.append(info,actions);
   const course=el('select','fusion-task-course');course.setAttribute('aria-label','监控课程');course.onchange=()=>{pinned=true;refresh(true,Number(course.value)).catch(onError);};
@@ -20,7 +32,7 @@
   const summary=el('p','fusion-task-summary'),scroll=el('div','fusion-task-scroll');scroll.tabIndex=0;scroll.setAttribute('aria-label','账号任务列表');const table=el('table','fusion-task-table'),head=el('thead'),hr=el('tr');
   for(const name of ['章节','任务','类型','状态'])hr.append(el('th','',name));head.append(hr);const body=el('tbody');table.append(head,body);scroll.append(table);taskHeading.append(summary,followActions);root.append(progressGroup,run,course,taskHeading,scroll);host.append(root);
   const taskFollower=window.FusionScrollFollow.attach({scroll,rows:()=>body.querySelectorAll('tr'),limit:10,target:()=>body.querySelector('[data-current-task="true"]')||body.querySelector('[data-current="true"]')||body.querySelector('[data-status="running"]')||body.querySelector('[data-status="pending"]'),onChange:enabled=>{followToggle.textContent=enabled?'跟随：开':'跟随：关';followToggle.setAttribute('aria-pressed',String(enabled));}});followToggle.onclick=()=>taskFollower.set(!taskFollower.enabled);
-  const currentStatus=(task,index,chapter)=>FusionTaskState.status(task,data?.live?.find(t=>String(t.chapter_id||'')===String(chapter||'')&&t.index===index));
+  const currentStatus=(task,index,chapter)=>FusionTaskState.displayStatus(task,data?.live?.find(t=>String(t.chapter_id||'')===String(chapter||'')&&t.index===index),{current:data&&FusionTaskState.active(data),chapter,index,run:data?.run});
   let expandedCurrent='';
   function badge(status){return el('span','fusion-task-badge fusion-task-'+(status==='local_done'?'done':status),statuses[status]||status||'待执行');}
   const number=value=>typeof value==='number'&&Number.isFinite(value)&&value>=0;
@@ -31,7 +43,7 @@
    progressGroup.hidden=data?.enhanced===false;if(progressGroup.hidden)return;
    const video=data?.progress?.video||{},queue=data?.progress?.queue||{},videoValue=percent(video.percent);
    const time=number(video.current_seconds)&&number(video.duration_seconds)&&video.duration_seconds>0?duration(video.current_seconds)+' / '+duration(video.duration_seconds):'';
-   const videoText=[video.name||'',time,videoValue===null?(video.active?'时长暂未取得':'暂无当前视频'):Math.round(videoValue*10)/10+'%'].filter(Boolean).join(' · ');
+   const videoText=[video.name||'',time,videoValue===null?(video.active?'时长暂未取得':'暂无当前视频'):Math.round(videoValue*10)/10+'%',Number.isFinite(video.beisu)?window.FusionTaskState.playbackHint(video):''].filter(Boolean).join(' · ');
    drawProgress(videoProgress,videoValue,videoText);videoProgress.detail.title=videoText;
    let queueValue=null,queueText='队列进度暂未取得';
    if(queue.task_counts_complete===true&&number(queue.task_total)&&queue.task_total>0&&number(queue.task_done)){
@@ -53,13 +65,15 @@
    const current=FusionTaskState.active(data);
    expandedCurrent=FusionTaskState.fold(expanded,expandedCurrent,current,data.tree,currentStatus);
    const queue=data.queue||[],sig=JSON.stringify([queue,data.queueIndex]);if(sig!==signature){signature=sig;const options=queue.flatMap((q,i)=>{if(q.pending_removal)return [];const o=el('option','',(i+1)+'. '+(q.label||q.name||q.course_name||q.course?.name||q.course_id||'课程')+' · '+(modes[q.mode]||modes.task));o.value=String(i);return [o];});course.replaceChildren(...options);course.value=String(data.queueIndex);course.hidden=!queue.length;}
-   const contentSig=JSON.stringify([data.queueIndex,data.currentChapter,data.run?.task_index,data.run?.running,data.tree,data.taskRows,data.tasks,data.homeworks,data.mode,data.live,onlyFailed,[...expanded],data.visit]);if(contentSig===rendered)return;rendered=contentSig;body.replaceChildren();let shown=0,failures=0;
+   const contentSig=JSON.stringify([data.queueIndex,data.currentChapter,data.run?.task_index,data.run?.running,data.run?.paused,data.run?.stopping,data.tree,data.taskRows,data.tasks,data.homeworks,data.mode,data.live,onlyFailed,[...expanded],data.visit]);if(contentSig===rendered)return;rendered=contentSig;body.replaceChildren();let shown=0,failures=0;
    if(data.tree?.length)for(const c of data.tree)failures+=(c.tasks||[]).filter((t,i)=>isFailed(currentStatus(t,t.index??i,c.id))).length;else failures=Object.values(data.taskRows||{}).filter(t=>isFailed(currentStatus(t,t.index,t.chapter_id))).length;
    failures+=(data.homeworks||[]).filter((t,i)=>isFailed(currentStatus(t,t.index??i,'homework'))).length;
    function taskRow(task,index,chapter,label,kid=false){const status=currentStatus(task,index,chapter);if(onlyFailed&&!isFailed(status))return;const tr=el('tr',kid?'fusion-task-child':'');tr.dataset.status=status;tr.dataset.currentTask=String(current?.chapter===String(chapter)&&current.index===index);const type=task.type||task.task_type||'';tr.append(el('td','',label||''),el('td','',task.name||task.title||'任务点'),el('td','',types[type]||type));const td=el('td');td.append(badge(status));tr.append(td);body.append(tr);shown++;}
    if(data.tree?.length){
     for(const chapter of data.tree){
-     const kids=chapter.tasks||[],stateSummary=FusionTaskState.chapter(chapter,currentStatus),hasFailed=stateSummary.status==='failed'||(data.live||[]).some(t=>String(t.chapter_id)===String(chapter.id)&&isFailed(t.status)),status=stateSummary.status;
+     const kids=chapter.tasks||[],stateSummary=FusionTaskState.chapter(chapter,currentStatus),status=stateSummary.status;
+     const hasFailed=status==='failed'||kids.some((task,i)=>isFailed(currentStatus(task,task.index??i,chapter.id)))
+       ||(!kids.length&&(data.live||[]).some(t=>String(t.chapter_id)===String(chapter.id)&&isFailed(t.status)));
      if(onlyFailed&&!hasFailed)continue;
      const tr=el('tr','fusion-task-chapter');tr.dataset.status=status;tr.dataset.current=String(current?.chapter===String(chapter.id));
      const label=el('td','',chapter.label||'—'),nameCell=el('td'),toggle=el('button','fusion-task-expand',(expanded.has(String(chapter.id))?'▾ ':'▸ ')+(chapter.name||'章节'));toggle.type='button';toggle.setAttribute('aria-expanded',String(expanded.has(String(chapter.id))));toggle.onclick=()=>{const id=String(chapter.id);expanded.has(id)?expanded.delete(id):expanded.add(id);rendered='';render();};nameCell.append(toggle);
@@ -72,8 +86,14 @@
    summary.textContent=(data.course||'任务列表')+' · '+(modes[data.mode]||modes.task)+(onlyFailed?' · 只看失败':'')+(failures?' · 失败 '+failures:'')+(data.visit?.state==='running'?' · 正在补空章节访问次数':data.visit?.state==='failed'?' · 补空未完成，请查看日志':'');
   }
   async function refresh(force=false,index){
-   const wanted=index===undefined?(pinned?data?.queueIndex:undefined):index;
-   const next=await bridge.getStarMonitor({uid,...(wanted===undefined?{}:{queueIndex:wanted}),force,knownRevision:data?.revision,knownIndex:data?.queueIndex});if(!alive||next.notModified)return;
+   // Keep the requested course while its response is pending. Polling must not
+   // select the previous displayed course, and late responses cannot undo a click.
+   if(index!==undefined)selectedIndex=index;
+   const request=++requestRevision,wanted=index===undefined?(pinned?selectedIndex??data?.queueIndex:undefined):index;
+   let next;
+   try{next=await bridge.getStarMonitor({uid,...(wanted===undefined?{}:{queueIndex:wanted}),force,knownRevision:data?.revision,knownIndex:data?.queueIndex});}
+   catch(error){if(!alive||request!==requestRevision)return;throw error;}
+   if(!alive||request!==requestRevision||next.notModified)return;
    if(Number.isInteger(next.run?.active_index)&&next.run.active_index>=0&&followed!==next.run.active_index){followed=next.run.active_index;if(index===undefined&&pinned){pinned=false;data=next;return refresh(false);}}
    if(pinned&&next.queue?.[next.queueIndex]?.pending_removal){pinned=false;data=next;return refresh(false);}
    data=next;onSnapshot?.(next);render();

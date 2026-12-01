@@ -36,7 +36,10 @@ class Recovery(unittest.TestCase):
         core.antispider = anti
         sys.modules.update({'core': core, 'core.antispider': anti})
         self.anti = anti
-        self.state = module('recovery', SOURCE / 'fusion/antispider_recovery.py').install()
+        # Recovery policy is independent of OCR execution. The real child-process
+        # model is covered by test_ocr_process; inject its current interface here.
+        ocr = types.SimpleNamespace(prepare=preflight, solve=lambda *a, **kw: self.fail('Unexpected OCR call'))
+        self.state = module('recovery', SOURCE / 'fusion/antispider_recovery.py').install(ocr=ocr)
         self.events = []
         self.state['emit'] = self.events.append
         self.run = {'running': True, 'paused': False}

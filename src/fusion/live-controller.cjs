@@ -1,11 +1,16 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const {spawn}=require('node:child_process');
+const {setTimeout:sleep}=require('node:timers/promises');
 const {IntegrationController:ProfileStore,uidOf,redact}=require('./controller.cjs');
 const {createGateway}=require('./gateway/index.cjs');
-const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+function closeRuntimeObservation(runtime){
+ runtime.socket?.close();
+ clearTimeout(runtime.reconnect);
+ clearInterval(runtime.poll);
+}
 class IntegrationController extends ProfileStore{
- constructor(options){super(options);this.python=path.join(this.labRoot,'python3144','python.exe');this.statusRevision=0;this.startCancellations=new Map();this.automaticRelogin=new (require('./automatic-relogin.cjs').AutomaticRelogin)({root:this.labRoot});}
+ constructor(options){super(options);this.python=path.join(this.labRoot,'python3144','python.exe');this.statusRevision=0;this.startCancellations=new Map();this.automaticRelogin=new (require('./automatic-relogin.cjs').AutomaticRelogin)({root:this.labRoot});this.watchdog=new (require('./task-watchdog.cjs').TaskWatchdog)(this);}
  saveSettings(input){
   const uid=uidOf(input.uid),old=this.base(uid),username=old.username,schoolId=old.schoolId,password=this.plainSecret(uid,'password'),r=this.runtimes.get(uid);
   // Saving never partly changes a running account's credentials or search order.
@@ -60,7 +65,23 @@ class IntegrationController extends ProfileStore{
   const environment=require('./client-environment.js').normalize(p.clientEnvironment);
   const child=spawn(this.python,['-I','-S','-B','-X','utf8','-X','faulthandler',path.join(this.labRoot,'tools','run_integrated_backend.py'),'--uid',uid,'--session',session,'--port','0',...(enhanced?[]:['--native'])],{cwd:this.labRoot,env:{...process.env,XBT_CLIENT_ENVIRONMENT:JSON.stringify(environment)},windowsHide:true,stdio:['pipe','pipe','pipe']});
   const r={uid,child,home,session,enhanced,state:'starting',port:0,token:'',loggedIn:false,appliedRevision:null,updatedAt:new Date().toISOString(),stopping:false,abort:cancellation};this.runtimes.set(uid,r);this.appendLog(uid,'INFO',enhanced?'正在启动独立星蝉后端。':'正在启动星蝉 1.3.1 原生模式，使用独立的原生配置与队列。');
-  child.stdout.resume();child.stderr.resume();child.once('error',()=>{r.failed=true;});child.once('exit',(code,signal)=>{r.exited=true;try{require('./backend-lifecycle.cjs').recordExit(r,code,signal);}catch{this.appendLog(uid,'WARN','进程已退出，但退出诊断未能保存。');}if(this.runtimes.get(uid)===r)this.runtimes.delete(uid);r.socket?.close();clearInterval(r.poll);clearTimeout(r.reconnect);r.abort.abort();r.gateway?.close().catch(()=>{});if(!this.runtimes.has(uid)){this.automaticRelogin.cancel(uid);this.stoppedAt.set(uid,new Date().toISOString());this.appendLog(uid,'INFO','此账号的星蝉进程已退出。');}});
+  child.stdout.resume();
+  child.stderr.resume();
+  child.once('error',()=>{r.failed=true;});
+  child.once('exit',(code,signal)=>{
+   r.exited=true;
+   try{require('./backend-lifecycle.cjs').recordExit(r,code,signal);}
+   catch{this.appendLog(uid,'WARN','进程已退出，但退出诊断未能保存。');}
+   if(this.runtimes.get(uid)===r)this.runtimes.delete(uid);
+   closeRuntimeObservation(r);
+   r.abort.abort();
+   r.gateway?.close().catch(()=>{});
+   if(!this.runtimes.has(uid)){
+    this.automaticRelogin.cancel(uid);
+    this.stoppedAt.set(uid,new Date().toISOString());
+    this.appendLog(uid,'INFO','此账号的星蝉进程已退出。');
+   }
+  });
   try{
    const statePath=path.join(home,'startup-state.json'),deadline=Date.now()+45000;let state;
    while(Date.now()<deadline){if(r.stopping||r.exited||r.failed||r.abort.signal.aborted)throw Error('星蝉启动失败，请检查本融合版的实例日志');if(fs.existsSync(statePath)){try{state=JSON.parse(fs.readFileSync(statePath,'utf8'));}catch{}if(state?.state==='failed')throw Error('星蝉初始化失败，请检查独立实例日志');if(state?.state==='listening')break;}await sleep(200);}
@@ -70,7 +91,7 @@ class IntegrationController extends ProfileStore{
    if(enhanced){
    const answerSettings=this.answerSettings(uid);const account={id:uid,enrollmentYear:require('./enrollment-year.js').normalize(p.enrollmentYear),answerSettings,maxConcurrent:answerSettings.thread,searchMethods:p.searchMethods,questionBanks:this.bankConfig(uid).banks,...(bankToken?{bank:{driver:'yanxi-post-v2',endpoint:'https://tk.enncy.cn/query',token:bankToken,timeoutMs:15000}}:{}),...(originalKey?{xingchanBank:{driver:'xingchan-original',endpoint:'http://127.0.0.1:'+r.port+'/api/integration/original-bank',token:originalKey,sessionToken:r.token,timeoutMs:20000}}:{})};
    account.aiProviders=ais.filter(require('./ai-config.js').configured).map(ai=>({...ai,type:require('./ai-config.js').type(ai),driver:'xingchan-original-ai',endpoint:'http://127.0.0.1:'+r.port+'/api/integration/ai',apiKey:ai.key,sessionToken:r.token,timeoutMs:60000}));
-   r.gateway=createGateway({mode:'live',accounts:[account],soutijiangSearch:(id,q)=>{if(!this.soutijiang)throw Error('soutijiang_unavailable');return this.soutijiang.query(id,q);},logger:e=>{const bank=account.questionBanks.find(b=>b.id===e.source),source=(e.source==='soutijiang'?'大学搜题酱':'')||bank?.name||ais.find(ai=>ai.id===e.source)?.name||(e.source==='bank'?'言溪题库':e.source==='xingchan_bank'?'万能题库':'星蝉 AI');if(e.event==='answer')this.appendLog(uid,'INFO',source+' 命中，已返回答案。');if(e.event==='miss')this.appendLog(uid,'INFO',source+' 未找到答案，按保存顺序检查下一项。');if(e.event==='method_error')this.appendLog(uid,'WARN',source+' 查询失败（'+(/^[a-z0-9_]{1,80}$/i.test(e.code||'')?e.code:'unknown_error')+'），继续检查后续搜题方式。');if(e.event==='request_error')this.appendLog(uid,'ERROR','搜题停止：'+e.code);}});await r.gateway.listen();r.gatewayProfile=r.gateway.clientProfiles()[0];
+   r.gateway=createGateway({mode:'live',accounts:[account],soutijiangSearch:(id,q)=>{if(!this.soutijiang)throw Error('soutijiang_unavailable');return this.soutijiang.query(id,q);},logger:require('./search-log.cjs').createSearchLogger({write:(level,message)=>this.appendLog(uid,level,message),sourceName:id=>(id==='soutijiang'?'大学搜题酱':'')||account.questionBanks.find(b=>b.id===id)?.name||ais.find(ai=>ai.id===id)?.name||(id==='bank'?'言溪题库':id==='xingchan_bank'?'万能题库':'星蝉 AI')})});await r.gateway.listen();r.gatewayProfile=r.gateway.clientProfiles()[0];
    await this.request(r,'PUT','/api/ai',{base_url:r.gatewayProfile.baseUrl,api_key:r.gatewayProfile.apiKey,model:r.gatewayProfile.model,style:'openai',proxy:'',answer_priority:'ai',bank_fallback:'',bank_fallback_api_key:''});
    await this.request(r,'PUT','/api/integration/answer-policy',{settings:answerSettings,baseUrl:r.gatewayProfile.baseUrl,apiKey:r.gatewayProfile.apiKey});
    }
@@ -85,9 +106,10 @@ class IntegrationController extends ProfileStore{
   const Socket=globalThis.WebSocket||require(path.join(this.labRoot,'ocs-lab/resources/app/node_modules/ws'));
   const ws=new Socket('ws://127.0.0.1:'+r.port+'/ws?t='+encodeURIComponent(r.token));r.socket=ws;
   ws.onmessage=event=>{
-   if(r.stopping||r.exited||this.runtimes.get(r.uid)!==r)return;let m;try{m=JSON.parse(String(event.data));}catch{return;}const d=m.payload||{};if(this.onSessionGuardEvent?.(r,m))return;this.onMonitorEvent?.(r,m);
+   if(r.stopping||r.exited||this.runtimes.get(r.uid)!==r)return;let m;try{m=JSON.parse(String(event.data));}catch{return;}const d=m.payload||{};if(this.onSessionGuardEvent?.(r,m))return;this.onMonitorEvent?.(r,m);this.watchdog?.observe(r,m);
    if(r.enhanced!==false&&m.type==='integration.risk-blocked')this.scheduleRelogin(r,d);
    if(r.enhanced!==false&&m.type==='integration.recovery-cancel')this.cancelAutomaticRelogin(r.uid);
+   if(r.enhanced!==false&&m.type==='integration.recovery-resume')this.armRecovery(r.uid);
    if(m.type==='log.line'||m.type==='status.action')this.appendLog(r.uid,d.level||'INFO',d.text||'星蝉日志事件');
    else if(m.type==='log.history'){for(const line of (Array.isArray(d.lines)?d.lines:[]).slice(-150))this.appendLog(r.uid,line.level||'INFO',line.text||'');}
    else if(m.type==='session.changed')this.syncSession(r).catch(()=>{});
@@ -96,14 +118,35 @@ class IntegrationController extends ProfileStore{
   };
   ws.onerror=()=>{};ws.onclose=()=>{if(!r.stopping&&!r.exited){r.reconnect=setTimeout(()=>this.connectEvents(r),3000);r.reconnect.unref?.();}};
  }
- async stopRuntime(uid){const r=this.runtimes.get(uid);if(!r)return;if(r.stopPromise)return r.stopPromise;this.automaticRelogin.cancel(uid);r.stopping=true;r.state='stopping';r.updatedAt=new Date().toISOString();r.abort.abort();return r.stopPromise=(async()=>{if(this.onCloseHtml)try{await this.onCloseHtml({uid});}catch{this.appendLog(uid,'WARN','控制面板关闭失败，继续停止后端进程。');}r.socket?.close();clearTimeout(r.reconnect);clearInterval(r.poll);if(!r.exited)await require('./backend-lifecycle.cjs').stopChild(r);await r.gateway?.close().catch(()=>{});if(this.runtimes.get(uid)===r)this.runtimes.delete(uid);this.stoppedAt.set(uid,new Date().toISOString());})().catch(error=>{r.stopPromise=null;throw error;});}
- async stop({uid}){uidOf(uid);this.startCancellations.get(uid)?.abort(Error("星蝉启动已取消"));this.automaticRelogin.cancel(uid);if(this.runtimes.has(uid))await this.stopRuntime(uid);if(this.pendingStarts.has(uid))await this.pendingStarts.get(uid).catch(()=>{});await this.stopRuntime(uid);return this.status(uid);}
- cancelAutomaticRelogin(uid){this.automaticRelogin.cancel(uid);}
+ async stopRuntime(uid){
+  const r=this.runtimes.get(uid);
+  if(!r)return;
+  if(r.stopPromise)return r.stopPromise;
+  this.automaticRelogin.cancel(uid);
+  r.stopping=true;
+  r.state='stopping';
+  r.updatedAt=new Date().toISOString();
+  r.abort.abort();
+  return r.stopPromise=(async()=>{
+   if(this.onCloseHtml){
+    try{await this.onCloseHtml({uid});}
+    catch{this.appendLog(uid,'WARN','控制面板关闭失败，继续停止后端进程。');}
+   }
+   closeRuntimeObservation(r);
+   if(!r.exited)await require('./backend-lifecycle.cjs').stopChild(r);
+   await r.gateway?.close().catch(()=>{});
+   if(this.runtimes.get(uid)===r)this.runtimes.delete(uid);
+   this.stoppedAt.set(uid,new Date().toISOString());
+  })().catch(error=>{r.stopPromise=null;throw error;});
+ }
+ async stop({uid}){uidOf(uid);this.watchdog?.cancel(uid);this.startCancellations.get(uid)?.abort(Error("星蝉启动已取消"));this.automaticRelogin.cancel(uid);if(this.runtimes.has(uid))await this.stopRuntime(uid);if(this.pendingStarts.has(uid))await this.pendingStarts.get(uid).catch(()=>{});await this.stopRuntime(uid);return this.status(uid);}
+ cancelAutomaticRelogin(uid){const r=this.runtimes.get(uid);if(r){r.recoveryIntent=(r.recoveryIntent||0)+1;r.recoveryIntentCancelled=true;}this.automaticRelogin.cancel(uid);this.watchdog?.cancel(uid);}
+ armRecovery(uid){const r=this.runtimes.get(uid);if(r){r.recoveryIntent=(r.recoveryIntent||0)+1;r.recoveryIntentCancelled=false;}this.automaticRelogin.cancel(uid);this.watchdog?.arm(uid);}
  scheduleRelogin(r,signal={}){
   const valid=()=>this.runtimes.get(r.uid)===r&&!r.stopping&&!r.exited&&!r.identityChanged&&!r.sessionDisplaced;
   const resume=signal.resume===true;
   this.automaticRelogin.schedule(r.uid,{valid,onWait:delay=>this.appendLog(r.uid,'WARN',delay?'风控限制尚未解除，自动重新登录将在 '+Math.ceil(delay/60000)+' 分钟后重试；可随时手动重启。':'风控限制尚未解除，准备自动重新登录。'),onError:()=>this.appendLog(r.uid,'WARN','自动重新登录未完成，至少两分钟后重试。'),attempt:async current=>{
-   r.state='logging-in';r.updatedAt=new Date().toISOString();
+   r.state='logging-in';r.updatedAt=new Date().toISOString();let startIntent;
    try{
     await this.request(r,'POST','/api/run/stop');
     const deadline=Date.now()+15000;let run;
@@ -112,10 +155,16 @@ class IntegrationController extends ProfileStore{
     await this.request(r,'POST','/api/session/login',r.login,65000);
     if(!current())return;await this.syncSession(r);if(!r.loggedIn)throw Error('login_not_confirmed');
     this.appendLog(r.uid,'INFO','自动重新登录成功，课程队列和进度已保留。');
-    if(resume&&current()){const options=await this.request(r,'GET','/api/integration/run-options');if(current())await this.request(r,'POST','/api/run/start',options,30000);}
-   }finally{if(this.runtimes.get(r.uid)===r&&!r.stopping&&!r.exited){r.state='running';r.updatedAt=new Date().toISOString();}}
+    if(resume&&current()){const options=await this.request(r,'GET','/api/integration/run-options');if(current()){startIntent=r.recoveryIntent||0;await this.request(r,'POST','/api/run/start',{...options,ignore_progress:false},30000);if(current())this.watchdog?.arm(r.uid,{preserveBudget:true});}}
+   }finally{
+    // A manual stop can arrive before an already-sent automatic start. Stop
+    // that late start only while the cancellation is still the newest intent.
+    if(startIntent!==undefined&&!current()&&this.runtimes.get(r.uid)===r&&!r.stopping&&!r.exited&&r.recoveryIntentCancelled&&(r.recoveryIntent||0)>startIntent){try{await this.request(r,'POST','/api/run/stop',undefined,30000);}catch{}}
+    if(this.runtimes.get(r.uid)===r&&!r.stopping&&!r.exited){r.state='running';r.updatedAt=new Date().toISOString();}
+   }
   }});
  }
+ async dispose(){this.watchdog?.dispose();this.automaticRelogin.dispose();return super.dispose();}
  async openHtml({uid}){uidOf(uid);const r=this.runtimes.get(uid);if(!r?.port||!r.token)throw Error('请先启动该账号的星蝉后端');if(!this.onOpenHtml)throw Error('管理窗口处理器未连接');await this.onOpenHtml({uid,url:'http://127.0.0.1:'+r.port+'/#t='+r.token,mode:r.enhanced===false?'native':'live'});return {opened:true,mode:'live',uid};}
  getLogs({uid,limit=200,after}){uidOf(uid);const all=this.logBuffers.get(uid)||[],count=Math.min(500,Math.max(1,Number(limit)||200)),cursor=this.logSequences.get(uid)||0,incremental=Number.isSafeInteger(after)&&after>=0&&after<=cursor,reset=!incremental||!!all.length&&after<all[0].id-1;return {uid,mode:this.runtimes.has(uid)?'live':'unconnected',cursor,reset,lines:(reset?all:all.filter(line=>line.id>after)).slice(-count)};}
 }

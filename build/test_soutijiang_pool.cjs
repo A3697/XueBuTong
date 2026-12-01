@@ -57,14 +57,28 @@ function fixture(t){
  const profiles={A:{soutijiangEnabled:true,soutijiangAccounts:{items:[{id:'default',remark:''}]}},B:{soutijiangEnabled:true,soutijiangAccounts:{items:[{id:'default',remark:''}]}}},auth=new Map(),calls=[],replies=new Map();
  const factory=async input=>{let closed=false;const file=input.profile;auth.set(file,auth.get(file)||empty());return {
   readAuth:async()=>structuredClone(auth.get(file)),applyAuth:async value=>auth.set(file,structuredClone(Auth.normalize(value))),user:async()=>Auth.user(auth.get(file)),image:async()=> 'data:image/jpeg;base64,Zml4dHVyZQ==',loginQr:async()=>({qrImage:'data:image/png;base64,Zml4dHVyZQ=='}),closed:()=>closed,close:async()=>{closed=true;},
-  message:async type=>{if(type==='updateUserInfo')return {};if(type==='LogOut'){auth.set(file,empty());return {success:true};}return request(type);},screenshot:async()=>request('screenshot')
- };function request(type){const id=Auth.user(auth.get(file)).providerUid;calls.push({id,type});const value=replies.get(id)?.shift()||structuredClone(hit);if(value instanceof Error)throw value;return typeof value==='function'?value():value;}};
+  message:async type=>{if(type==='updateUserInfo')return {};if(type==='LogOut'){auth.set(file,empty());return {success:true};}return request(type);},screenshot:async()=>request('screenshot'),screenshotAi:async()=>request('screenshot-ai')
+ };function request(type){const id=Auth.user(auth.get(file)).providerUid;calls.push({id,type});const value=replies.get(id)?.shift()||(type==='screenshot-ai'?{message:{errNo:0,aiText:'# 答案\nA'}}:structuredClone(hit));if(value instanceof Error)throw value;return typeof value==='function'?value():value;}};
  const controller={data:{profiles},persist(){}},pools=[];const reload=()=>{const next=createPool({root,controller,clock:()=>now,minimumIntervalMs:0,sessionFactory:factory});next.engine.extension=()=>({installed:true,compatible:true,version:'1.17.6'});pools.push(next);return next;},pool=reload();
  t.after(async()=>{for(const entry of pools)await entry.dispose();assert.equal(path.dirname(root),base);fs.rmSync(root,{recursive:true,force:true});});
  const seed=(uid,id,provider)=>{const profile=pool.profile(uid,id);fs.mkdirSync(profile,{recursive:true});auth.set(profile,login(provider));};
  const add=async(uid,provider)=>{const state=await pool.change(uid,{action:'add'}),id=state.selectedId;seed(uid,id,provider);await pool.state(uid,{slotId:id,connect:true});return id;};
  return {root,pool,profiles,auth,calls,replies,seed,add,reload,setNow:value=>{now=value;}};
 }
+
+test('partial method restriction and successful usage survive a pool reload without blocking the login',async t=>{
+ const f=fixture(t);f.seed('A','default','one');f.replies.set('one',[{message:{errNo:0,info:{showVipMask:1}}},{errNo:0,result:{answer:'2'}}]);assert.equal((await f.pool.query('A',question)).answer,'A');assert.equal(f.pool.attention.find('A','default'),undefined);await f.pool.stop('A');
+ const reload=f.reload();assert.equal(reload.rows('A')[0].methodRestrictions.screenshot,true);assert.equal(reload.rows('A')[0].solveUsed,1);f.replies.set('one',[{errNo:0,result:{answer:'2'}}]);assert.equal((await reload.query('A',question)).answer,'A');assert.deepEqual(f.calls.map(x=>x.type),['screenshot','SolveExercise','SolveExercise']);assert.equal(reload.rows('A')[0].solveUsed,2);
+});
+test('old account-wide membership notice migrates to the affected channel, never a verification notice',async t=>{
+ const f=fixture(t);f.seed('A','default','one');await f.pool.state('A',{connect:true});await f.pool.stop('A');f.pool.saved.A.default={...f.pool.saved.A.default,blocked:true,error:'soutijiang_answer_restricted'};delete f.pool.saved.A.default.methodRestrictions;f.pool.persistState();f.pool.attention.mark('A','default','soutijiang_answer_restricted');
+ const reload=f.reload();f.replies.set('one',[{errNo:0,result:{answer:'2'}}]);assert.equal((await reload.query('A',question)).answer,'A');assert.equal(reload.attention.find('A','default'),undefined);assert.deepEqual(f.calls.map(x=>x.type),['SolveExercise']);assert.equal(reload.rows('A')[0].methodRestrictions.screenshot,true);
+ reload.attention.mark('A','default','soutijiang_verification_required');await assert.rejects(reload.query('A',question),e=>e.code==='soutijiang_accounts_unavailable');assert.equal(f.calls.length,1);assert.equal(reload.attention.find('A','default').code,'soutijiang_verification_required');
+});
+test('changing independent switches recovers only a newly available channel',async t=>{
+ const f=fixture(t);f.seed('A','default','one');f.profiles.A.soutijiangMethods={screenshot:true,solve:false};f.replies.set('one',[{message:{errNo:0,info:{showVipMask:1}}}]);await assert.rejects(f.pool.query('A',question),e=>e.code==='soutijiang_accounts_unavailable');assert(f.pool.attention.find('A','default'));
+ f.profiles.A.soutijiangMethods.solve=true;f.replies.set('one',[{errNo:0,result:{answer:'2'}}]);assert.equal((await f.pool.query('A',question)).answer,'A');assert.equal(f.pool.attention.find('A','default'),undefined);assert.deepEqual(f.calls.map(x=>x.type),['screenshot','SolveExercise']);
+});
 test('legacy profile is retained and each additional login has a distinct owner-scoped path',async t=>{
  const f=fixture(t);f.seed('A','default','one');await f.pool.state('A',{connect:true});const second=await f.add('A','two');
  assert.equal(f.pool.profile('A','default'),path.join(f.root,'bridge-data/soutijiang/A/profile'));assert.notEqual(f.pool.profile('A',second),f.pool.profile('B',second));assert.equal(f.pool.view('A').accounts.length,2);assert.equal(f.pool.configured('A'),true);assert.equal(f.pool.configured('B'),false);
@@ -90,7 +104,7 @@ for(const [label,response,code]of [['verification',{message:{errNo:410004}},'sou
  const f=fixture(t);f.seed('A','default','one');await f.add('A','two');f.replies.set('one',[response]);assert.equal((await f.pool.query('A',question)).answer,'A');assert.deepEqual(f.calls.map(x=>x.id),['one','two']);assert.equal(f.pool.view('A').accounts[0].screenshotUsed,0);assert.equal(f.pool.attention.find('A','default').code,code);
 });
 test('a transient network error leaves the provider available for a later question',async t=>{const f=fixture(t);f.seed('A','default','one');await f.add('A','two');f.replies.set('one',[Error('network')]);await assert.rejects(f.pool.query('A',question),error=>error.code==='soutijiang_request_failed');assert.equal(f.pool.attention.items.length,0);assert.deepEqual(f.calls.map(x=>x.id),['one']);});
-test('clear no-answer does not spend the next provider account quota',async t=>{const f=fixture(t);f.seed('A','default','one');await f.add('A','two');f.replies.set('one',[{message:{errNo:0,list:[]}}]);assert.deepEqual(await f.pool.query('A',question),{kind:'miss',explicitMiss:true});assert.equal(f.calls.length,1);});
+test('bank miss uses the same login AI tab and never spends a second account quota',async t=>{const f=fixture(t);f.seed('A','default','one');await f.add('A','two');f.replies.set('one',[{message:{errNo:0,list:[]}},{message:{errNo:0,aiText:'# 答案\nA'}}]);assert.deepEqual(await f.pool.query('A',question),{kind:'hit',answer:'A'});assert.deepEqual(f.calls,[{id:'one',type:'screenshot'},{id:'one',type:'screenshot-ai'}]);});
 test('same official login shares quota accounting across local records',async t=>{const f=fixture(t);f.seed('A','default','same');await f.add('A','same');await f.pool.query('A',question);assert.deepEqual(f.pool.view('A').accounts.map(x=>x.screenshotUsed),[1,1]);});
 test('repeated concurrent requests share one official query',async t=>{const f=fixture(t);f.seed('A','default','one');const results=await Promise.all([f.pool.query('A',question),f.pool.query('A',question)]);assert.deepEqual(results[0],results[1]);assert.equal(f.calls.length,1);});
 test('a bank login supplies the plugin without a second login operation',async t=>{

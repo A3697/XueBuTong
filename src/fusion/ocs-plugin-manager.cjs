@@ -10,7 +10,7 @@ function compare(a,b){const x=a.split('.').map(Number),y=b.split('.').map(Number
 function atomic(file,value){fs.mkdirSync(path.dirname(file),{recursive:true});fs.writeFileSync(file+'.tmp',typeof value==='string'||Buffer.isBuffer(value)?value:JSON.stringify(value,null,2));fs.renameSync(file+'.tmp',file);}
 function download(url=SOURCE+'?t='+Date.now(),redirects=0){return new Promise((resolve,reject)=>{
  const address=new URL(url);if(address.protocol!=='https:'||!['cdn.ocsjs.com','ocsjs.com'].includes(address.hostname))return reject(Error('更新源不是 OCS 官方地址'));
- const request=https.get(address,{headers:{'User-Agent':'XueBuTong/2.5.15','Cache-Control':'no-cache'}},response=>{
+ const request=https.get(address,{headers:{'User-Agent':'XueBuTong/2.6.0','Cache-Control':'no-cache'}},response=>{
   if(response.statusCode>=300&&response.statusCode<400){response.resume();if(redirects>=3)return reject(Error('更新重定向次数过多'));return download(new URL(response.headers.location,address).href,redirects+1).then(resolve,reject);}
   if(response.statusCode!==200){response.resume();return reject(Error('官方更新服务返回 HTTP '+response.statusCode));}
   const chunks=[];let size=0;response.on('data',chunk=>{size+=chunk.length;if(size>8*1024*1024)request.destroy(Error('官方脚本超过大小限制'));else chunks.push(chunk);});response.on('end',()=>resolve(Buffer.concat(chunks)));response.on('error',reject);
@@ -26,8 +26,16 @@ class OcsPluginManager{
   let data;try{data=JSON.parse(fs.readFileSync(this.file,'utf8'));}catch(error){if(error.code!=='ENOENT')throw Error('OCS 插件版本记录无法读取，请从备份恢复');}
   this.data=data?.schema===1?data:{schema:1,latest:base,compatible:base,previous:null,locked:false,lastCheck:0,history:[]};
   for(const field of ['latest','compatible','previous'])if(this.data[field])this.raw(this.data[field]);
-  // A new application build may include a newer, verified offline baseline.
-  if(compare(base.version,this.data.compatible.version)>0){this.data.previous=this.data.compatible;this.data.compatible=base;if(compare(base.version,this.data.latest.version)>0)this.data.latest=base;}
+  // Adopt each verified offline baseline once. A later runtime failure may
+  // deliberately roll compatible back; restarting must keep that rollback.
+  if(this.data.bundledBaselineSha256!==base.sha256){
+   if(compare(base.version,this.data.compatible.version)>0){
+    this.data.previous=this.data.compatible;this.data.compatible=base;if(compare(base.version,this.data.latest.version)>0)this.data.latest=base;
+    if(this.data.locked)this.data.lockReason='内置 OCS '+base.version+' 已通过增强兼容检查；自动更新仍保持暂停。';
+    this.record('bundled-updated','采用已验证的内置官方脚本；保留自动更新设置和暂停状态',base.version);
+   }
+   this.data.bundledBaselineSha256=base.sha256;
+  }
   return this.data;
  }
  save(){atomic(this.file,this.data);}
@@ -86,6 +94,7 @@ class OcsPluginManager{
     this.saveRaw(bytes,latest);this.data.latest=latest;
     try{
      this.runtime(latest,true);
+     if(this.data.locked)this.data.lockReason='OCS '+latest.version+' 已通过增强兼容检查；自动更新仍保持暂停，可重新允许自动更新。';
      if(!this.data.locked&&latest.sha256!==this.data.compatible.sha256){this.data.previous=this.data.compatible;this.data.compatible=latest;this.record('updated','官方脚本更新通过增强模块校验；下次启动浏览器时应用',latest.version);}
      else this.record('checked',this.data.locked?'已保留官方版本；自动更新仍暂停':'已是官方最新可兼容版本',latest.version);
     }catch(error){

@@ -81,6 +81,13 @@ function prepare(current,incoming,{defaults}={}){
  for(const [key,value]of Object.entries(incoming.fusion?.workspace||{}))if(!['launchPlans','speeds','cardOrder','guideDismissed','trayNoticeAccepted'].includes(key))mergeDefault('workspace:'+key,'监控设置：'+key,current.fusion?.workspace?.[key],value,defaults.fusion?.workspace?.[key],()=>{target.fusion.workspace[key]=copy(value);});
  if(incoming.fusion?.windowSizes?.main)mergeDefault('windowSizes:main','主窗口大小',current.fusion?.windowSizes?.main,incoming.fusion.windowSizes.main,defaults.fusion?.windowSizes?.main,()=>{target.fusion.windowSizes.main=copy(incoming.fusion.windowSizes.main);});
  const order=target.fusion.workspace.cardOrder??=[];for(const uid of incoming.fusion?.workspace?.cardOrder||[]){const id=mapping.get(uid);if(id&&!order.includes(id))order.push(id);}
-  return {conflicts,newAccounts:[...newTree.values()].filter(i=>i.type==='browser'&&!replacements.has(i.uid)).length,finish(decisions){for(const action of actions){const choice=decisions[action.id];if(!['overwrite','skip'].includes(choice))throw Error('尚未处理全部配置冲突');if(choice==='overwrite')action.apply();}const used=new Set((target.render.scripts||[]).flatMap(s=>[s.url,s.code_url,s.info?.url,s.info?.code_url]));target.fusion.assets=(target.fusion.assets||[]).filter(a=>used.has(a.ref));require('./account-tags.js').repair(target.render.browser);target.render.browser.accountOrders=Order.snapshot(target.render.browser);return target;}};
+ const incomingAccounts=[...newTree.values()].filter(item=>item.type==='browser'),newAccounts=incomingAccounts.length-replacements.size;
+ return {conflicts,newAccounts,summary(decisions){
+  const changed=conflicts.filter(item=>item.id.startsWith('account:'));
+  for(const item of changed)if(!['overwrite','skip'].includes(decisions[item.id]))throw Error('尚未处理全部账号冲突');
+  return {incoming:incomingAccounts.length,added:newAccounts,updated:changed.filter(item=>decisions[item.id]==='overwrite').length,
+   skipped:changed.filter(item=>decisions[item.id]==='skip').length,unchanged:replacements.size-changed.length,
+   total:[...dest.values()].filter(item=>item.type==='browser').length};
+ },finish(decisions){for(const action of actions){const choice=decisions[action.id];if(!['overwrite','skip'].includes(choice))throw Error('尚未处理全部配置冲突');if(choice==='overwrite')action.apply();}const used=new Set((target.render.scripts||[]).flatMap(s=>[s.url,s.code_url,s.info?.url,s.info?.code_url]));target.fusion.assets=(target.fusion.assets||[]).filter(a=>used.has(a.ref));require('./account-tags.js').repair(target.render.browser);target.render.browser.accountOrders=Order.snapshot(target.render.browser);return target;}};
 }
 module.exports={prepare,diff,identity,flatten};
