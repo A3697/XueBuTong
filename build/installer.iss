@@ -3,8 +3,8 @@
 [Setup]
 AppId={{7C772933-217C-4D40-A8CF-D4E3BCF6B845}
 AppName={#ProductName}
-AppVersion=2.6.0
-AppVerName={#ProductName} 2.6.0
+AppVersion=2.6.1
+AppVerName={#ProductName} 2.6.1
 AppPublisher={#ProductName}
 DefaultDirName={code:GetDefaultInstallDir}
 UsePreviousAppDir=yes
@@ -17,24 +17,27 @@ ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.17763
 WizardStyle=modern
 OutputDir=output
-OutputBaseFilename=XueBuTong-2.6.0-win-x64-setup
-Compression=zip/7
+OutputBaseFilename=XueBuTong-2.6.1-win-x64-setup
+Compression=lzma2/ultra64
+LZMADictionarySize=262144
+LZMAUseSeparateProcess=yes
 LZMANumBlockThreads=1
-SolidCompression=no
+SolidCompression=yes
 SetupLogging=no
-CloseApplications=no
+CloseApplications=yes
+CloseApplicationsFilter=*.exe,*.dll,*.pyd
 RestartApplications=no
 UninstallDisplayIcon={app}\学不通.exe
 InfoBeforeFile=release-docs\使用说明.txt
-VersionInfoVersion=2.6.0.0
+VersionInfoVersion=2.6.1.0
 SetupIconFile=candidate\assets\fusion.ico
 VersionInfoDescription=学不通安装程序
 VersionInfoCompany={#ProductName}
 VersionInfoProductName={#ProductName}
-VersionInfoProductVersion=2.6.0.0
-VersionInfoProductTextVersion=2.6.0
-VersionInfoTextVersion=2.6.0
-VersionInfoOriginalFileName=XueBuTong-2.6.0-win-x64-setup.exe
+VersionInfoProductVersion=2.6.1.0
+VersionInfoProductTextVersion=2.6.1
+VersionInfoTextVersion=2.6.1
+VersionInfoOriginalFileName=XueBuTong-2.6.1-win-x64-setup.exe
 AllowNoIcons=yes
 [Languages]
 Name: "chinesesimp"; MessagesFile: "compiler:Default.isl,build-tools\ChineseSimplified.isl"
@@ -44,698 +47,698 @@ Name: "desktopicon"; Description: "创建桌面快捷方式"; GroupDescription: 
 #include "installer-files.iss"
 [InstallDelete]
 ; Remove only the superseded root-level launch wrappers during an upgrade.
-Type: files; Name: "{app}\OCS星蝉融合.exe"
+Type: files; Name: "{app}\OCS星蝉融合.exe"; Check: CheckInstallProcessesStopped
 ; Replaced by the host with XueBuTong's Windows name, version, and icon.
-Type: files; Name: "{app}\ocs-lab\OCS Desktop.exe"
-Type: files; Name: "{app}\启动融合版.cmd"
-Type: files; Name: "{app}\兼容模式.cmd"
-Type: files; Name: "{app}\停止融合版.cmd"
+Type: files; Name: "{app}\ocs-lab\OCS Desktop.exe"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\启动融合版.cmd"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\兼容模式.cmd"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\停止融合版.cmd"; Check: CheckInstallProcessesStopped
 ; Star 1.3 replaces these four old module stubs with namespace packages.
 ; Leaving the 1.2 files in place would shadow the new package directories.
-Type: files; Name: "{app}\star-runtime\setuptools\_distutils\compilers.pyc"
-Type: files; Name: "{app}\star-runtime\setuptools\_distutils\compilers\C.pyc"
-Type: files; Name: "{app}\star-runtime\setuptools\_vendor.pyc"
-Type: files; Name: "{app}\star-runtime\setuptools\_vendor\jaraco.pyc"
+Type: files; Name: "{app}\star-runtime\setuptools\_distutils\compilers.pyc"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\star-runtime\setuptools\_distutils\compilers\C.pyc"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\star-runtime\setuptools\_vendor.pyc"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\star-runtime\setuptools\_vendor\jaraco.pyc"; Check: CheckInstallProcessesStopped
 ; Superseded popup resources and JavaScript debugging maps only.
-Type: files; Name: "{app}\src\star-ui-notices.js"
-Type: files; Name: "{app}\src\star-ui-preload.cjs"
+Type: files; Name: "{app}\src\star-ui-notices.js"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\src\star-ui-preload.cjs"; Check: CheckInstallProcessesStopped
 ; Log rendering now belongs to the panel module; this old global injection is unused.
-Type: files; Name: "{app}\src\star-ui-performance.js"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\xlsx\dist\xlsx.core.min.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\xlsx\dist\xlsx.full.min.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\xlsx\dist\xlsx.min.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\xlsx\dist\xlsx.mini.min.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\wmf\dist\wmf.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\wmf\dist\wmf.node.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\printj\dist\printj.min.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\path-scurry\node_modules\lru-cache\dist\commonjs\index.d.ts.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\path-scurry\node_modules\lru-cache\dist\commonjs\index.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\path-scurry\node_modules\lru-cache\dist\commonjs\index.min.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\path-scurry\node_modules\lru-cache\dist\esm\index.d.ts.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\path-scurry\node_modules\lru-cache\dist\esm\index.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\path-scurry\node_modules\lru-cache\dist\esm\index.min.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\path-scurry\dist\commonjs\index.d.ts.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\path-scurry\dist\commonjs\index.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\path-scurry\dist\esm\index.d.ts.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\path-scurry\dist\esm\index.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\package-json-from-dist\dist\commonjs\index.d.ts.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\package-json-from-dist\dist\commonjs\index.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\package-json-from-dist\dist\esm\index.d.ts.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\package-json-from-dist\dist\esm\index.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\node-forge\dist\forge.all.min.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\node-forge\dist\forge.min.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\node-forge\dist\prime.worker.min.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\minipass\dist\commonjs\index.d.ts.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\minipass\dist\commonjs\index.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\minipass\dist\esm\index.d.ts.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\minipass\dist\esm\index.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\minimatch\dist\commonjs\assert-valid-pattern.d.ts.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\minimatch\dist\commonjs\assert-valid-pattern.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\minimatch\dist\commonjs\ast.d.ts.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\minimatch\dist\commonjs\ast.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\minimatch\dist\commonjs\brace-expressions.d.ts.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\minimatch\dist\commonjs\brace-expressions.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\minimatch\dist\commonjs\escape.d.ts.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\minimatch\dist\commonjs\escape.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\minimatch\dist\commonjs\index.d.ts.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\minimatch\dist\commonjs\index.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\minimatch\dist\commonjs\unescape.d.ts.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\minimatch\dist\commonjs\unescape.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\minimatch\dist\esm\assert-valid-pattern.d.ts.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\minimatch\dist\esm\assert-valid-pattern.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\minimatch\dist\esm\ast.d.ts.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\minimatch\dist\esm\ast.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\minimatch\dist\esm\brace-expressions.d.ts.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\minimatch\dist\esm\brace-expressions.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\minimatch\dist\esm\escape.d.ts.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\minimatch\dist\esm\escape.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\minimatch\dist\esm\index.d.ts.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\minimatch\dist\esm\index.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\minimatch\dist\esm\unescape.d.ts.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\minimatch\dist\esm\unescape.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\json-schema-typed\dist-node\index.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\json-schema-typed\dist-web\index.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\jackspeak\dist\commonjs\index.d.ts.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\jackspeak\dist\commonjs\index.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\jackspeak\dist\esm\index.d.ts.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\jackspeak\dist\esm\index.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\glob\dist\commonjs\glob.d.ts.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\glob\dist\commonjs\glob.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\glob\dist\commonjs\has-magic.d.ts.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\glob\dist\commonjs\has-magic.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\glob\dist\commonjs\ignore.d.ts.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\glob\dist\commonjs\ignore.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\glob\dist\commonjs\index.d.ts.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\glob\dist\commonjs\index.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\glob\dist\commonjs\pattern.d.ts.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\glob\dist\commonjs\pattern.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\glob\dist\commonjs\processor.d.ts.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\glob\dist\commonjs\processor.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\glob\dist\commonjs\walker.d.ts.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\glob\dist\commonjs\walker.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\glob\dist\esm\bin.d.mts.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\glob\dist\esm\bin.mjs.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\glob\dist\esm\glob.d.ts.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\glob\dist\esm\glob.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\glob\dist\esm\has-magic.d.ts.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\glob\dist\esm\has-magic.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\glob\dist\esm\ignore.d.ts.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\glob\dist\esm\ignore.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\glob\dist\esm\index.d.ts.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\glob\dist\esm\index.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\glob\dist\esm\pattern.d.ts.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\glob\dist\esm\pattern.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\glob\dist\esm\processor.d.ts.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\glob\dist\esm\processor.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\glob\dist\esm\walker.d.ts.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\glob\dist\esm\walker.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\frac\dist\frac.min.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\foreground-child\node_modules\signal-exit\dist\cjs\browser.d.ts.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\foreground-child\node_modules\signal-exit\dist\cjs\browser.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\foreground-child\node_modules\signal-exit\dist\cjs\index.d.ts.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\foreground-child\node_modules\signal-exit\dist\cjs\index.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\foreground-child\node_modules\signal-exit\dist\cjs\signals.d.ts.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\foreground-child\node_modules\signal-exit\dist\cjs\signals.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\foreground-child\node_modules\signal-exit\dist\mjs\browser.d.ts.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\foreground-child\node_modules\signal-exit\dist\mjs\browser.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\foreground-child\node_modules\signal-exit\dist\mjs\index.d.ts.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\foreground-child\node_modules\signal-exit\dist\mjs\index.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\foreground-child\node_modules\signal-exit\dist\mjs\signals.d.ts.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\foreground-child\node_modules\signal-exit\dist\mjs\signals.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\foreground-child\dist\commonjs\all-signals.d.ts.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\foreground-child\dist\commonjs\all-signals.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\foreground-child\dist\commonjs\index.d.ts.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\foreground-child\dist\commonjs\index.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\foreground-child\dist\commonjs\proxy-signals.d.ts.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\foreground-child\dist\commonjs\proxy-signals.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\foreground-child\dist\commonjs\watchdog.d.ts.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\foreground-child\dist\commonjs\watchdog.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\foreground-child\dist\esm\all-signals.d.ts.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\foreground-child\dist\esm\all-signals.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\foreground-child\dist\esm\index.d.ts.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\foreground-child\dist\esm\index.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\foreground-child\dist\esm\proxy-signals.d.ts.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\foreground-child\dist\esm\proxy-signals.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\foreground-child\dist\esm\watchdog.d.ts.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\foreground-child\dist\esm\watchdog.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\2019.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\2020.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\ajv.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\core.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\jtd.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\compile\errors.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\compile\index.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\compile\names.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\compile\ref_error.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\compile\resolve.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\compile\rules.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\compile\util.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\refs\jtd-schema.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\runtime\equal.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\runtime\parseJson.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\runtime\quote.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\runtime\re2.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\runtime\timestamp.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\runtime\ucs2length.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\runtime\uri.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\runtime\validation_error.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\standalone\index.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\standalone\instance.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\types\index.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\types\json-schema.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\types\jtd-schema.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\code.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\draft2020.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\draft7.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\errors.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\metadata.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\next.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\applicator\additionalItems.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\applicator\additionalProperties.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\applicator\allOf.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\applicator\anyOf.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\applicator\contains.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\applicator\dependencies.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\applicator\dependentSchemas.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\applicator\if.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\applicator\index.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\applicator\items.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\applicator\items2020.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\applicator\not.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\applicator\oneOf.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\applicator\patternProperties.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\applicator\prefixItems.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\applicator\properties.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\applicator\propertyNames.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\applicator\thenElse.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\core\id.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\core\index.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\core\ref.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\discriminator\index.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\discriminator\types.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\dynamic\dynamicAnchor.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\dynamic\dynamicRef.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\dynamic\index.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\dynamic\recursiveAnchor.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\dynamic\recursiveRef.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\format\format.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\format\index.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\jtd\discriminator.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\jtd\elements.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\jtd\enum.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\jtd\error.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\jtd\index.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\jtd\metadata.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\jtd\nullable.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\jtd\optionalProperties.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\jtd\properties.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\jtd\ref.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\jtd\type.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\jtd\union.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\jtd\values.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\unevaluated\index.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\unevaluated\unevaluatedItems.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\unevaluated\unevaluatedProperties.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\validation\const.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\validation\dependentRequired.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\validation\enum.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\validation\index.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\validation\limitContains.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\validation\limitItems.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\validation\limitLength.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\validation\limitNumber.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\validation\limitProperties.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\validation\multipleOf.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\validation\pattern.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\validation\required.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\validation\uniqueItems.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\refs\json-schema-2019-09\index.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\refs\json-schema-2020-12\index.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\compile\codegen\code.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\compile\codegen\index.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\compile\codegen\scope.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\compile\jtd\parse.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\compile\jtd\serialize.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\compile\jtd\types.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\compile\validate\applicability.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\compile\validate\boolSchema.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\compile\validate\dataType.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\compile\validate\defaults.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\compile\validate\index.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\compile\validate\keyword.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\compile\validate\subschema.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\cfb\dist\cfb.min.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\axios\dist\axios.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\axios\dist\axios.min.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\dist\formats.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\dist\index.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\dist\limit.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\2019.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\2020.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\ajv.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\core.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\jtd.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\compile\errors.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\compile\index.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\compile\names.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\compile\ref_error.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\compile\resolve.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\compile\rules.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\compile\util.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\refs\jtd-schema.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\runtime\equal.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\runtime\parseJson.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\runtime\quote.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\runtime\re2.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\runtime\timestamp.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\runtime\ucs2length.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\runtime\uri.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\runtime\validation_error.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\standalone\index.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\standalone\instance.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\types\index.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\types\json-schema.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\types\jtd-schema.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\code.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\draft2020.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\draft7.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\errors.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\metadata.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\next.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\applicator\additionalItems.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\applicator\additionalProperties.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\applicator\allOf.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\applicator\anyOf.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\applicator\contains.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\applicator\dependencies.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\applicator\dependentSchemas.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\applicator\if.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\applicator\index.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\applicator\items.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\applicator\items2020.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\applicator\not.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\applicator\oneOf.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\applicator\patternProperties.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\applicator\prefixItems.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\applicator\properties.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\applicator\propertyNames.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\applicator\thenElse.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\core\id.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\core\index.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\core\ref.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\discriminator\index.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\discriminator\types.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\dynamic\dynamicAnchor.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\dynamic\dynamicRef.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\dynamic\index.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\dynamic\recursiveAnchor.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\dynamic\recursiveRef.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\format\format.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\format\index.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\jtd\discriminator.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\jtd\elements.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\jtd\enum.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\jtd\error.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\jtd\index.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\jtd\metadata.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\jtd\nullable.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\jtd\optionalProperties.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\jtd\properties.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\jtd\ref.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\jtd\type.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\jtd\union.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\jtd\values.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\unevaluated\index.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\unevaluated\unevaluatedItems.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\unevaluated\unevaluatedProperties.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\validation\const.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\validation\dependentRequired.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\validation\enum.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\validation\index.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\validation\limitContains.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\validation\limitItems.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\validation\limitLength.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\validation\limitNumber.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\validation\limitProperties.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\validation\multipleOf.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\validation\pattern.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\validation\required.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\validation\uniqueItems.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\refs\json-schema-2019-09\index.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\refs\json-schema-2020-12\index.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\compile\codegen\code.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\compile\codegen\index.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\compile\codegen\scope.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\compile\jtd\parse.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\compile\jtd\serialize.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\compile\jtd\types.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\compile\validate\applicability.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\compile\validate\boolSchema.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\compile\validate\dataType.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\compile\validate\defaults.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\compile\validate\index.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\compile\validate\keyword.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\compile\validate\subschema.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\@isaacs\brace-expansion\dist\commonjs\index.d.ts.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\@isaacs\brace-expansion\dist\commonjs\index.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\@isaacs\brace-expansion\dist\esm\index.d.ts.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\@isaacs\brace-expansion\dist\esm\index.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\@isaacs\balanced-match\dist\commonjs\index.d.ts.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\@isaacs\balanced-match\dist\commonjs\index.js.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\@isaacs\balanced-match\dist\esm\index.d.ts.map"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\@isaacs\balanced-match\dist\esm\index.js.map"
+Type: files; Name: "{app}\src\star-ui-performance.js"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\xlsx\dist\xlsx.core.min.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\xlsx\dist\xlsx.full.min.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\xlsx\dist\xlsx.min.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\xlsx\dist\xlsx.mini.min.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\wmf\dist\wmf.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\wmf\dist\wmf.node.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\printj\dist\printj.min.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\path-scurry\node_modules\lru-cache\dist\commonjs\index.d.ts.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\path-scurry\node_modules\lru-cache\dist\commonjs\index.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\path-scurry\node_modules\lru-cache\dist\commonjs\index.min.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\path-scurry\node_modules\lru-cache\dist\esm\index.d.ts.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\path-scurry\node_modules\lru-cache\dist\esm\index.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\path-scurry\node_modules\lru-cache\dist\esm\index.min.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\path-scurry\dist\commonjs\index.d.ts.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\path-scurry\dist\commonjs\index.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\path-scurry\dist\esm\index.d.ts.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\path-scurry\dist\esm\index.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\package-json-from-dist\dist\commonjs\index.d.ts.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\package-json-from-dist\dist\commonjs\index.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\package-json-from-dist\dist\esm\index.d.ts.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\package-json-from-dist\dist\esm\index.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\node-forge\dist\forge.all.min.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\node-forge\dist\forge.min.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\node-forge\dist\prime.worker.min.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\minipass\dist\commonjs\index.d.ts.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\minipass\dist\commonjs\index.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\minipass\dist\esm\index.d.ts.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\minipass\dist\esm\index.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\minimatch\dist\commonjs\assert-valid-pattern.d.ts.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\minimatch\dist\commonjs\assert-valid-pattern.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\minimatch\dist\commonjs\ast.d.ts.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\minimatch\dist\commonjs\ast.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\minimatch\dist\commonjs\brace-expressions.d.ts.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\minimatch\dist\commonjs\brace-expressions.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\minimatch\dist\commonjs\escape.d.ts.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\minimatch\dist\commonjs\escape.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\minimatch\dist\commonjs\index.d.ts.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\minimatch\dist\commonjs\index.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\minimatch\dist\commonjs\unescape.d.ts.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\minimatch\dist\commonjs\unescape.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\minimatch\dist\esm\assert-valid-pattern.d.ts.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\minimatch\dist\esm\assert-valid-pattern.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\minimatch\dist\esm\ast.d.ts.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\minimatch\dist\esm\ast.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\minimatch\dist\esm\brace-expressions.d.ts.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\minimatch\dist\esm\brace-expressions.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\minimatch\dist\esm\escape.d.ts.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\minimatch\dist\esm\escape.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\minimatch\dist\esm\index.d.ts.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\minimatch\dist\esm\index.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\minimatch\dist\esm\unescape.d.ts.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\minimatch\dist\esm\unescape.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\json-schema-typed\dist-node\index.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\json-schema-typed\dist-web\index.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\jackspeak\dist\commonjs\index.d.ts.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\jackspeak\dist\commonjs\index.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\jackspeak\dist\esm\index.d.ts.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\jackspeak\dist\esm\index.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\glob\dist\commonjs\glob.d.ts.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\glob\dist\commonjs\glob.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\glob\dist\commonjs\has-magic.d.ts.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\glob\dist\commonjs\has-magic.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\glob\dist\commonjs\ignore.d.ts.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\glob\dist\commonjs\ignore.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\glob\dist\commonjs\index.d.ts.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\glob\dist\commonjs\index.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\glob\dist\commonjs\pattern.d.ts.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\glob\dist\commonjs\pattern.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\glob\dist\commonjs\processor.d.ts.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\glob\dist\commonjs\processor.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\glob\dist\commonjs\walker.d.ts.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\glob\dist\commonjs\walker.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\glob\dist\esm\bin.d.mts.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\glob\dist\esm\bin.mjs.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\glob\dist\esm\glob.d.ts.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\glob\dist\esm\glob.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\glob\dist\esm\has-magic.d.ts.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\glob\dist\esm\has-magic.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\glob\dist\esm\ignore.d.ts.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\glob\dist\esm\ignore.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\glob\dist\esm\index.d.ts.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\glob\dist\esm\index.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\glob\dist\esm\pattern.d.ts.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\glob\dist\esm\pattern.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\glob\dist\esm\processor.d.ts.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\glob\dist\esm\processor.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\glob\dist\esm\walker.d.ts.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\glob\dist\esm\walker.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\frac\dist\frac.min.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\foreground-child\node_modules\signal-exit\dist\cjs\browser.d.ts.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\foreground-child\node_modules\signal-exit\dist\cjs\browser.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\foreground-child\node_modules\signal-exit\dist\cjs\index.d.ts.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\foreground-child\node_modules\signal-exit\dist\cjs\index.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\foreground-child\node_modules\signal-exit\dist\cjs\signals.d.ts.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\foreground-child\node_modules\signal-exit\dist\cjs\signals.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\foreground-child\node_modules\signal-exit\dist\mjs\browser.d.ts.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\foreground-child\node_modules\signal-exit\dist\mjs\browser.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\foreground-child\node_modules\signal-exit\dist\mjs\index.d.ts.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\foreground-child\node_modules\signal-exit\dist\mjs\index.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\foreground-child\node_modules\signal-exit\dist\mjs\signals.d.ts.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\foreground-child\node_modules\signal-exit\dist\mjs\signals.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\foreground-child\dist\commonjs\all-signals.d.ts.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\foreground-child\dist\commonjs\all-signals.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\foreground-child\dist\commonjs\index.d.ts.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\foreground-child\dist\commonjs\index.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\foreground-child\dist\commonjs\proxy-signals.d.ts.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\foreground-child\dist\commonjs\proxy-signals.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\foreground-child\dist\commonjs\watchdog.d.ts.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\foreground-child\dist\commonjs\watchdog.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\foreground-child\dist\esm\all-signals.d.ts.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\foreground-child\dist\esm\all-signals.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\foreground-child\dist\esm\index.d.ts.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\foreground-child\dist\esm\index.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\foreground-child\dist\esm\proxy-signals.d.ts.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\foreground-child\dist\esm\proxy-signals.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\foreground-child\dist\esm\watchdog.d.ts.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\foreground-child\dist\esm\watchdog.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\2019.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\2020.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\ajv.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\core.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\jtd.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\compile\errors.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\compile\index.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\compile\names.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\compile\ref_error.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\compile\resolve.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\compile\rules.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\compile\util.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\refs\jtd-schema.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\runtime\equal.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\runtime\parseJson.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\runtime\quote.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\runtime\re2.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\runtime\timestamp.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\runtime\ucs2length.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\runtime\uri.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\runtime\validation_error.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\standalone\index.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\standalone\instance.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\types\index.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\types\json-schema.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\types\jtd-schema.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\code.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\draft2020.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\draft7.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\errors.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\metadata.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\next.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\applicator\additionalItems.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\applicator\additionalProperties.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\applicator\allOf.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\applicator\anyOf.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\applicator\contains.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\applicator\dependencies.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\applicator\dependentSchemas.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\applicator\if.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\applicator\index.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\applicator\items.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\applicator\items2020.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\applicator\not.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\applicator\oneOf.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\applicator\patternProperties.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\applicator\prefixItems.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\applicator\properties.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\applicator\propertyNames.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\applicator\thenElse.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\core\id.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\core\index.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\core\ref.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\discriminator\index.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\discriminator\types.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\dynamic\dynamicAnchor.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\dynamic\dynamicRef.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\dynamic\index.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\dynamic\recursiveAnchor.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\dynamic\recursiveRef.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\format\format.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\format\index.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\jtd\discriminator.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\jtd\elements.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\jtd\enum.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\jtd\error.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\jtd\index.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\jtd\metadata.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\jtd\nullable.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\jtd\optionalProperties.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\jtd\properties.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\jtd\ref.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\jtd\type.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\jtd\union.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\jtd\values.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\unevaluated\index.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\unevaluated\unevaluatedItems.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\unevaluated\unevaluatedProperties.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\validation\const.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\validation\dependentRequired.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\validation\enum.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\validation\index.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\validation\limitContains.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\validation\limitItems.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\validation\limitLength.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\validation\limitNumber.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\validation\limitProperties.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\validation\multipleOf.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\validation\pattern.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\validation\required.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\vocabularies\validation\uniqueItems.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\refs\json-schema-2019-09\index.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\refs\json-schema-2020-12\index.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\compile\codegen\code.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\compile\codegen\index.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\compile\codegen\scope.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\compile\jtd\parse.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\compile\jtd\serialize.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\compile\jtd\types.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\compile\validate\applicability.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\compile\validate\boolSchema.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\compile\validate\dataType.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\compile\validate\defaults.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\compile\validate\index.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\compile\validate\keyword.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\dist\compile\validate\subschema.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\cfb\dist\cfb.min.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\axios\dist\axios.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\axios\dist\axios.min.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\dist\formats.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\dist\index.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\dist\limit.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\2019.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\2020.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\ajv.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\core.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\jtd.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\compile\errors.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\compile\index.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\compile\names.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\compile\ref_error.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\compile\resolve.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\compile\rules.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\compile\util.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\refs\jtd-schema.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\runtime\equal.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\runtime\parseJson.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\runtime\quote.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\runtime\re2.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\runtime\timestamp.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\runtime\ucs2length.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\runtime\uri.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\runtime\validation_error.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\standalone\index.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\standalone\instance.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\types\index.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\types\json-schema.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\types\jtd-schema.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\code.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\draft2020.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\draft7.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\errors.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\metadata.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\next.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\applicator\additionalItems.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\applicator\additionalProperties.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\applicator\allOf.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\applicator\anyOf.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\applicator\contains.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\applicator\dependencies.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\applicator\dependentSchemas.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\applicator\if.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\applicator\index.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\applicator\items.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\applicator\items2020.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\applicator\not.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\applicator\oneOf.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\applicator\patternProperties.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\applicator\prefixItems.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\applicator\properties.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\applicator\propertyNames.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\applicator\thenElse.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\core\id.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\core\index.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\core\ref.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\discriminator\index.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\discriminator\types.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\dynamic\dynamicAnchor.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\dynamic\dynamicRef.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\dynamic\index.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\dynamic\recursiveAnchor.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\dynamic\recursiveRef.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\format\format.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\format\index.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\jtd\discriminator.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\jtd\elements.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\jtd\enum.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\jtd\error.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\jtd\index.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\jtd\metadata.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\jtd\nullable.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\jtd\optionalProperties.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\jtd\properties.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\jtd\ref.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\jtd\type.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\jtd\union.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\jtd\values.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\unevaluated\index.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\unevaluated\unevaluatedItems.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\unevaluated\unevaluatedProperties.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\validation\const.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\validation\dependentRequired.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\validation\enum.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\validation\index.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\validation\limitContains.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\validation\limitItems.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\validation\limitLength.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\validation\limitNumber.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\validation\limitProperties.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\validation\multipleOf.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\validation\pattern.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\validation\required.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\vocabularies\validation\uniqueItems.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\refs\json-schema-2019-09\index.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\refs\json-schema-2020-12\index.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\compile\codegen\code.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\compile\codegen\index.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\compile\codegen\scope.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\compile\jtd\parse.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\compile\jtd\serialize.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\compile\jtd\types.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\compile\validate\applicability.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\compile\validate\boolSchema.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\compile\validate\dataType.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\compile\validate\defaults.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\compile\validate\index.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\compile\validate\keyword.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\dist\compile\validate\subschema.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\@isaacs\brace-expansion\dist\commonjs\index.d.ts.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\@isaacs\brace-expansion\dist\commonjs\index.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\@isaacs\brace-expansion\dist\esm\index.d.ts.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\@isaacs\brace-expansion\dist\esm\index.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\@isaacs\balanced-match\dist\commonjs\index.d.ts.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\@isaacs\balanced-match\dist\commonjs\index.js.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\@isaacs\balanced-match\dist\esm\index.d.ts.map"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\@isaacs\balanced-match\dist\esm\index.js.map"; Check: CheckInstallProcessesStopped
 ; Development-only files archived with SHA-256 before distribution trimming.
-Type: files; Name: "{app}\ocs-lab\resources\app\electron.builder.json"
-Type: files; Name: "{app}\ocs-lab\resources\app\index.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\readme.md"
-Type: files; Name: "{app}\ocs-lab\resources\app\tsconfig.json"
-Type: files; Name: "{app}\ocs-lab\resources\app\types.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\public\favicon.icns"
-Type: files; Name: "{app}\ocs-lab\resources\app\src\logger.core.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\src\logger.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\src\store.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\src\window.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\src\scripts\index.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\src\scripts\interface.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\src\scripts\script.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\src\tasks\auto.launch.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\src\tasks\error.handler.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\src\tasks\global.listener.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\src\tasks\init.chrome.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\src\tasks\init.store.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\src\tasks\remote.register.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\src\tasks\startup.server.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\src\tasks\updater.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\src\utils\browser.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\src\utils\index.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\src\utils\ocr.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\src\worker\index.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\src\scripts\collector\index.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\src\scripts\utils\index.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\src\scripts\automation\common\index.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\src\scripts\automation\wk\cx.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\src\scripts\automation\wk\icve.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\src\scripts\automation\wk\zhs.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\src\scripts\automation\wk\zjy.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\accepts\HISTORY.md"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\atomically\tsconfig.json"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\axios\tsconfig.json"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\body-parser\HISTORY.md"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\bytes\History.md"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\call-bind-apply-helpers\tsconfig.json"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\call-bound\tsconfig.json"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\content-disposition\HISTORY.md"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\content-type\HISTORY.md"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\cookie-signature\History.md"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\depd\History.md"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\dunder-proto\tsconfig.json"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\es-define-property\tsconfig.json"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\es-errors\tsconfig.json"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\es-object-atoms\tsconfig.json"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\etag\HISTORY.md"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\express\History.md"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\fast-uri\tsconfig.json"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\finalhandler\HISTORY.md"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\forwarded\HISTORY.md"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\fresh\HISTORY.md"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\get-proto\tsconfig.json"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\gopd\tsconfig.json"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\has-symbols\tsconfig.json"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\hasown\tsconfig.json"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\http-errors\HISTORY.md"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\math-intrinsics\tsconfig.json"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\media-typer\HISTORY.md"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\merge-descriptors\HISTORY.md"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\methods\HISTORY.md"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\mime-db\HISTORY.md"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\mime-types\HISTORY.md"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\negotiator\HISTORY.md"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\on-finished\HISTORY.md"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\parseurl\HISTORY.md"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\proxy-addr\HISTORY.md"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\range-parser\HISTORY.md"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\raw-body\HISTORY.md"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\readable-stream\GOVERNANCE.md"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\send\HISTORY.md"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\serve-static\HISTORY.md"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\side-channel\tsconfig.json"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\side-channel-list\tsconfig.json"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\side-channel-map\tsconfig.json"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\side-channel-weakmap\tsconfig.json"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\statuses\HISTORY.md"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\toidentifier\HISTORY.md"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\type-is\HISTORY.md"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\unpipe\HISTORY.md"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\util-deprecate\History.md"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\vary\HISTORY.md"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\xlsx\types\tsconfig.json"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ssf\types\tsconfig.json"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\send\node_modules\encodeurl\HISTORY.md"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\printj\types\tsconfig.json"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\node-forge\flash\README.md"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\frac\types\tsconfig.json"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\fast-uri\types\index.test-d.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\crc-32\types\tsconfig.json"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\2019.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\2020.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\ajv.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\core.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\jtd.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\compile\errors.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\compile\index.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\compile\names.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\compile\ref_error.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\compile\resolve.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\compile\rules.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\compile\util.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\refs\jtd-schema.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\runtime\equal.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\runtime\parseJson.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\runtime\quote.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\runtime\re2.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\runtime\timestamp.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\runtime\ucs2length.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\runtime\uri.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\runtime\validation_error.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\standalone\index.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\standalone\instance.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\types\index.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\types\json-schema.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\types\jtd-schema.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\code.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\draft2020.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\draft7.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\errors.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\metadata.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\next.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\applicator\additionalItems.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\applicator\additionalProperties.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\applicator\allOf.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\applicator\anyOf.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\applicator\contains.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\applicator\dependencies.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\applicator\dependentSchemas.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\applicator\if.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\applicator\index.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\applicator\items.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\applicator\items2020.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\applicator\not.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\applicator\oneOf.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\applicator\patternProperties.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\applicator\prefixItems.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\applicator\properties.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\applicator\propertyNames.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\applicator\thenElse.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\core\id.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\core\index.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\core\ref.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\discriminator\index.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\discriminator\types.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\dynamic\dynamicAnchor.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\dynamic\dynamicRef.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\dynamic\index.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\dynamic\recursiveAnchor.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\dynamic\recursiveRef.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\format\format.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\format\index.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\jtd\discriminator.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\jtd\elements.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\jtd\enum.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\jtd\error.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\jtd\index.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\jtd\metadata.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\jtd\nullable.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\jtd\optionalProperties.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\jtd\properties.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\jtd\ref.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\jtd\type.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\jtd\union.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\jtd\values.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\unevaluated\index.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\unevaluated\unevaluatedItems.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\unevaluated\unevaluatedProperties.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\validation\const.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\validation\dependentRequired.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\validation\enum.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\validation\index.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\validation\limitContains.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\validation\limitItems.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\validation\limitLength.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\validation\limitNumber.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\validation\limitProperties.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\validation\multipleOf.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\validation\pattern.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\validation\required.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\validation\uniqueItems.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\refs\json-schema-2019-09\index.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\refs\json-schema-2020-12\index.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\compile\codegen\code.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\compile\codegen\index.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\compile\codegen\scope.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\compile\jtd\parse.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\compile\jtd\serialize.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\compile\jtd\types.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\compile\validate\applicability.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\compile\validate\boolSchema.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\compile\validate\dataType.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\compile\validate\defaults.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\compile\validate\index.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\compile\validate\keyword.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\compile\validate\subschema.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\codepage\types\tsconfig.json"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\cfb\types\tsconfig.json"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\cfb\node_modules\adler-32\types\tsconfig.json"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\axios\lib\adapters\README.md"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\axios\lib\core\README.md"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\axios\lib\env\README.md"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\axios\lib\helpers\README.md"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\atomically\src\consts.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\atomically\src\index.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\atomically\src\types.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\atomically\src\utils\attemptify.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\atomically\src\utils\fs.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\atomically\src\utils\fs_handlers.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\atomically\src\utils\lang.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\atomically\src\utils\retryify.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\atomically\src\utils\retryify_queue.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\atomically\src\utils\scheduler.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\atomically\src\utils\temp.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\src\formats.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\src\index.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\src\limit.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\2019.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\2020.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\ajv.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\core.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\jtd.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\compile\errors.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\compile\index.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\compile\names.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\compile\ref_error.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\compile\resolve.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\compile\rules.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\compile\util.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\refs\jtd-schema.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\runtime\equal.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\runtime\parseJson.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\runtime\quote.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\runtime\re2.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\runtime\timestamp.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\runtime\ucs2length.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\runtime\uri.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\runtime\validation_error.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\standalone\index.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\standalone\instance.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\types\index.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\types\json-schema.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\types\jtd-schema.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\code.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\draft2020.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\draft7.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\errors.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\metadata.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\next.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\applicator\additionalItems.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\applicator\additionalProperties.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\applicator\allOf.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\applicator\anyOf.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\applicator\contains.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\applicator\dependencies.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\applicator\dependentSchemas.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\applicator\if.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\applicator\index.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\applicator\items.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\applicator\items2020.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\applicator\not.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\applicator\oneOf.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\applicator\patternProperties.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\applicator\prefixItems.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\applicator\properties.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\applicator\propertyNames.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\applicator\thenElse.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\core\id.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\core\index.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\core\ref.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\discriminator\index.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\discriminator\types.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\dynamic\dynamicAnchor.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\dynamic\dynamicRef.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\dynamic\index.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\dynamic\recursiveAnchor.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\dynamic\recursiveRef.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\format\format.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\format\index.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\jtd\discriminator.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\jtd\elements.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\jtd\enum.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\jtd\error.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\jtd\index.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\jtd\metadata.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\jtd\nullable.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\jtd\optionalProperties.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\jtd\properties.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\jtd\ref.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\jtd\type.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\jtd\union.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\jtd\values.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\unevaluated\index.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\unevaluated\unevaluatedItems.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\unevaluated\unevaluatedProperties.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\validation\const.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\validation\dependentRequired.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\validation\enum.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\validation\index.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\validation\limitContains.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\validation\limitItems.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\validation\limitLength.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\validation\limitNumber.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\validation\limitProperties.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\validation\multipleOf.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\validation\pattern.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\validation\required.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\validation\uniqueItems.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\refs\json-schema-2019-09\index.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\refs\json-schema-2020-12\index.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\compile\codegen\code.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\compile\codegen\index.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\compile\codegen\scope.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\compile\jtd\parse.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\compile\jtd\serialize.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\compile\jtd\types.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\compile\validate\applicability.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\compile\validate\boolSchema.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\compile\validate\dataType.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\compile\validate\defaults.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\compile\validate\index.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\compile\validate\keyword.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\compile\validate\subschema.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\adler-32\types\tsconfig.json"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\@ocs-desktop\common\index.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\@ocs-desktop\common\tsconfig.json"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\@ocs-desktop\common\src\api.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\@ocs-desktop\common\src\interface.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\@ocs-desktop\common\src\utils\string.ts"
-Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\@ocs-desktop\common\src\utils\valid.browser.ts"
+Type: files; Name: "{app}\ocs-lab\resources\app\electron.builder.json"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\index.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\readme.md"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\tsconfig.json"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\types.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\public\favicon.icns"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\src\logger.core.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\src\logger.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\src\store.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\src\window.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\src\scripts\index.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\src\scripts\interface.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\src\scripts\script.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\src\tasks\auto.launch.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\src\tasks\error.handler.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\src\tasks\global.listener.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\src\tasks\init.chrome.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\src\tasks\init.store.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\src\tasks\remote.register.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\src\tasks\startup.server.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\src\tasks\updater.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\src\utils\browser.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\src\utils\index.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\src\utils\ocr.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\src\worker\index.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\src\scripts\collector\index.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\src\scripts\utils\index.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\src\scripts\automation\common\index.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\src\scripts\automation\wk\cx.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\src\scripts\automation\wk\icve.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\src\scripts\automation\wk\zhs.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\src\scripts\automation\wk\zjy.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\accepts\HISTORY.md"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\atomically\tsconfig.json"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\axios\tsconfig.json"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\body-parser\HISTORY.md"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\bytes\History.md"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\call-bind-apply-helpers\tsconfig.json"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\call-bound\tsconfig.json"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\content-disposition\HISTORY.md"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\content-type\HISTORY.md"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\cookie-signature\History.md"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\depd\History.md"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\dunder-proto\tsconfig.json"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\es-define-property\tsconfig.json"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\es-errors\tsconfig.json"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\es-object-atoms\tsconfig.json"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\etag\HISTORY.md"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\express\History.md"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\fast-uri\tsconfig.json"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\finalhandler\HISTORY.md"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\forwarded\HISTORY.md"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\fresh\HISTORY.md"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\get-proto\tsconfig.json"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\gopd\tsconfig.json"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\has-symbols\tsconfig.json"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\hasown\tsconfig.json"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\http-errors\HISTORY.md"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\math-intrinsics\tsconfig.json"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\media-typer\HISTORY.md"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\merge-descriptors\HISTORY.md"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\methods\HISTORY.md"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\mime-db\HISTORY.md"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\mime-types\HISTORY.md"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\negotiator\HISTORY.md"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\on-finished\HISTORY.md"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\parseurl\HISTORY.md"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\proxy-addr\HISTORY.md"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\range-parser\HISTORY.md"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\raw-body\HISTORY.md"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\readable-stream\GOVERNANCE.md"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\send\HISTORY.md"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\serve-static\HISTORY.md"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\side-channel\tsconfig.json"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\side-channel-list\tsconfig.json"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\side-channel-map\tsconfig.json"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\side-channel-weakmap\tsconfig.json"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\statuses\HISTORY.md"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\toidentifier\HISTORY.md"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\type-is\HISTORY.md"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\unpipe\HISTORY.md"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\util-deprecate\History.md"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\vary\HISTORY.md"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\xlsx\types\tsconfig.json"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ssf\types\tsconfig.json"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\send\node_modules\encodeurl\HISTORY.md"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\printj\types\tsconfig.json"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\node-forge\flash\README.md"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\frac\types\tsconfig.json"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\fast-uri\types\index.test-d.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\crc-32\types\tsconfig.json"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\2019.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\2020.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\ajv.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\core.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\jtd.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\compile\errors.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\compile\index.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\compile\names.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\compile\ref_error.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\compile\resolve.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\compile\rules.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\compile\util.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\refs\jtd-schema.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\runtime\equal.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\runtime\parseJson.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\runtime\quote.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\runtime\re2.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\runtime\timestamp.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\runtime\ucs2length.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\runtime\uri.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\runtime\validation_error.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\standalone\index.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\standalone\instance.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\types\index.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\types\json-schema.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\types\jtd-schema.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\code.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\draft2020.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\draft7.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\errors.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\metadata.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\next.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\applicator\additionalItems.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\applicator\additionalProperties.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\applicator\allOf.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\applicator\anyOf.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\applicator\contains.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\applicator\dependencies.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\applicator\dependentSchemas.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\applicator\if.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\applicator\index.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\applicator\items.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\applicator\items2020.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\applicator\not.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\applicator\oneOf.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\applicator\patternProperties.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\applicator\prefixItems.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\applicator\properties.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\applicator\propertyNames.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\applicator\thenElse.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\core\id.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\core\index.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\core\ref.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\discriminator\index.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\discriminator\types.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\dynamic\dynamicAnchor.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\dynamic\dynamicRef.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\dynamic\index.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\dynamic\recursiveAnchor.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\dynamic\recursiveRef.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\format\format.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\format\index.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\jtd\discriminator.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\jtd\elements.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\jtd\enum.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\jtd\error.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\jtd\index.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\jtd\metadata.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\jtd\nullable.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\jtd\optionalProperties.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\jtd\properties.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\jtd\ref.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\jtd\type.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\jtd\union.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\jtd\values.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\unevaluated\index.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\unevaluated\unevaluatedItems.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\unevaluated\unevaluatedProperties.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\validation\const.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\validation\dependentRequired.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\validation\enum.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\validation\index.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\validation\limitContains.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\validation\limitItems.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\validation\limitLength.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\validation\limitNumber.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\validation\limitProperties.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\validation\multipleOf.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\validation\pattern.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\validation\required.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\vocabularies\validation\uniqueItems.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\refs\json-schema-2019-09\index.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\refs\json-schema-2020-12\index.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\compile\codegen\code.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\compile\codegen\index.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\compile\codegen\scope.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\compile\jtd\parse.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\compile\jtd\serialize.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\compile\jtd\types.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\compile\validate\applicability.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\compile\validate\boolSchema.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\compile\validate\dataType.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\compile\validate\defaults.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\compile\validate\index.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\compile\validate\keyword.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\conf\node_modules\ajv\lib\compile\validate\subschema.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\codepage\types\tsconfig.json"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\cfb\types\tsconfig.json"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\cfb\node_modules\adler-32\types\tsconfig.json"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\axios\lib\adapters\README.md"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\axios\lib\core\README.md"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\axios\lib\env\README.md"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\axios\lib\helpers\README.md"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\atomically\src\consts.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\atomically\src\index.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\atomically\src\types.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\atomically\src\utils\attemptify.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\atomically\src\utils\fs.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\atomically\src\utils\fs_handlers.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\atomically\src\utils\lang.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\atomically\src\utils\retryify.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\atomically\src\utils\retryify_queue.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\atomically\src\utils\scheduler.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\atomically\src\utils\temp.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\src\formats.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\src\index.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\src\limit.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\2019.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\2020.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\ajv.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\core.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\jtd.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\compile\errors.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\compile\index.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\compile\names.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\compile\ref_error.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\compile\resolve.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\compile\rules.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\compile\util.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\refs\jtd-schema.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\runtime\equal.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\runtime\parseJson.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\runtime\quote.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\runtime\re2.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\runtime\timestamp.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\runtime\ucs2length.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\runtime\uri.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\runtime\validation_error.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\standalone\index.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\standalone\instance.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\types\index.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\types\json-schema.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\types\jtd-schema.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\code.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\draft2020.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\draft7.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\errors.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\metadata.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\next.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\applicator\additionalItems.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\applicator\additionalProperties.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\applicator\allOf.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\applicator\anyOf.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\applicator\contains.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\applicator\dependencies.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\applicator\dependentSchemas.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\applicator\if.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\applicator\index.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\applicator\items.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\applicator\items2020.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\applicator\not.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\applicator\oneOf.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\applicator\patternProperties.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\applicator\prefixItems.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\applicator\properties.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\applicator\propertyNames.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\applicator\thenElse.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\core\id.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\core\index.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\core\ref.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\discriminator\index.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\discriminator\types.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\dynamic\dynamicAnchor.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\dynamic\dynamicRef.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\dynamic\index.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\dynamic\recursiveAnchor.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\dynamic\recursiveRef.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\format\format.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\format\index.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\jtd\discriminator.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\jtd\elements.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\jtd\enum.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\jtd\error.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\jtd\index.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\jtd\metadata.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\jtd\nullable.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\jtd\optionalProperties.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\jtd\properties.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\jtd\ref.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\jtd\type.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\jtd\union.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\jtd\values.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\unevaluated\index.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\unevaluated\unevaluatedItems.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\unevaluated\unevaluatedProperties.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\validation\const.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\validation\dependentRequired.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\validation\enum.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\validation\index.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\validation\limitContains.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\validation\limitItems.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\validation\limitLength.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\validation\limitNumber.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\validation\limitProperties.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\validation\multipleOf.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\validation\pattern.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\validation\required.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\vocabularies\validation\uniqueItems.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\refs\json-schema-2019-09\index.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\refs\json-schema-2020-12\index.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\compile\codegen\code.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\compile\codegen\index.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\compile\codegen\scope.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\compile\jtd\parse.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\compile\jtd\serialize.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\compile\jtd\types.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\compile\validate\applicability.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\compile\validate\boolSchema.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\compile\validate\dataType.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\compile\validate\defaults.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\compile\validate\index.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\compile\validate\keyword.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\ajv-formats\node_modules\ajv\lib\compile\validate\subschema.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\adler-32\types\tsconfig.json"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\@ocs-desktop\common\index.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\@ocs-desktop\common\tsconfig.json"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\@ocs-desktop\common\src\api.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\@ocs-desktop\common\src\interface.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\@ocs-desktop\common\src\utils\string.ts"; Check: CheckInstallProcessesStopped
+Type: files; Name: "{app}\ocs-lab\resources\app\node_modules\@ocs-desktop\common\src\utils\valid.browser.ts"; Check: CheckInstallProcessesStopped
 [Icons]
 Name: "{group}\{#ProductName}"; Filename: "{app}\学不通.exe"; WorkingDir: "{app}"; IconFilename: "{app}\学不通.exe"; AppUserModelID: "XueBuTong.Desktop"
 Name: "{autodesktop}\{#ProductName}"; Filename: "{app}\学不通.exe"; WorkingDir: "{app}"; IconFilename: "{app}\学不通.exe"; AppUserModelID: "XueBuTong.Desktop"; Tasks: desktopicon
@@ -751,6 +754,7 @@ Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile
 Type: files; Name: "{app}\installation-provenance.json"
 [Code]
 #include "installer-file-checks.iss"
+#include "installer-processes.iss"
 var
   FusionDestinationLabel: TNewStaticText;
   FusionChangingDirectory: Boolean;
@@ -988,9 +992,9 @@ begin
       Break;
     end;
   if InstallerHash = '' then
-    Result := '{"schema":1,"version":"2.6.0","installerSha256":null,"sourceStatus":"unavailable"}'
+    Result := '{"schema":1,"version":"2.6.1","installerSha256":null,"sourceStatus":"unavailable"}'
   else
-    Result := '{"schema":1,"version":"2.6.0","installerSha256":"' + InstallerHash + '","sourceStatus":"recorded"}';
+    Result := '{"schema":1,"version":"2.6.1","installerSha256":"' + InstallerHash + '","sourceStatus":"recorded"}';
 end;
 
 procedure WriteInstallationProvenance;
@@ -1097,6 +1101,7 @@ begin
   end;
   if IsOccupiedDirectory(WizardDirValue) and not IsOwnedProgramDirectory(WizardDirValue) then
     Result := '请选择新的空目录，不能覆盖其他程序目录。';
+  if Result = '' then Result := SilentProcessGuard;
 end;
 
 function StartupCommandTargets(Command, Filename: String): Boolean;

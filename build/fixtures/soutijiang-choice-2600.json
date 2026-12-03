@@ -1,0 +1,194 @@
+[
+  {
+    "question": {
+      "type": "multiple",
+      "title": "近代中国社会的主要矛盾是（）。",
+      "options": [
+        {
+          "label": "A",
+          "text": "资产阶级与地主阶级的矛盾"
+        },
+        {
+          "label": "B",
+          "text": "封建主义和人民大众的矛盾"
+        },
+        {
+          "label": "C",
+          "text": "农民阶级与地主阶级的矛盾"
+        },
+        {
+          "label": "D",
+          "text": "帝国主义和中华民族的矛盾"
+        }
+      ],
+      "blankCount": 0,
+      "images": []
+    },
+    "expected": "BD",
+    "solve": {
+      "errNo": 0,
+      "result": {
+        "option": "B.D.",
+        "answer": "",
+        "isAccurate": 1,
+        "questionType": "多选题"
+      }
+    },
+    "bank": {
+      "errNo": 0,
+      "list": [
+        {
+          "question": "【多选题】 近代中国社会的主要矛盾是（）。<p>A. 资产阶级与地主阶级的矛盾</p><p>B. 封建主义和人民大众的矛盾</p><p>C. 农民阶级与地主阶级的矛盾</p><p>D. 帝国主义和中华民族的矛盾</p>",
+          "answer": "BD<br/>B. 封建主义和人民大众的矛盾<br/>D. 帝国主义和中华民族的矛盾",
+          "isLastAi": 0
+        },
+        {
+          "question": "近代中国社会的主要矛盾是()。<p>A. 资产阶级与地主阶级的矛盾</p><p>B. 封建主义和人民大众的矛盾</p><p>C. 农民阶级与地主阶级的矛盾</p><p>D. 帝国主义和中华民族的矛盾</p>",
+          "answer": "BD<br/>B. 封建主义和人民大众的矛盾<br/>D. 帝国主义和中华民族的矛盾",
+          "isLastAi": 0
+        },
+        {
+          "question": "近代中国社会的主要矛盾是（）。<p>A. 资产阶级与地主阶级的矛盾</p><p>B. 封建主义和人民大众的矛盾</p><p>C. 农民阶级与地主阶级的矛盾</p><p>D. 帝国主义和中华民族的矛盾</p>",
+          "answer": "BD<br/>B. 封建主义和人民大众的矛盾<br/>D. 帝国主义和中华民族的矛盾",
+          "isLastAi": 0
+        },
+        {
+          "question": "多选题\n近代中国社会的主要矛盾是()。()\nA.资产阶级与地主阶级的矛盾\nB. 封建主义和人民大众的矛盾\nC.农民阶级与地主阶级的矛盾\nD.帝国主义和中华民族的矛盾",
+          "answer": "",
+          "isLastAi": 1
+        }
+      ],
+      "info": {
+        "showVipMask": false
+      }
+    }
+  },
+  {
+    "question": {
+      "type": "multiple",
+      "title": "中国共产党在中国革命中战胜敌人的三个法宝是（）。",
+      "options": [
+        {
+          "label": "A",
+          "text": "武装斗争"
+        },
+        {
+          "label": "B",
+          "text": "统一战线"
+        },
+        {
+          "label": "C",
+          "text": "实事求是"
+        },
+        {
+          "label": "D",
+          "text": "党的建设"
+        }
+      ],
+      "blankCount": 0,
+      "images": []
+    },
+    "expected": "ABD",
+    "solve": {
+      "errNo": 0,
+      "result": {
+        "option": "A.B.D.",
+        "answer": "",
+        "isAccurate": 1,
+        "questionType": "多选题"
+      }
+    },
+    "bank": {
+      "errNo": 0,
+      "list": [
+        {
+          "question": "中国共产党在中国革命中战胜敌人的三个法宝是（）。<p>A. 武装斗争</p><p>B. 统一战线</p><p>C. 实事求是</p><p>D. 党的建设</p>",
+          "answer": "ABD<br/>A. 武装斗争<br/>B. 统一战线<br/>D. 党的建设",
+          "isLastAi": 0
+        },
+        {
+          "question": "【多选题】 中国共产党在中国革命中战胜敌人的三个法宝是（）。<p>A. 武装斗争</p><p>B. 统一战线</p><p>C. 实事求是</p><p>D. 党的建设</p>",
+          "answer": "ABD<br/>A. 武装斗争<br/>B. 统一战线<br/>D. 党的建设",
+          "isLastAi": 0
+        },
+        {
+          "question": "【多选题】 毛泽东指出:中国共产党在中国革命中战胜敌人的三个法宝是( )<p>A. 武装斗争</p><p>B. 统一战线</p><p>C. 实事求是</p><p>D. 党的建设</p>",
+          "answer": "ABD<br/>A. 武装斗争<br/>B. 统一战线<br/>D. 党的建设",
+          "isLastAi": 0
+        },
+        {
+          "question": "多选题\n中国共产党在中国革命中战胜敌人的三个法宝是()。()\nA.武装斗争\nB. 统一战线\nC. 实事求是\nD. 党的建设",
+          "answer": "",
+          "isLastAi": 1
+        }
+      ],
+      "info": {
+        "showVipMask": false
+      }
+    }
+  },
+  {
+    "question": {
+      "type": "multiple",
+      "title": "我国对农业、个体手工业进行社会主义改造必须遵循的原则是（）。",
+      "options": [
+        {
+          "label": "A",
+          "text": "自愿互利"
+        },
+        {
+          "label": "B",
+          "text": "积极领导,稳步前进"
+        },
+        {
+          "label": "C",
+          "text": "国家帮助"
+        },
+        {
+          "label": "D",
+          "text": "典型示范"
+        }
+      ],
+      "blankCount": 0,
+      "images": []
+    },
+    "expected": "ACD",
+    "solve": {
+      "errNo": 0,
+      "result": {
+        "option": "A.C.D.",
+        "answer": "",
+        "isAccurate": 1,
+        "questionType": "多选题"
+      }
+    },
+    "bank": {
+      "errNo": 0,
+      "list": [
+        {
+          "question": "我国对农业、个体手工业进行社会主义改造必须遵循的原则是（）。<p>A. 自愿互利</p><p>B. 积极领导，稳步前进</p><p>C. 国家帮助</p><p>D. 典型示范</p>",
+          "answer": "ACD<br/>A. 自愿互利<br/>C. 国家帮助<br/>D. 典型示范",
+          "isLastAi": 0
+        },
+        {
+          "question": "我国对农业、个体手工业进行社会主义改造必须遵循的原则是（）。<p>A. 自愿互利</p><p>B. 积极领导，稳步前进</p><p>C. 国家帮助</p><p>D. 典型示范</p>",
+          "answer": "ACD<br/>A. 自愿互利<br/>C. 国家帮助<br/>D. 典型示范",
+          "isLastAi": 0
+        },
+        {
+          "question": "【多选题】 我国对农业、个体手工业进行社会主义改造必须遵循的原则是（）。<p>A. 自愿互利</p><p>B. 积极领导，稳步前进</p><p>C. 国家帮助</p><p>D. 典型示范</p>",
+          "answer": "ACD<br/>A. 自愿互利<br/>C. 国家帮助<br/>D. 典型示范",
+          "isLastAi": 0
+        },
+        {
+          "question": "多选题\n我国对农业、个体手工业进行社会主义改造必须遵循的原则是()。()\nA.自愿互利\nB. 积极领导,稳步前进\nC.国家帮助\nD.典型示范",
+          "answer": "",
+          "isLastAi": 1
+        }
+      ],
+      "info": {
+        "showVipMask": false
+      }
+    }
+  }
+]

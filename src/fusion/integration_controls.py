@@ -146,6 +146,13 @@ def install_routes(application, *, token, host, port, store, state=None):
             return JSONResponse({'error':'answer_policy_invalid'},status_code=400)
         return JSONResponse({'saved':True},headers={'Cache-Control':'no-store'})
 
+    async def prune_completed(request: Request):
+        if not authorized(request):
+            return JSONResponse({'error':'local_auth_failed'},status_code=403)
+        if state is None:
+            return JSONResponse({'error':'integration_state_unavailable'},status_code=503)
+        return JSONResponse(state.engine.prune_completed(),headers={'Cache-Control':'no-store'})
+
     async def cancel_recovery(request: Request):
         if not authorized(request):
             return JSONResponse({'error':'local_auth_failed'},status_code=403)
@@ -172,6 +179,7 @@ def install_routes(application, *, token, host, port, store, state=None):
             ('/api/integration/recovery/resume',resume_recovery,['POST']),
             ('/api/integration/recovery/cancel',cancel_recovery,['POST']),
             ('/api/integration/queue/prune-pending',prune_pending,['POST']),
+            ('/api/integration/queue/prune-completed',prune_completed,['POST']),
             ('/api/integration/answer-policy',answer_policy,['PUT']),
             ('/api/integration/submission-settings',submission,['GET']),
             ('/api/integration/course-completion',completion,['GET']),

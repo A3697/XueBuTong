@@ -25,12 +25,32 @@ function plain(value){
 }
 function comparable(value){return plain(value).replace(/^(?:第?\d+[.、．)）]|[（(]?(?:单选题|多选题|判断题|填空题|简答题)[)）]?)+/u,'').replace(/[\s\p{P}\p{S}]/gu,'');}
 function questionMatches(expected,returned){const key=value=>comparable(value).replace(/^(?:下列|下面|以下)/,'');const a=key(expected),b=key(returned),stem=key(plain(returned).split(/(?:\n|\s)A[.、．:]\s*/)[0]);return !!a&&(a===b||a===stem);}
+function choiceLetters(value){
+ const text=plain(value).replace(/\*\*/g,'').replace(/^(?:(?:正确|参考)?答案|选项)\s*[:：]\s*/u,'').trim();
+ // SolveExercise also returns dotted lists such as "A.B.D.". Require the
+ // entire value to be letters/separators; never harvest letters from prose.
+ return /^[A-Z](?:[.\s,;、/|]*[A-Z])*[。.]?$/.test(text)?text.replace(/[.\s,;、/|。]/g,''):'';
+}
 function alignScreenshotOptions(question,stem,answer){
  if(!['single','multiple'].includes(question.type)||typeof answer!=='string')return answer;
+ const rows=plain(answer).split(/\n+/).map(row=>row.trim()).filter(Boolean),summary=choiceLetters(rows[0]);
+ if(summary&&rows.length>1){
+  // Official bank answers include both a summary and labeled option texts.
+  // They describe one answer in the bank's order, not independent selections.
+  const details=rows.slice(1).map(row=>row.match(/^([A-Z])\s*[.、:：)）]\s*(.+)$/u));
+  const labels=details.map(row=>row?.[1]);
+  const expected=[...new Set(summary)].sort().join('');
+  if(details.some(row=>!row)||new Set(labels).size!==labels.length||labels.slice().sort().join('')!==expected)throw new SoutijiangError('soutijiang_answer_invalid','搜题酱选项摘要与答案明细不一致');
+  return details.map(row=>{
+   const matched=question.options.filter(option=>comparable(option.text)===comparable(row[2]));
+   if(matched.length!==1)throw new SoutijiangError('soutijiang_option_mapping_unknown','搜题酱选项无法与当前题目可靠对应');
+   return matched[0].label;
+  }).join('');
+ }
  const labeled=plain(answer).match(/^[A-Z][.、．:]\s*(.+)$/);
  if(labeled){const matched=question.options.filter(x=>comparable(x.text)===comparable(labeled[1]));if(matched.length===1)return matched[0].label;}
- const letters=plain(answer).replace(/^(?:(?:正确|参考)?答案|选项)\s*[:：]\s*/u,'').replace(/[\s,，、]/g,'');
- if(!/^[A-Z]+$/.test(letters))return answer;
+ const letters=choiceLetters(answer);
+ if(!letters)return answer;
  const parts=[...plain(stem).matchAll(/(?:^|\n|\s)([A-Z])[.、．:]\s*([\s\S]*?)(?=(?:\n|\s)[A-Z][.、．:]|$)/g)];
  const mapped=[];
  for(const label of letters){const row=parts.find(x=>x[1]===label);if(!row)throw new SoutijiangError('soutijiang_option_mapping_unknown','搜题酱仅返回选项编号，无法确认选项顺序');const options=question.options.filter(x=>comparable(x.text)===comparable(row[2]));if(options.length!==1)throw new SoutijiangError('soutijiang_option_mapping_unknown','搜题酱选项无法与当前题目可靠对应');mapped.push(options[0].label);}
@@ -46,7 +66,7 @@ function normalizedAnswer(question,value){
   const choice=item=>{
    if(typeof item!=='string')return item;
    const text=item.replace(/\*\*/g,'').trim();
-   if(/^[A-Z](?:[\s,;、/|]*[A-Z])*[。.]?$/.test(text))return text.replace(/[\s,;、/|。.]/g,'');
+   const letters=choiceLetters(text);if(letters)return letters;
    const labeled=text.match(/^[A-Z]\s*[.、:：)）]\s*(.+)$/u);
    if(labeled){const rows=question.options.filter(x=>comparable(x.text)===comparable(labeled[1]));if(rows.length===1)return rows[0].label;}
    return text;

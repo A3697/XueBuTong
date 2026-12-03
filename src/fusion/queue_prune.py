@@ -1,4 +1,4 @@
-"""Remove unstarted blacklisted items without shifting the live runner's indices."""
+"""Remove queued items without shifting the live runner's indices."""
 from functools import wraps
 import threading
 
@@ -19,6 +19,7 @@ def install(engine, store, state, blacklist=()):
 
     def persist():store.set(KEY, [list(value) for value in sorted(pending)])
     def marked(item):return tuple(identity(item)) in pending
+    def running():return in_loop or bool(engine._run_worker and engine._run_worker.is_alive())
     def cleanup():
         with lock:
             for index in range(len(engine.queue)-1, -1, -1):
@@ -49,6 +50,26 @@ def install(engine, store, state, blacklist=()):
         value['pending_removal'] = marked(item)
         return value
 
+    def finish_removal(removed):
+        persist()
+        deferred = running()
+        if not deferred:cleanup()
+        # Keep API indices stable until the worker exits; the panel hides marks.
+        engine._emit_queue()
+        return {'removed': removed, 'deferred': deferred and removed > 0}
+
+    def prune_completed():
+        with lock:
+            removed = 0
+            for index, item in enumerate(engine.queue):
+                eligible = item.status in ('done', 'course_ended') or getattr(item, 'course_ended', False) is True
+                if not eligible or marked(item):continue
+                if item is active or (running() and index == getattr(engine, '_active_index', -1)):continue
+                pending.add(tuple(identity(item)))
+                item._fusion_pending_removal = True
+                removed += 1
+            return finish_removal(removed)
+
     def prune(course_id, clazz_id):
         with lock:
             removed = 0
@@ -60,16 +81,11 @@ def install(engine, store, state, blacklist=()):
                 key = tuple(identity(item))
                 if key not in pending:pending.add(key);removed += 1
                 item._fusion_pending_removal = True
-            persist()
-            running = in_loop or bool(engine._run_worker and engine._run_worker.is_alive())
-            if not running:cleanup()
-            # API arrays keep indices unchanged until the current loop exits.
-            # UI hides pending-removal rows and the runner skips those objects.
-            engine._emit_queue()
-            return {'removed': removed, 'deferred': running and removed > 0}
+            return finish_removal(removed)
 
     engine._run_one, engine._run_loop, engine.item_payload = run_one, run_loop, payload
     engine.prune_unstarted = prune
+    engine.prune_completed = prune_completed
     # IntegrationState.restore_queue has already finished at this point.
     # Restored removals are applied before login or automatic run plans.
     with state.lock:

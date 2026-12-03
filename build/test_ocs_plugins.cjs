@@ -13,7 +13,7 @@ function fixture(t,fetchBytes,baseline=original){
  const manager=new OcsPluginManager(root,{fetchBytes,now:()=>1890000000000});manager.reconcile(render);return {root,render,manager};
 }
 
-for(const [version,official] of [['5.6.5',official565],['5.6.8',official568]]) {
+for(const [version,official] of [['5.6.5',official565],['5.6.8',official568],['5.8.0',sourceBaseline]]) {
 test('verified '+version+' adapter preserves upstream bytes and rejects changed contracts',()=>{
  const expected=JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures/ocs-'+version+'.upstream.json')));
  assert.equal(Adapter.hash(official),expected.sha256);
@@ -45,18 +45,28 @@ test('verified offline baseline upgrades locked installations without resuming a
  const previousPreferences=structuredClone(render.setting.fusionOcsPlugins);
  for(const file of ['ocs.upstream.user.js','ocs-script.json'])fs.copyFileSync(path.join(source,'assets/defaults',file),path.join(root,'assets/defaults',file));
  const upgraded=new OcsPluginManager(root);upgraded.reconcile(render);const state=upgraded.status(render);
- assert.equal(state.compatible.version,'5.6.8');assert.equal(state.latest.version,'5.6.8');assert.equal(state.previous.version,'5.4.2');assert.equal(state.locked,true);
+ assert.equal(state.compatible.version,'5.8.0');assert.equal(state.latest.version,'5.8.0');assert.equal(state.previous.version,'5.4.2');assert.equal(state.locked,true);
  assert.deepEqual(state.preferences,previousPreferences);
- assert.equal(upgraded.forAccount(render,{uid:'enhanced',enhanced:true}).runtime.version,'5.6.8');
- assert.equal(upgraded.forAccount(render,{uid:'official',enhanced:false}).runtime.version,'5.6.8');
+ assert.equal(upgraded.forAccount(render,{uid:'enhanced',enhanced:true}).runtime.version,'5.8.0');
+ assert.equal(upgraded.forAccount(render,{uid:'official',enhanced:false}).runtime.version,'5.8.0');
  assert.equal(upgraded.forAccount(render,{uid:'official',enhanced:false}).runtime.enhanced,false);
  assert.equal(Adapter.hash(upgraded.raw(state.previous)),Adapter.hash(original));
  upgraded.reportConflict(render,{upstreamSha256:state.compatible.sha256,reason:'synthetic missing browser contract after baseline upgrade'});
  const restarted=new OcsPluginManager(root);restarted.reconcile(render);const recovered=restarted.status(render);
- assert.equal(recovered.compatible.version,'5.4.2');assert.equal(recovered.latest.version,'5.6.8');assert.equal(recovered.locked,true);
+ assert.equal(recovered.compatible.version,'5.4.2');assert.equal(recovered.latest.version,'5.8.0');assert.equal(recovered.locked,true);
  assert.equal(recovered.bundledBaselineSha256,Adapter.hash(sourceBaseline));assert.deepEqual(recovered.preferences,previousPreferences);
  assert.equal(restarted.forAccount(render,{uid:'enhanced',enhanced:true}).runtime.version,'5.4.2');
 });
+test('a repaired bundled baseline resumes checks only when the user already enabled automatic updates',t=>{
+ const {root,render,manager}=fixture(t);manager.data.locked=true;manager.data.lockReason='old adapter conflict';manager.save();
+ assert.equal(render.setting.fusionOcsPlugins.autoUpdate,true);
+ for(const file of ['ocs.upstream.user.js','ocs-script.json'])fs.copyFileSync(path.join(source,'assets/defaults',file),path.join(root,'assets/defaults',file));
+ const upgraded=new OcsPluginManager(root);upgraded.reconcile(render);
+ assert.equal(upgraded.status(render).locked,false);assert.equal(upgraded.status(render).compatible.version,'5.8.0');
+ upgraded.reportConflict(render,{upstreamSha256:Adapter.hash(sourceBaseline),reason:'real new failure'});
+ const restarted=new OcsPluginManager(root);restarted.reconcile(render);assert.equal(restarted.status(render).locked,true);assert.equal(restarted.status(render).compatible.version,'5.4.2');
+});
+
 test('official bytes stay intact and independently controlled runtime preserves every adaptation',t=>{
  const {root,render,manager}=fixture(t);const originalHash=Adapter.hash(original);assert.equal(originalHash,'f710b9b090a7be815570cae04f3309cc9c7f2ce736e2acf4e936ce54d9f4da2e');assert.equal(Adapter.metadata(original).version,'5.4.2');assert.equal(Adapter.hash(legacy),'3aa9cf73a557647302ba04ac4715969c464cba83d9f85294e1e1421e6bcbf810');
  const selected=manager.forAccount(render,{uid:'enhanced_a',enhanced:true});const enhanced=fs.readFileSync(selected.runtime.file,'utf8');assert(enhanced.includes('fusionExplicitMiss'));assert(enhanced.includes('fusionOptions'));assert(enhanced.includes('fusion-managed-note'));assert(enhanced.includes('withHeaders'));assert(enhanced.includes('fusion.chapterDefaultApplied'));

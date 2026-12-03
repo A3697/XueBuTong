@@ -10,10 +10,10 @@
   const state=workspace().state,draft=JSON.parse(JSON.stringify(state.prefs.launchPlans||{}));
   const overlay=el('div','fusion-launch-settings-overlay'),dialog=el('section','fusion-launch-settings-dialog');dialog.setAttribute('role','dialog');dialog.setAttribute('aria-modal','true');dialog.setAttribute('aria-label','账号列表设置');
   const title=el('h2','','账号列表设置'),note=el('p','fusion-launch-settings-note','每个账号独立配置。自动启动和星蝉自动刷课默认关闭；同一账号不能同时运行两种模式。');
-  const video=el('section','fusion-global-video-settings'),videoTitle=el('h3','fusion-launch-section-title','星蝉视频'),videoLabel=el('label','fusion-global-video-toggle'),autoVideo2x=switchInput();
-  const videoHelp='仅作用于开启星蝉增强的账号视频。课程明确允许 2 倍速时自动使用 2 倍速；禁止倍速、最高允许倍速不足 2 倍或无法判断时使用 1 倍速。关闭后沿用每账号手动倍速。保存后从下一段视频生效；原生模式在原生面板设置倍速。';
-  autoVideo2x.type='checkbox';autoVideo2x.checked=state.prefs.autoVideo2x!==false;autoVideo2x.id='fusionAutoVideo2x';autoVideo2x.setAttribute('aria-label','星蝉自动二倍速');autoVideo2x.title=videoLabel.title=videoHelp;
-  videoLabel.append(autoVideo2x,document.createTextNode('星蝉自动二倍速'));video.append(videoTitle,videoLabel,el('p','fusion-launch-settings-note','作用于开启增强的星蝉账号；保存后从下一段视频生效。'));
+  const video=el('section','fusion-global-video-settings'),videoTitle=el('h3','fusion-launch-section-title','星蝉音视频'),videoLabel=el('label','fusion-global-video-toggle'),autoVideo2x=switchInput();
+  const videoHelp='仅作用于开启星蝉增强的账号。视频允许时使用 2 倍速；音频使用播放器允许的最高倍速。禁止倍速、不支持倍速或无法判断时使用 1 倍速。关闭后沿用每账号手动倍速。保存后从下一段音视频生效；原生模式在原生面板设置倍速。';
+  autoVideo2x.type='checkbox';autoVideo2x.checked=state.prefs.autoVideo2x!==false;autoVideo2x.id='fusionAutoVideo2x';autoVideo2x.setAttribute('aria-label','星蝉自动倍速');autoVideo2x.title=videoLabel.title=videoHelp;
+  videoLabel.append(autoVideo2x,document.createTextNode('星蝉自动倍速'));video.append(videoTitle,videoLabel,el('p','fusion-launch-settings-note','作用于开启增强的星蝉账号；保存后从下一段音视频生效。'));
   const plansTitle=el('h3','fusion-launch-section-title','按账号启动计划');
   const table=el('table','fusion-launch-settings-table'),head=el('thead'),row=el('tr');for(const name of ['账号','一键启动浏览器','一键启动星蝉','软件启动时','星蝉启动后'])row.append(el('th','',name));head.append(row);table.append(head);const body=el('tbody');table.append(body);
   for(const account of allAccounts()){

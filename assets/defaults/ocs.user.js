@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name       				OCS 网课助手
-// @version    				5.6.8
+// @version    				5.8.0
 // @description				OCS(online-course-script) 网课助手，官网 https://docs.ocsjs.com ，专注于帮助大学生从网课中释放出来 让自己的时间把握在自己的手中，拥有人性化的操作页面，流畅的步骤提示，支持  【超星学习通】 【知到智慧树】 【职教云】 【智慧职教】 【中国大学MOOC】 【雨课堂】 等网课的学习，作业。具体的功能请查看脚本悬浮窗中的教程页面。
 // @author     				enncy
 // @license    				MIT
@@ -677,6 +677,16 @@ var __publicField = (obj, key, value) => {
     const _answers = answers.map((a) => normalizeStringKeepSign(removeRedundant(a)));
     const strict = options.filter((opt) => {
       const no = normalizeStringKeepSign(removeRedundant(opt));
+      return _answers.some((na) => na === no);
+    });
+    return strict.length > 0 && strict.length < options.length ? strict : [];
+  }
+  function disambiguateByPunctuation(answers, options) {
+    if (options.length <= 1)
+      return options;
+    const _answers = answers.map((a) => symbolFallback(removeRedundant(a)));
+    const strict = options.filter((opt) => {
+      const no = symbolFallback(removeRedundant(opt));
       return _answers.some((na) => na === no);
     });
     return strict.length > 0 && strict.length < options.length ? strict : [];
@@ -1419,6 +1429,140 @@ var __publicField = (obj, key, value) => {
     } });
     exports3.$store = typeof globalThis.unsafeWindow === "undefined" ? new store_provider_1.MemoryStoreProvider() : new store_provider_1.GMStoreProvider();
   })(store);
+  var dom = {};
+  Object.defineProperty(dom, "__esModule", { value: true });
+  dom.enableElementTouchDraggable = dom.enableElementDraggable = dom.$qsa = dom.$qs = dom.h = void 0;
+  const common_1$5 = common;
+  function h(element, attrsOrChildren, childrenOrHandler) {
+    let name = "";
+    if (typeof element === "function") {
+      name = (0, common_1$5.resolveCustomElementName)(element, "-");
+    } else {
+      name = element;
+    }
+    const el = document.createElement(name);
+    if (attrsOrChildren) {
+      if (Array.isArray(attrsOrChildren)) {
+        for (const child of attrsOrChildren) {
+          if (typeof child === "function") {
+            el.append(document.createElement(child.name));
+          } else {
+            el.append(child);
+          }
+        }
+      } else if (typeof attrsOrChildren === "string") {
+        el.append(attrsOrChildren);
+      } else {
+        const attrs = attrsOrChildren;
+        for (const key in attrs) {
+          if (Object.prototype.hasOwnProperty.call(attrs, key)) {
+            if (key === "style") {
+              Object.assign(el.style, attrs[key]);
+            } else {
+              const value = attrs[key];
+              Reflect.set(el, key, value);
+            }
+          }
+        }
+      }
+    }
+    if (childrenOrHandler) {
+      if (typeof childrenOrHandler === "function") {
+        childrenOrHandler.call(el, el);
+      } else if (Array.isArray(childrenOrHandler)) {
+        for (const child of childrenOrHandler) {
+          if (typeof child === "function") {
+            el.append(document.createElement(child.name));
+          } else {
+            el.append(child);
+          }
+        }
+      } else if (typeof childrenOrHandler === "string") {
+        el.append(childrenOrHandler);
+      }
+    }
+    return el;
+  }
+  dom.h = h;
+  function $qs(selectorOrRoot, selector) {
+    if (typeof selectorOrRoot === "string") {
+      return document.querySelector(selectorOrRoot);
+    }
+    return selectorOrRoot.querySelector(selector);
+  }
+  dom.$qs = $qs;
+  function $qsa(selectorOrRoot, selector) {
+    if (typeof selectorOrRoot === "string") {
+      return Array.from(document.querySelectorAll(selectorOrRoot));
+    }
+    return Array.from(selectorOrRoot.querySelectorAll(selector));
+  }
+  dom.$qsa = $qsa;
+  function enableElementDraggable(header2, target, ondrag) {
+    let pos1 = 0;
+    let pos2 = 0;
+    let pos3 = 0;
+    let pos4 = 0;
+    header2.addEventListener("mousedown", dragMouseDown);
+    function dragMouseDown(e) {
+      e = e || window.event;
+      pos3 = e.clientX;
+      pos4 = e.clientY;
+      document.addEventListener("mouseup", closeDragElement);
+      document.addEventListener("mousemove", elementDrag);
+    }
+    function elementDrag(e) {
+      e.stopPropagation();
+      e = e || window.event;
+      pos1 = pos3 - e.clientX;
+      pos2 = pos4 - e.clientY;
+      pos3 = e.clientX;
+      pos4 = e.clientY;
+      target.style.top = Math.max(target.offsetTop - pos2, 10) + "px";
+      target.style.left = target.offsetLeft - pos1 + "px";
+    }
+    function closeDragElement() {
+      ondrag === null || ondrag === void 0 ? void 0 : ondrag();
+      document.removeEventListener("mouseup", closeDragElement);
+      document.removeEventListener("mousemove", elementDrag);
+    }
+  }
+  dom.enableElementDraggable = enableElementDraggable;
+  function enableElementTouchDraggable(header2, target, ondrag) {
+    let pos1 = 0;
+    let pos2 = 0;
+    let pos3 = 0;
+    let pos4 = 0;
+    header2.addEventListener("touchstart", dragTouchStart);
+    function dragTouchStart(e) {
+      e = e || window.event;
+      const touch = e.touches[0];
+      pos3 = touch.clientX;
+      pos4 = touch.clientY;
+      document.addEventListener("touchend", closeDragElement);
+      document.addEventListener("touchcancel", closeDragElement);
+      document.addEventListener("touchmove", elementDrag, { capture: true, passive: false });
+    }
+    function elementDrag(e) {
+      e.stopPropagation();
+      e.preventDefault();
+      e = e || window.event;
+      const touch = e.touches[0];
+      pos1 = pos3 - touch.clientX;
+      pos2 = pos4 - touch.clientY;
+      pos3 = touch.clientX;
+      pos4 = touch.clientY;
+      target.style.top = Math.max(target.offsetTop - pos2, 10) + "px";
+      target.style.left = target.offsetLeft - pos1 + "px";
+    }
+    function closeDragElement() {
+      ondrag === null || ondrag === void 0 ? void 0 : ondrag();
+      document.removeEventListener("touchend", closeDragElement);
+      document.removeEventListener("touchcancel", closeDragElement);
+      document.removeEventListener("touchmove", elementDrag, { capture: true });
+    }
+  }
+  dom.enableElementTouchDraggable = enableElementTouchDraggable;
   (function(exports3) {
     var __awaiter2 = commonjsGlobal && commonjsGlobal.__awaiter || function(thisArg, _arguments, P, generator) {
       function adopt(value) {
@@ -1466,6 +1610,7 @@ var __publicField = (obj, key, value) => {
     exports3.resolveCustomElementName = exports3.$ = void 0;
     const debounce_12 = __importDefault2(debounce_1$1);
     const store_12 = store;
+    const dom_12 = dom;
     exports3.$ = {
       createConfigProxy(script2) {
         var _a, _b;
@@ -1661,7 +1806,7 @@ var __publicField = (obj, key, value) => {
       },
       waitForElement(selector, opts) {
         return this.waitFor(() => {
-          return typeof selector === "function" ? selector() : document.querySelector(selector);
+          return typeof selector === "function" ? selector() : (0, dom_12.$qs)(selector);
         }, opts);
       },
       waitFor(predicate, opts) {
@@ -1690,135 +1835,6 @@ var __publicField = (obj, key, value) => {
     exports3.resolveCustomElementName = resolveCustomElementName;
   })(common);
   var ui = {};
-  var dom = {};
-  Object.defineProperty(dom, "__esModule", { value: true });
-  dom.enableElementTouchDraggable = dom.enableElementDraggable = dom.$$el = dom.$el = dom.h = void 0;
-  const common_1$5 = common;
-  function h(element, attrsOrChildren, childrenOrHandler) {
-    let name = "";
-    if (typeof element === "function") {
-      name = (0, common_1$5.resolveCustomElementName)(element, "-");
-    } else {
-      name = element;
-    }
-    const el = document.createElement(name);
-    if (attrsOrChildren) {
-      if (Array.isArray(attrsOrChildren)) {
-        for (const child of attrsOrChildren) {
-          if (typeof child === "function") {
-            el.append(document.createElement(child.name));
-          } else {
-            el.append(child);
-          }
-        }
-      } else if (typeof attrsOrChildren === "string") {
-        el.append(attrsOrChildren);
-      } else {
-        const attrs = attrsOrChildren;
-        for (const key in attrs) {
-          if (Object.prototype.hasOwnProperty.call(attrs, key)) {
-            if (key === "style") {
-              Object.assign(el.style, attrs[key]);
-            } else {
-              const value = attrs[key];
-              Reflect.set(el, key, value);
-            }
-          }
-        }
-      }
-    }
-    if (childrenOrHandler) {
-      if (typeof childrenOrHandler === "function") {
-        childrenOrHandler.call(el, el);
-      } else if (Array.isArray(childrenOrHandler)) {
-        for (const child of childrenOrHandler) {
-          if (typeof child === "function") {
-            el.append(document.createElement(child.name));
-          } else {
-            el.append(child);
-          }
-        }
-      } else if (typeof childrenOrHandler === "string") {
-        el.append(childrenOrHandler);
-      }
-    }
-    return el;
-  }
-  dom.h = h;
-  function $el(selector, root2 = window.document) {
-    const el = root2.querySelector(selector);
-    return el === null ? void 0 : el;
-  }
-  dom.$el = $el;
-  function $$el(selector, root2 = window.document) {
-    return Array.from(root2.querySelectorAll(selector));
-  }
-  dom.$$el = $$el;
-  function enableElementDraggable(header2, target, ondrag) {
-    let pos1 = 0;
-    let pos2 = 0;
-    let pos3 = 0;
-    let pos4 = 0;
-    header2.addEventListener("mousedown", dragMouseDown);
-    function dragMouseDown(e) {
-      e = e || window.event;
-      pos3 = e.clientX;
-      pos4 = e.clientY;
-      document.addEventListener("mouseup", closeDragElement);
-      document.addEventListener("mousemove", elementDrag);
-    }
-    function elementDrag(e) {
-      e.stopPropagation();
-      e = e || window.event;
-      pos1 = pos3 - e.clientX;
-      pos2 = pos4 - e.clientY;
-      pos3 = e.clientX;
-      pos4 = e.clientY;
-      target.style.top = Math.max(target.offsetTop - pos2, 10) + "px";
-      target.style.left = target.offsetLeft - pos1 + "px";
-    }
-    function closeDragElement() {
-      ondrag === null || ondrag === void 0 ? void 0 : ondrag();
-      document.removeEventListener("mouseup", closeDragElement);
-      document.removeEventListener("mousemove", elementDrag);
-    }
-  }
-  dom.enableElementDraggable = enableElementDraggable;
-  function enableElementTouchDraggable(header2, target, ondrag) {
-    let pos1 = 0;
-    let pos2 = 0;
-    let pos3 = 0;
-    let pos4 = 0;
-    header2.addEventListener("touchstart", dragTouchStart);
-    function dragTouchStart(e) {
-      e = e || window.event;
-      const touch = e.touches[0];
-      pos3 = touch.clientX;
-      pos4 = touch.clientY;
-      document.addEventListener("touchend", closeDragElement);
-      document.addEventListener("touchcancel", closeDragElement);
-      document.addEventListener("touchmove", elementDrag, { capture: true, passive: false });
-    }
-    function elementDrag(e) {
-      e.stopPropagation();
-      e.preventDefault();
-      e = e || window.event;
-      const touch = e.touches[0];
-      pos1 = pos3 - touch.clientX;
-      pos2 = pos4 - touch.clientY;
-      pos3 = touch.clientX;
-      pos4 = touch.clientY;
-      target.style.top = Math.max(target.offsetTop - pos2, 10) + "px";
-      target.style.left = target.offsetLeft - pos1 + "px";
-    }
-    function closeDragElement() {
-      ondrag === null || ondrag === void 0 ? void 0 : ondrag();
-      document.removeEventListener("touchend", closeDragElement);
-      document.removeEventListener("touchcancel", closeDragElement);
-      document.removeEventListener("touchmove", elementDrag, { capture: true });
-    }
-  }
-  dom.enableElementTouchDraggable = enableElementTouchDraggable;
   var elements$1 = {};
   Object.defineProperty(elements$1, "__esModule", { value: true });
   elements$1.$elements = void 0;
@@ -1880,7 +1896,7 @@ var __publicField = (obj, key, value) => {
   Object.defineProperty(ui, "__esModule", { value: true });
   ui.$ui = void 0;
   const common_1$4 = common;
-  const dom_1$6 = dom;
+  const dom_1$7 = dom;
   const elements_1$2 = elements$1;
   const tampermonkey_1$1 = tampermonkey;
   function getPageZoom() {
@@ -2037,7 +2053,7 @@ var __publicField = (obj, key, value) => {
     },
     scriptPanel(script2, store2, opts) {
       var _a, _b, _c, _d;
-      const scriptPanel = (0, dom_1$6.h)("script-panel-element", { name: script2.name });
+      const scriptPanel = (0, dom_1$7.h)("script-panel-element", { name: script2.name });
       const notesExpandedKey = `_notes_expanded_${script2.fullName()}`;
       scriptPanel.setNotesExpanded(store2.get(notesExpandedKey, true));
       scriptPanel.notesHeader.addEventListener("click", () => {
@@ -2071,7 +2087,7 @@ var __publicField = (obj, key, value) => {
           const cfg = script2.configs[key];
           if (cfg.separator) {
             elList.push(this.configsArea(this.configs(script2.namespace, store2, configs || {}, opts === null || opts === void 0 ? void 0 : opts.onload, script2)));
-            elList.push((0, dom_1$6.h)("div", { className: "separator", style: { margin: "0px 8px" } }, cfg.separator));
+            elList.push((0, dom_1$7.h)("div", { className: "separator", style: { margin: "0px 8px" } }, cfg.separator));
             configs = /* @__PURE__ */ Object.create({});
           }
           configs[key] = cfg;
@@ -2084,20 +2100,20 @@ var __publicField = (obj, key, value) => {
       return scriptPanel;
     },
     configsArea(configElements) {
-      const configsContainer = (0, dom_1$6.h)("div", { className: "configs card" });
-      const configsBody = (0, dom_1$6.h)("div", { className: "configs-body" });
+      const configsContainer = (0, dom_1$7.h)("div", { className: "configs card" });
+      const configsBody = (0, dom_1$7.h)("div", { className: "configs-body" });
       configsBody.append(...Object.entries(configElements).map(([key, el]) => el));
       configsContainer.append(configsBody);
       return configsContainer;
     },
     configs(namespace, store2, configs, onload, script2) {
-      const resolveSlot = (slot) => typeof slot === "function" ? slot.call(script2, script2 === null || script2 === void 0 ? void 0 : script2.cfg) : slot;
+      const resolveSlot = (slot, element) => typeof slot === "function" ? slot.call(script2, script2 === null || script2 === void 0 ? void 0 : script2.cfg, element) : slot;
       const elements2 = /* @__PURE__ */ Object.create({});
       for (const key in configs) {
         if (Object.prototype.hasOwnProperty.call(configs, key)) {
           const config2 = configs[key];
           if (config2.label !== void 0) {
-            const element = (0, dom_1$6.h)("config-element", {
+            const element = (0, dom_1$7.h)("config-element", {
               key: common_1$4.$.namespaceKey(namespace, key),
               tag: config2.tag,
               sync: config2.sync,
@@ -2113,10 +2129,10 @@ var __publicField = (obj, key, value) => {
               elementClassName: config2.elementClassName,
               labelClassName: config2.labelClassName,
               providerClassName: config2.providerClassName,
-              enableForAttribute: config2.enableForAttribute,
-              prefixSlot: resolveSlot(config2.prefixSlot),
-              suffixSlot: resolveSlot(config2.suffixSlot)
+              enableForAttribute: config2.enableForAttribute
             });
+            element.prefixSlotElement = resolveSlot(config2.prefixSlot, element);
+            element.suffixSlotElement = resolveSlot(config2.suffixSlot, element);
             element.store = store2;
             element.label.textContent = config2.label;
             elements2[key] = element;
@@ -2126,10 +2142,10 @@ var __publicField = (obj, key, value) => {
       return elements2;
     },
     notes(lines, tag = "ul") {
-      return (0, dom_1$6.h)(tag, lines.map((line) => (0, dom_1$6.h)("li", Array.isArray(line) ? line.map((node) => typeof node === "string" ? (0, dom_1$6.h)("div", { innerHTML: node }) : node) : [typeof line === "string" ? (0, dom_1$6.h)("div", { innerHTML: line }) : line])));
+      return (0, dom_1$7.h)(tag, lines.map((line) => (0, dom_1$7.h)("li", Array.isArray(line) ? line.map((node) => typeof node === "string" ? (0, dom_1$7.h)("div", { innerHTML: node }) : node) : [typeof line === "string" ? (0, dom_1$7.h)("div", { innerHTML: line }) : line])));
     },
     copy(name, value) {
-      return (0, dom_1$6.h)("span", "📄" + name, (btn) => {
+      return (0, dom_1$7.h)("span", "📄" + name, (btn) => {
         btn.className = "copy";
         btn.addEventListener("click", () => {
           btn.innerText = "已复制√";
@@ -2142,7 +2158,7 @@ var __publicField = (obj, key, value) => {
     },
     preventText(opts) {
       const { name, delay = 3, autoRemove = true, ondefault, onprevent } = opts;
-      const span = (0, dom_1$6.h)("span", name);
+      const span = (0, dom_1$7.h)("span", name);
       span.style.textDecoration = "underline";
       span.style.cursor = "pointer";
       span.onclick = () => {
@@ -2161,10 +2177,10 @@ var __publicField = (obj, key, value) => {
       return span;
     },
     space(children, options) {
-      return (0, dom_1$6.h)("div", { className: "space" }, (div) => {
+      return (0, dom_1$7.h)("div", { className: "space" }, (div) => {
         var _a, _b, _c;
         for (let index = 0; index < children.length; index++) {
-          const child = (0, dom_1$6.h)("span", { className: "space-item" }, [children[index]]);
+          const child = (0, dom_1$7.h)("span", { className: "space-item" }, [children[index]]);
           child.style.display = "inline-block";
           const x = (_a = options === null || options === void 0 ? void 0 : options.x) !== null && _a !== void 0 ? _a : 12;
           const y = (_b = options === null || options === void 0 ? void 0 : options.y) !== null && _b !== void 0 ? _b : 0;
@@ -2179,13 +2195,13 @@ var __publicField = (obj, key, value) => {
           }
           div.append(child);
           if (index !== children.length - 1) {
-            div.append((0, dom_1$6.h)("span", [(_c = options === null || options === void 0 ? void 0 : options.separator) !== null && _c !== void 0 ? _c : " "]));
+            div.append((0, dom_1$7.h)("span", [(_c = options === null || options === void 0 ? void 0 : options.separator) !== null && _c !== void 0 ? _c : " "]));
           }
         }
       });
     },
     button(text2, attrs, handler) {
-      return (0, dom_1$6.h)("input", Object.assign({ type: "button" }, attrs), function(btn) {
+      return (0, dom_1$7.h)("input", Object.assign({ type: "button" }, attrs), function(btn) {
         btn.value = text2 || "";
         btn.classList.add("base-style-button");
         handler === null || handler === void 0 ? void 0 : handler.apply(this, [btn]);
@@ -2569,13 +2585,13 @@ var __publicField = (obj, key, value) => {
   Object.defineProperty(config, "__esModule", { value: true });
   config.ConfigElement = void 0;
   const ui_1 = ui;
-  const dom_1$5 = dom;
+  const dom_1$6 = dom;
   const interface_1$6 = _interface;
   class ConfigElement extends interface_1$6.IElement {
     constructor(store2) {
       super();
-      this.label = (0, dom_1$5.h)("label");
-      this.wrapper = (0, dom_1$5.h)("div", { className: "config-wrapper" });
+      this.label = (0, dom_1$6.h)("label");
+      this.wrapper = (0, dom_1$6.h)("div", { className: "config-wrapper" });
       this.key = "";
       this.storeListeners = [];
       this.store = store2;
@@ -2589,6 +2605,11 @@ var __publicField = (obj, key, value) => {
         this.store.removeChangeListener(typeof id === "number" ? id : fn);
       }
       this.storeListeners = [];
+      this.dispatchEvent(new CustomEvent("config-unmount", {
+        bubbles: true,
+        composed: true,
+        detail: { element: this, key: this.key }
+      }));
     }
     get value() {
       return this.store.get(this.key, this.defaultValue);
@@ -2597,14 +2618,25 @@ var __publicField = (obj, key, value) => {
       this.provider.value = value;
       this.store.set(this.key, value);
     }
+    reset() {
+      this.store.set(this.key, this.defaultValue);
+      if (["checkbox", "radio"].some((t2) => {
+        var _a;
+        return t2 === ((_a = this.attrs) === null || _a === void 0 ? void 0 : _a.type);
+      })) {
+        this.provider.checked = this.defaultValue;
+      } else {
+        this.provider.value = this.defaultValue;
+      }
+    }
     connectedCallback() {
       var _a, _b, _c;
       switch (this.tag) {
         case "select": {
-          this.provider = (0, dom_1$5.h)("select");
+          this.provider = (0, dom_1$6.h)("select");
           const value = this.store.get(this.key, this.defaultValue);
           for (const item of this.options || []) {
-            const option = ui_1.$ui.tooltip((0, dom_1$5.h)("option"));
+            const option = ui_1.$ui.tooltip((0, dom_1$6.h)("option"));
             if (Array.isArray(item)) {
               option.value = item[0];
               option.textContent = (_a = item[1]) !== null && _a !== void 0 ? _a : item[0];
@@ -2635,7 +2667,7 @@ var __publicField = (obj, key, value) => {
           break;
         }
         case "textarea": {
-          this.provider = (0, dom_1$5.h)("textarea");
+          this.provider = (0, dom_1$6.h)("textarea");
           this.provider.value = this.store.get(this.key, this.defaultValue);
           this.provider.onchange = () => {
             this.store.set(this.key, this.provider.value);
@@ -2643,7 +2675,7 @@ var __publicField = (obj, key, value) => {
           break;
         }
         default: {
-          this.provider = (0, dom_1$5.h)("input");
+          this.provider = (0, dom_1$6.h)("input");
           if (["checkbox", "radio"].some((t2) => {
             var _a2;
             return t2 === ((_a2 = this.attrs) === null || _a2 === void 0 ? void 0 : _a2.type);
@@ -2697,17 +2729,17 @@ var __publicField = (obj, key, value) => {
       if (this.elementClassName) {
         this.className = this.elementClassName;
       }
-      if (this.prefixSlot !== void 0 || this.suffixSlot !== void 0) {
-        const toNode = (slot, className) => typeof slot === "string" ? (0, dom_1$5.h)("span", { className, innerHTML: slot }) : slot;
+      if (this.prefixSlotElement !== void 0 || this.suffixSlotElement !== void 0) {
+        const toNode = (slot, className) => typeof slot === "string" ? (0, dom_1$6.h)("span", { className, innerHTML: slot }) : slot;
         const children = [];
-        if (this.prefixSlot !== void 0) {
-          children.push(toNode(this.prefixSlot, "config-prefix"));
+        if (this.prefixSlotElement !== void 0) {
+          children.push(toNode(this.prefixSlotElement, "config-prefix"));
         }
         children.push(this.provider);
-        if (this.suffixSlot !== void 0) {
-          children.push(toNode(this.suffixSlot, "config-suffix"));
+        if (this.suffixSlotElement !== void 0) {
+          children.push(toNode(this.suffixSlotElement, "config-suffix"));
         }
-        this.wrapper.replaceChildren((0, dom_1$5.h)("div", { className: "config-provider-container" }, children));
+        this.wrapper.replaceChildren((0, dom_1$6.h)("div", { className: "config-provider-container" }, children));
       } else {
         this.wrapper.replaceChildren(this.provider);
       }
@@ -2768,6 +2800,11 @@ var __publicField = (obj, key, value) => {
         }
       }
       (_c = this._onload) === null || _c === void 0 ? void 0 : _c.call(this.provider, this);
+      this.dispatchEvent(new CustomEvent("config-mount", {
+        bubbles: true,
+        composed: true,
+        detail: { element: this, key: this.key, value: this.value }
+      }));
     }
   }
   config.ConfigElement = ConfigElement;
@@ -2775,14 +2812,14 @@ var __publicField = (obj, key, value) => {
   Object.defineProperty(container, "__esModule", { value: true });
   container.ContainerElement = void 0;
   const common_1$2 = common;
-  const dom_1$4 = dom;
+  const dom_1$5 = dom;
   const interface_1$5 = _interface;
   class ContainerElement extends interface_1$5.IElement {
     constructor() {
       super(...arguments);
-      this.header = (0, dom_1$4.h)("header-element");
-      this.body = (0, dom_1$4.h)("div", { className: "body", clientHeight: window.innerHeight / 2 });
-      this.footer = (0, dom_1$4.h)("div", { className: "footer" });
+      this.header = (0, dom_1$5.h)("header-element");
+      this.body = (0, dom_1$5.h)("div", { className: "body", clientHeight: window.innerHeight / 2 });
+      this.footer = (0, dom_1$5.h)("div", { className: "footer" });
     }
     connectedCallback() {
       this.append(this.header, this.body, this.footer);
@@ -2800,12 +2837,12 @@ var __publicField = (obj, key, value) => {
   Object.defineProperty(dropdown, "__esModule", { value: true });
   dropdown.DropdownElement = void 0;
   const interface_1$4 = _interface;
-  const dom_1$3 = dom;
+  const dom_1$4 = dom;
   class DropdownElement extends interface_1$4.IElement {
     constructor() {
       super(...arguments);
-      this.triggerElement = (0, dom_1$3.h)("button");
-      this.content = (0, dom_1$3.h)("div", { className: "dropdown-content" });
+      this.triggerElement = (0, dom_1$4.h)("button");
+      this.content = (0, dom_1$4.h)("div", { className: "dropdown-content" });
       this.trigger = "hover";
       this.hideDelay = 50;
     }
@@ -2874,13 +2911,13 @@ var __publicField = (obj, key, value) => {
   var message = {};
   Object.defineProperty(message, "__esModule", { value: true });
   message.MessageElement = void 0;
-  const dom_1$2 = dom;
+  const dom_1$3 = dom;
   const interface_1$2 = _interface;
   class MessageElement extends interface_1$2.IElement {
     constructor() {
       super(...arguments);
-      this.closer = (0, dom_1$2.h)("span", { className: "message-closer" }, "x");
-      this.contentContainer = (0, dom_1$2.h)("span", { className: "message-content-container" });
+      this.closer = (0, dom_1$3.h)("span", { className: "message-closer" }, "x");
+      this.contentContainer = (0, dom_1$3.h)("span", { className: "message-content-container" });
       this.type = "info";
       this.content = "";
       this.closeable = true;
@@ -2944,16 +2981,16 @@ var __publicField = (obj, key, value) => {
   Object.defineProperty(modal$1, "__esModule", { value: true });
   modal$1.ModalElement = void 0;
   const common_1$1 = common;
-  const dom_1$1 = dom;
+  const dom_1$2 = dom;
   const tampermonkey_1 = tampermonkey;
   const interface_1$1 = _interface;
   class ModalElement extends interface_1$1.IElement {
     constructor() {
       super(...arguments);
-      this._title = (0, dom_1$1.h)("div", { className: "modal-title" });
-      this.body = (0, dom_1$1.h)("div", { className: "modal-body" });
-      this.footerContainer = (0, dom_1$1.h)("div", { className: "modal-footer" });
-      this.modalInput = (0, dom_1$1.h)("input", { className: "modal-input" });
+      this._title = (0, dom_1$2.h)("div", { className: "modal-title" });
+      this.body = (0, dom_1$2.h)("div", { className: "modal-body" });
+      this.footerContainer = (0, dom_1$2.h)("div", { className: "modal-footer" });
+      this.modalInput = (0, dom_1$2.h)("input", { className: "modal-input" });
       this.modalInputType = "input";
       this.type = "alert";
       this.content = "";
@@ -2965,14 +3002,14 @@ var __publicField = (obj, key, value) => {
       var _a;
       this.classList.add(this.type);
       Object.assign(this.style, this.modalStyle || {});
-      const profile = (0, dom_1$1.h)("div", {
+      const profile = (0, dom_1$2.h)("div", {
         innerText: this.profile || "弹窗来自: OCS " + (((_a = tampermonkey_1.$gm.getInfos()) === null || _a === void 0 ? void 0 : _a.script.version) || ""),
         className: "modal-profile"
       });
       this._title.innerText = this.title;
-      this.body.append(typeof this.content === "string" ? (0, dom_1$1.h)("div", { innerHTML: this.content }) : this.content);
+      this.body.append(typeof this.content === "string" ? (0, dom_1$2.h)("div", { innerHTML: this.content }) : this.content);
       if (this.modalInputType === "textarea") {
-        this.modalInput = (0, dom_1$1.h)("textarea", { className: "modal-input", style: { height: "100px" } });
+        this.modalInput = (0, dom_1$2.h)("textarea", { className: "modal-input", style: { height: "100px" } });
       }
       this.modalInput.placeholder = this.placeholder || "";
       this.modalInput.value = this.inputDefaultValue || "";
@@ -2981,7 +3018,7 @@ var __publicField = (obj, key, value) => {
       if (this.footer === void 0) {
         this.footerContainer.append(this.modalInput);
         if (this.cancelButton === void 0) {
-          this.cancelButton = (0, dom_1$1.h)("button", { className: "modal-cancel-button" });
+          this.cancelButton = (0, dom_1$2.h)("button", { className: "modal-cancel-button" });
           this.cancelButton.innerText = this.cancelButtonText || "取消";
           this.cancelButton.onclick = () => {
             var _a2, _b;
@@ -2991,7 +3028,7 @@ var __publicField = (obj, key, value) => {
           };
         }
         if (this.confirmButton === void 0) {
-          this.confirmButton = (0, dom_1$1.h)("button", { className: "modal-confirm-button" });
+          this.confirmButton = (0, dom_1$2.h)("button", { className: "modal-confirm-button" });
           this.confirmButton.innerText = this.confirmButtonText || "确定";
           this.confirmButton.onclick = () => __awaiter$2(this, void 0, void 0, function* () {
             var _b, _c;
@@ -3021,22 +3058,22 @@ var __publicField = (obj, key, value) => {
   var script_panel = {};
   Object.defineProperty(script_panel, "__esModule", { value: true });
   script_panel.ScriptPanelElement = void 0;
-  const dom_1 = dom;
+  const dom_1$1 = dom;
   const interface_1 = _interface;
   class ScriptPanelElement extends interface_1.IElement {
     constructor() {
       super(...arguments);
-      this.separator = (0, dom_1.h)("div", { className: "separator" });
-      this.notesContainer = (0, dom_1.h)("div", { className: "notes card" });
-      this.notesHeader = (0, dom_1.h)("div", { className: "notes-header" });
-      this.notesBody = (0, dom_1.h)("div", { className: "notes-body" });
-      this.configsContainer = (0, dom_1.h)("div", { className: "configs-container card" });
-      this.body = (0, dom_1.h)("div", { className: "script-panel-body" });
-      this.lockWrapper = (0, dom_1.h)("div", { className: "lock-wrapper" });
+      this.separator = (0, dom_1$1.h)("div", { className: "separator" });
+      this.notesContainer = (0, dom_1$1.h)("div", { className: "notes card" });
+      this.notesHeader = (0, dom_1$1.h)("div", { className: "notes-header" });
+      this.notesBody = (0, dom_1$1.h)("div", { className: "notes-body" });
+      this.configsContainer = (0, dom_1$1.h)("div", { className: "configs-container card" });
+      this.body = (0, dom_1$1.h)("div", { className: "script-panel-body" });
+      this.lockWrapper = (0, dom_1$1.h)("div", { className: "lock-wrapper" });
     }
     connectedCallback() {
       this.separator.innerText = this.name || "";
-      this.notesHeader.append((0, dom_1.h)("span", { className: "notes-title" }, [(0, dom_1.h)("span", { className: "notes-info-icon" }, "i"), "提示"]), (0, dom_1.h)("span", { className: "notes-collapse-icon" }, "▼"));
+      this.notesHeader.append((0, dom_1$1.h)("span", { className: "notes-title" }, [(0, dom_1$1.h)("span", { className: "notes-info-icon" }, "i"), "提示"]), (0, dom_1$1.h)("span", { className: "notes-collapse-icon" }, "▼"));
       this.notesContainer.append(this.notesHeader);
       this.notesContainer.append(this.notesBody);
       this.append(this.separator);
@@ -3417,8 +3454,8 @@ var __publicField = (obj, key, value) => {
     layoutViewportTopMessages() {
       let top2 = 12;
       const gap = 8;
-      const messages = this.messageContainer.querySelectorAll("message-element.message-viewport-top");
-      for (const el of Array.from(messages)) {
+      const messages = (0, utils_1.$qsa)(this.messageContainer, "message-element.message-viewport-top");
+      for (const el of messages) {
         el.style.top = top2 + "px";
         top2 += el.offsetHeight + gap;
       }
@@ -3444,7 +3481,7 @@ var __publicField = (obj, key, value) => {
         const name = yield this.getCurrentPanelNameCached();
         if (config2.scriptPanelLink) {
           if (isCurrentPanel(config2.scriptPanelLink.projectName, config2.scriptPanelLink, name)) {
-            this.extraMenuBar.querySelectorAll(".script-panel-link").forEach((el) => el.classList.remove("active"));
+            (0, utils_1.$qsa)(this.extraMenuBar, ".script-panel-link").forEach((el) => el.classList.remove("active"));
             btn.classList.add("active");
           }
         }
@@ -3551,6 +3588,7 @@ var __publicField = (obj, key, value) => {
   const custom_window_1 = customWindow;
   const common_1 = common;
   const const_1 = _const;
+  const dom_1 = dom;
   const elements_1 = elements$1;
   const store_1 = store;
   const debounce_1 = __importDefault(debounce_1$1);
@@ -3777,8 +3815,8 @@ var __publicField = (obj, key, value) => {
   }
   function updateMenusState(win, name) {
     var _a;
-    win.root.querySelectorAll(".extra-menu-bar .script-panel-link").forEach((el) => el.classList.remove("active"));
-    (_a = win.root.querySelector('.extra-menu-bar [data-name="' + name.replace(/\s/g, "_") + '"]')) === null || _a === void 0 ? void 0 : _a.classList.add("active");
+    (0, dom_1.$qsa)(win.root, ".extra-menu-bar .script-panel-link").forEach((el) => el.classList.remove("active"));
+    (_a = (0, dom_1.$qs)(win.root, '.extra-menu-bar [data-name="' + name.replace(/\s/g, "_") + '"]')) === null || _a === void 0 ? void 0 : _a.classList.add("active");
   }
   var render = {};
   (function(exports3) {
@@ -4059,7 +4097,7 @@ var __publicField = (obj, key, value) => {
                 ]
               };
             } else if (typeof args[0] === "string") {
-              const el = document.querySelector(args[0]);
+              const el = lib.$qs(args[0]);
               if (el) {
                 await scrollToElement(el);
                 if (configs == null ? void 0 : configs.show_debug_cursor) {
@@ -4200,8 +4238,12 @@ var __publicField = (obj, key, value) => {
     }
     return true;
   }
+  function getOrderByChar(char) {
+    const code = char.length > 0 ? char.charCodeAt(0) : -1;
+    return code >= 65 && code <= 90 ? code - 65 : -1;
+  }
   function resolvePlainAnswer(answer) {
-    const resolve = answer.trim().replace(/[,，.。．、 #]/g, "").trim();
+    const resolve = answer.trim().replace(/[,，.。．、 #]/g, "").trim().toUpperCase();
     if (isPlainAnswer(resolve)) {
       return resolve;
     }
@@ -4325,9 +4367,18 @@ var __publicField = (obj, key, value) => {
     const optionStrings = options.map(removeRedundant);
     const normalizedResult = answerNormalizedMatch(allAnswer, optionStrings);
     if (normalizedResult.length) {
-      const candidates = normalizedResult.length > 1 ? disambiguateBySign(allAnswer, normalizedResult) : normalizedResult;
-      const finalResult = candidates.length ? candidates : normalizedResult;
-      const index = optionStrings.findIndex((opt) => opt === finalResult[0]);
+      let candidates = normalizedResult;
+      if (candidates.length > 1) {
+        const bySign = disambiguateBySign(allAnswer, candidates);
+        if (bySign.length)
+          candidates = bySign;
+      }
+      if (candidates.length > 1) {
+        const byPunctuation = disambiguateByPunctuation(allAnswer, candidates);
+        if (byPunctuation.length)
+          candidates = byPunctuation;
+      }
+      const index = optionStrings.findIndex((opt) => opt === candidates[0]);
       if (index !== -1) {
         return { finish: true, option: options[index] };
       }
@@ -4345,7 +4396,10 @@ var __publicField = (obj, key, value) => {
       let bestOption = options[bestIndex];
       const tied = options.filter((_, i) => ratings[i].rating === bestRating);
       if (tied.length > 1) {
-        const strict = disambiguateBySign(allAnswer, tied);
+        let strict = disambiguateBySign(allAnswer, tied);
+        if (!strict.length) {
+          strict = disambiguateByPunctuation(allAnswer, tied);
+        }
         if (strict.length) {
           bestOption = strict[0];
         }
@@ -4359,8 +4413,8 @@ var __publicField = (obj, key, value) => {
     for (const answer of allAnswer) {
       const ans = resolvePlainAnswer(StringUtils.nowrap(answer, "").trim());
       if (ans && ans.length === 1) {
-        const index = ans.charCodeAt(0) - 65;
-        if (optionStrings[index] !== void 0) {
+        const index = getOrderByChar(ans);
+        if (index !== -1 && optionStrings[index] !== void 0) {
           return { finish: true, option: options[index] };
         }
       }
@@ -4409,15 +4463,20 @@ var __publicField = (obj, key, value) => {
           }
         }
         if (normalizedGroup.options.length > 1) {
-          const signStrict = disambiguateBySign(answers, normalizedGroup.options);
-          if (signStrict.length) {
-            const keepIndices = signStrict.map((opt) => normalizedGroup.options.indexOf(opt));
-            normalizedGroup.options = signStrict;
+          const strict = disambiguateBySign(answers, normalizedGroup.options);
+          const narrowed = strict.length ? strict : disambiguateByPunctuation(answers, normalizedGroup.options);
+          if (narrowed.length) {
+            const keepIndices = narrowed.map((opt) => normalizedGroup.options.indexOf(opt));
+            normalizedGroup.options = narrowed;
             normalizedGroup.answers = keepIndices.map((idx) => normalizedGroup.answers[idx]);
             normalizedGroup.ratings = keepIndices.map((idx) => normalizedGroup.ratings[idx]);
           }
         }
-        const normalizedDisambiguated = disambiguateSimilarOptions(normalizedGroup.options, normalizedGroup.ratings);
+        const normalizedDisambiguated = disambiguateSimilarOptions(
+          normalizedGroup.options,
+          normalizedGroup.ratings,
+          answers
+        );
         const normalizedKeptIndices = normalizedDisambiguated.map((opt) => normalizedGroup.options.indexOf(opt));
         normalizedGroup.options = normalizedDisambiguated;
         normalizedGroup.answers = normalizedKeptIndices.map((idx) => normalizedGroup.answers[idx]);
@@ -4441,7 +4500,7 @@ var __publicField = (obj, key, value) => {
             ratingGroup.similarCount += 1;
           }
         }
-        const disambiguated = disambiguateSimilarOptions(ratingGroup.options, ratingGroup.ratings);
+        const disambiguated = disambiguateSimilarOptions(ratingGroup.options, ratingGroup.ratings, answers);
         const keptIndices = disambiguated.map((opt) => ratingGroup.options.indexOf(opt));
         ratingGroup.options = disambiguated;
         ratingGroup.answers = keptIndices.map((idx) => ratingGroup.answers[idx]);
@@ -4477,11 +4536,11 @@ var __publicField = (obj, key, value) => {
     }
     const plainOptions = [];
     for (const answer of resultAnswers) {
-      const ans = StringUtils.nowrap(answer, "").trim();
-      if (resolvePlainAnswer(ans)) {
-        for (const char of ans) {
-          const index = char.charCodeAt(0) - 65;
-          if (options[index] !== void 0) {
+      const plain = resolvePlainAnswer(StringUtils.nowrap(answer, "").trim());
+      if (plain) {
+        for (const char of plain) {
+          const index = getOrderByChar(char);
+          if (index !== -1 && options[index] !== void 0) {
             plainOptions.push(options[index]);
           }
         }
@@ -4492,7 +4551,7 @@ var __publicField = (obj, key, value) => {
     }
     return { finish: false };
   }
-  function disambiguateSimilarOptions(options, ratings, threshold = 0.6) {
+  function disambiguateSimilarOptions(options, ratings, answers, threshold = 0.6) {
     if (options.length <= 1)
       return options;
     const normalized = options.map((o) => normalizeString(removeRedundant(o)));
@@ -4505,7 +4564,19 @@ var __publicField = (obj, key, value) => {
           continue;
         const pairwise = src.findBestMatch(normalized[i], [normalized[j]]).bestMatch.rating;
         if (pairwise > threshold) {
-          if (ratings[i] >= ratings[j]) {
+          if (ratings[i] === ratings[j]) {
+            const loser = answers ? arbitrateTie(answers, options[i], options[j]) : -1;
+            if (loser === -1) {
+              continue;
+            } else if (loser === 1) {
+              eliminated.add(j);
+              continue;
+            } else {
+              eliminated.add(i);
+              break;
+            }
+          }
+          if (ratings[i] > ratings[j]) {
             eliminated.add(j);
           } else {
             eliminated.add(i);
@@ -4515,6 +4586,20 @@ var __publicField = (obj, key, value) => {
       }
     }
     return options.filter((_, i) => !eliminated.has(i));
+  }
+  function arbitrateTie(answers, optA, optB) {
+    const evidences = [
+      (s) => normalizeStringKeepSign(removeRedundant(s)),
+      (s) => symbolFallback(removeRedundant(s))
+    ];
+    for (const ev of evidences) {
+      const hitA = answers.some((a) => ev(a) === ev(optA));
+      const hitB = answers.some((a) => ev(a) === ev(optB));
+      if (hitA !== hitB) {
+        return hitA ? 1 : 0;
+      }
+    }
+    return -1;
   }
   const CORRECT_WORDS = ["是", "对", "正确", "确定", "√", "对的", "是的", "正确的", "true", "True", "T", "yes", "1"];
   const INCORRECT_WORDS = [
@@ -4888,7 +4973,7 @@ var __publicField = (obj, key, value) => {
           this.stopRootObserver();
           return;
         }
-        const alive = typeof this.opts.root === "string" ? !!document.querySelector(this.opts.root) : this.opts.root.some((el) => el.isConnected);
+        const alive = typeof this.opts.root === "string" ? !!lib.$qs(this.opts.root) : this.opts.root.some((el) => el.isConnected);
         if (alive) {
           this.rootLostSince = void 0;
           return;
@@ -4929,7 +5014,7 @@ var __publicField = (obj, key, value) => {
       this.on("continuate", () => {
         this.isStop = false;
       });
-      const questionRoots = typeof this.opts.root === "string" ? Array.from(document.querySelectorAll(this.opts.root)) : this.opts.root;
+      const questionRoots = typeof this.opts.root === "string" ? lib.$qsa(this.opts.root) : this.opts.root;
       this.totalQuestionCount += questionRoots.length;
       if (options == null ? void 0 : options.enable_debug) {
         console.debug("开始答题", this);
@@ -8349,7 +8434,7 @@ ${content}</tr>
     DOMPurify.isSupported = typeof entries === "function" && typeof getParentNode === "function" && implementation && implementation.createHTMLDocument !== void 0;
     const MUSTACHE_EXPR$1 = MUSTACHE_EXPR, ERB_EXPR$1 = ERB_EXPR, TMPLIT_EXPR$1 = TMPLIT_EXPR, DATA_ATTR$1 = DATA_ATTR, ARIA_ATTR$1 = ARIA_ATTR, IS_SCRIPT_OR_DATA$1 = IS_SCRIPT_OR_DATA, ATTR_WHITESPACE$1 = ATTR_WHITESPACE, CUSTOM_ELEMENT$1 = CUSTOM_ELEMENT;
     let IS_ALLOWED_URI$1 = IS_ALLOWED_URI;
-    let ALLOWED_TAGS = null;
+    let ALLOWED_TAGS2 = null;
     const DEFAULT_ALLOWED_TAGS = addToSet({}, [
       ...html$1,
       ...svg$1,
@@ -8357,7 +8442,7 @@ ${content}</tr>
       ...mathMl$1,
       ...text
     ]);
-    let ALLOWED_ATTR = null;
+    let ALLOWED_ATTR2 = null;
     const DEFAULT_ALLOWED_ATTR = addToSet({}, [
       ...html,
       ...svg,
@@ -8521,8 +8606,8 @@ ${content}</tr>
       cfg = clone(cfg);
       PARSER_MEDIA_TYPE = SUPPORTED_PARSER_MEDIA_TYPES.indexOf(cfg.PARSER_MEDIA_TYPE) === -1 ? DEFAULT_PARSER_MEDIA_TYPE : cfg.PARSER_MEDIA_TYPE;
       transformCaseFunc = PARSER_MEDIA_TYPE === "application/xhtml+xml" ? stringToString : stringToLowerCase;
-      ALLOWED_TAGS = _resolveSetOption(cfg, "ALLOWED_TAGS", DEFAULT_ALLOWED_TAGS, { transform: transformCaseFunc });
-      ALLOWED_ATTR = _resolveSetOption(cfg, "ALLOWED_ATTR", DEFAULT_ALLOWED_ATTR, { transform: transformCaseFunc });
+      ALLOWED_TAGS2 = _resolveSetOption(cfg, "ALLOWED_TAGS", DEFAULT_ALLOWED_TAGS, { transform: transformCaseFunc });
+      ALLOWED_ATTR2 = _resolveSetOption(cfg, "ALLOWED_ATTR", DEFAULT_ALLOWED_ATTR, { transform: transformCaseFunc });
       ALLOWED_NAMESPACES = _resolveSetOption(cfg, "ALLOWED_NAMESPACES", DEFAULT_ALLOWED_NAMESPACES, { transform: stringToString });
       URI_SAFE_ATTRIBUTES = _resolveSetOption(cfg, "ADD_URI_SAFE_ATTR", DEFAULT_URI_SAFE_ATTRIBUTES, {
         transform: transformCaseFunc,
@@ -8569,26 +8654,26 @@ ${content}</tr>
       if (RETURN_DOM_FRAGMENT)
         RETURN_DOM = true;
       if (USE_PROFILES) {
-        ALLOWED_TAGS = addToSet({}, text);
-        ALLOWED_ATTR = create(null);
+        ALLOWED_TAGS2 = addToSet({}, text);
+        ALLOWED_ATTR2 = create(null);
         if (USE_PROFILES.html === true) {
-          addToSet(ALLOWED_TAGS, html$1);
-          addToSet(ALLOWED_ATTR, html);
+          addToSet(ALLOWED_TAGS2, html$1);
+          addToSet(ALLOWED_ATTR2, html);
         }
         if (USE_PROFILES.svg === true) {
-          addToSet(ALLOWED_TAGS, svg$1);
-          addToSet(ALLOWED_ATTR, svg);
-          addToSet(ALLOWED_ATTR, xml);
+          addToSet(ALLOWED_TAGS2, svg$1);
+          addToSet(ALLOWED_ATTR2, svg);
+          addToSet(ALLOWED_ATTR2, xml);
         }
         if (USE_PROFILES.svgFilters === true) {
-          addToSet(ALLOWED_TAGS, svgFilters);
-          addToSet(ALLOWED_ATTR, svg);
-          addToSet(ALLOWED_ATTR, xml);
+          addToSet(ALLOWED_TAGS2, svgFilters);
+          addToSet(ALLOWED_ATTR2, svg);
+          addToSet(ALLOWED_ATTR2, xml);
         }
         if (USE_PROFILES.mathMl === true) {
-          addToSet(ALLOWED_TAGS, mathMl$1);
-          addToSet(ALLOWED_ATTR, mathMl);
-          addToSet(ALLOWED_ATTR, xml);
+          addToSet(ALLOWED_TAGS2, mathMl$1);
+          addToSet(ALLOWED_ATTR2, mathMl);
+          addToSet(ALLOWED_ATTR2, xml);
         }
       }
       EXTRA_ELEMENT_HANDLING.tagCheck = null;
@@ -8597,18 +8682,18 @@ ${content}</tr>
         if (typeof cfg.ADD_TAGS === "function")
           EXTRA_ELEMENT_HANDLING.tagCheck = cfg.ADD_TAGS;
         else if (arrayIsArray(cfg.ADD_TAGS)) {
-          if (ALLOWED_TAGS === DEFAULT_ALLOWED_TAGS)
-            ALLOWED_TAGS = clone(ALLOWED_TAGS);
-          addToSet(ALLOWED_TAGS, cfg.ADD_TAGS, transformCaseFunc);
+          if (ALLOWED_TAGS2 === DEFAULT_ALLOWED_TAGS)
+            ALLOWED_TAGS2 = clone(ALLOWED_TAGS2);
+          addToSet(ALLOWED_TAGS2, cfg.ADD_TAGS, transformCaseFunc);
         }
       }
       if (objectHasOwnProperty(cfg, "ADD_ATTR")) {
         if (typeof cfg.ADD_ATTR === "function")
           EXTRA_ELEMENT_HANDLING.attributeCheck = cfg.ADD_ATTR;
         else if (arrayIsArray(cfg.ADD_ATTR)) {
-          if (ALLOWED_ATTR === DEFAULT_ALLOWED_ATTR)
-            ALLOWED_ATTR = clone(ALLOWED_ATTR);
-          addToSet(ALLOWED_ATTR, cfg.ADD_ATTR, transformCaseFunc);
+          if (ALLOWED_ATTR2 === DEFAULT_ALLOWED_ATTR)
+            ALLOWED_ATTR2 = clone(ALLOWED_ATTR2);
+          addToSet(ALLOWED_ATTR2, cfg.ADD_ATTR, transformCaseFunc);
         }
       }
       if (objectHasOwnProperty(cfg, "ADD_FORBID_CONTENTS") && arrayIsArray(cfg.ADD_FORBID_CONTENTS)) {
@@ -8617,15 +8702,15 @@ ${content}</tr>
         addToSet(FORBID_CONTENTS, cfg.ADD_FORBID_CONTENTS, transformCaseFunc);
       }
       if (KEEP_CONTENT)
-        ALLOWED_TAGS["#text"] = true;
+        ALLOWED_TAGS2["#text"] = true;
       if (WHOLE_DOCUMENT)
-        addToSet(ALLOWED_TAGS, [
+        addToSet(ALLOWED_TAGS2, [
           "html",
           "head",
           "body"
         ]);
-      if (ALLOWED_TAGS.table) {
-        addToSet(ALLOWED_TAGS, ["tbody"]);
+      if (ALLOWED_TAGS2.table) {
+        addToSet(ALLOWED_TAGS2, ["tbody"]);
         delete FORBID_TAGS.tbody;
       }
       if (cfg.TRUSTED_TYPES_POLICY) {
@@ -8788,7 +8873,7 @@ ${content}</tr>
       for (let i = attributes.length - 1; i >= 0; --i) {
         const attribute = attributes[i];
         const name = attribute && attribute.name;
-        if (typeof name !== "string" || ALLOWED_ATTR[transformCaseFunc(name)])
+        if (typeof name !== "string" || ALLOWED_ATTR2[transformCaseFunc(name)])
           continue;
         _stripAttributeNode(element, attribute, name);
       }
@@ -8993,10 +9078,10 @@ ${content}</tr>
         return true;
       }
       const tagName = transformCaseFunc(_readNodeName(currentNode));
-      ALLOWED_TAGS = _forkSharedAllowlist(hooks.uponSanitizeElement, ALLOWED_TAGS, DEFAULT_ALLOWED_TAGS, SET_CONFIG_ALLOWED_TAGS);
+      ALLOWED_TAGS2 = _forkSharedAllowlist(hooks.uponSanitizeElement, ALLOWED_TAGS2, DEFAULT_ALLOWED_TAGS, SET_CONFIG_ALLOWED_TAGS);
       _executeHooks(hooks.uponSanitizeElement, currentNode, {
         tagName,
-        allowedTags: ALLOWED_TAGS
+        allowedTags: ALLOWED_TAGS2
       });
       if (_handleHookDetachedNode(currentNode, root2))
         return true;
@@ -9004,7 +9089,7 @@ ${content}</tr>
         _forceRemove(currentNode);
         return true;
       }
-      if (FORBID_TAGS[tagName] || !(EXTRA_ELEMENT_HANDLING.tagCheck instanceof Function && EXTRA_ELEMENT_HANDLING.tagCheck(tagName)) && !ALLOWED_TAGS[tagName]) {
+      if (FORBID_TAGS[tagName] || !(EXTRA_ELEMENT_HANDLING.tagCheck instanceof Function && EXTRA_ELEMENT_HANDLING.tagCheck(tagName)) && !ALLOWED_TAGS2[tagName]) {
         const removed = _sanitizeDisallowedNode(currentNode, tagName, root2);
         if (removed === false) {
           _executeHooks(hooks.afterSanitizeElements, currentNode, null);
@@ -9038,7 +9123,7 @@ ${content}</tr>
         return false;
       if (SANITIZE_DOM && (lcName === "id" || lcName === "name") && (value in document2 || value in formElement))
         return false;
-      const nameIsPermitted = ALLOWED_ATTR[lcName] || EXTRA_ELEMENT_HANDLING.attributeCheck instanceof Function && EXTRA_ELEMENT_HANDLING.attributeCheck(lcName, lcTag);
+      const nameIsPermitted = ALLOWED_ATTR2[lcName] || EXTRA_ELEMENT_HANDLING.attributeCheck instanceof Function && EXTRA_ELEMENT_HANDLING.attributeCheck(lcName, lcTag);
       if (ALLOW_DATA_ATTR && regExpTest(DATA_ATTR$1, lcName))
         return true;
       if (ALLOW_ARIA_ATTR && regExpTest(ARIA_ATTR$1, lcName))
@@ -9101,12 +9186,12 @@ ${content}</tr>
       const attributes = currentNode.attributes;
       if (!attributes || _isClobbered(currentNode))
         return;
-      ALLOWED_ATTR = _forkSharedAllowlist(hooks.uponSanitizeAttribute, ALLOWED_ATTR, DEFAULT_ALLOWED_ATTR, SET_CONFIG_ALLOWED_ATTR);
+      ALLOWED_ATTR2 = _forkSharedAllowlist(hooks.uponSanitizeAttribute, ALLOWED_ATTR2, DEFAULT_ALLOWED_ATTR, SET_CONFIG_ALLOWED_ATTR);
       const hookEvent = {
         attrName: "",
         attrValue: "",
         keepAttr: true,
-        allowedAttributes: ALLOWED_ATTR,
+        allowedAttributes: ALLOWED_ATTR2,
         forceKeepAttr: void 0
       };
       let l = attributes.length;
@@ -9243,14 +9328,14 @@ ${content}</tr>
       if (!DOMPurify.isSupported)
         return dirty;
       if (SET_CONFIG) {
-        ALLOWED_TAGS = SET_CONFIG_ALLOWED_TAGS;
-        ALLOWED_ATTR = SET_CONFIG_ALLOWED_ATTR;
+        ALLOWED_TAGS2 = SET_CONFIG_ALLOWED_TAGS;
+        ALLOWED_ATTR2 = SET_CONFIG_ALLOWED_ATTR;
       } else
         _parseConfig(cfg);
       if (hooks.uponSanitizeElement.length > 0 || hooks.uponSanitizeAttribute.length > 0)
-        ALLOWED_TAGS = clone(ALLOWED_TAGS);
+        ALLOWED_TAGS2 = clone(ALLOWED_TAGS2);
       if (hooks.uponSanitizeAttribute.length > 0)
-        ALLOWED_ATTR = clone(ALLOWED_ATTR);
+        ALLOWED_ATTR2 = clone(ALLOWED_ATTR2);
       DOMPurify.removed = [];
       const inPlace = IN_PLACE && typeof dirty !== "string" && _isNode(dirty);
       if (inPlace) {
@@ -9258,7 +9343,7 @@ ${content}</tr>
         const nn = _readNodeName(dirty);
         if (typeof nn === "string") {
           const tagName = transformCaseFunc(nn);
-          if (!ALLOWED_TAGS[tagName] || FORBID_TAGS[tagName]) {
+          if (!ALLOWED_TAGS2[tagName] || FORBID_TAGS[tagName]) {
             _neutralizeRoot(dirty);
             throw typeErrorCreate("root node is forbidden and cannot be sanitized in-place");
           }
@@ -9335,12 +9420,12 @@ ${content}</tr>
             returnNode.appendChild(body.firstChild);
         } else
           returnNode = body;
-        if (ALLOWED_ATTR.shadowroot || ALLOWED_ATTR.shadowrootmode)
+        if (ALLOWED_ATTR2.shadowroot || ALLOWED_ATTR2.shadowrootmode)
           returnNode = importNode.call(originalDocument, returnNode, true);
         return returnNode;
       }
       let serializedHTML = WHOLE_DOCUMENT ? body.outerHTML : body.innerHTML;
-      if (WHOLE_DOCUMENT && ALLOWED_TAGS["!doctype"] && body.ownerDocument && body.ownerDocument.doctype && body.ownerDocument.doctype.name && regExpTest(DOCTYPE_NAME, body.ownerDocument.doctype.name))
+      if (WHOLE_DOCUMENT && ALLOWED_TAGS2["!doctype"] && body.ownerDocument && body.ownerDocument.doctype && body.ownerDocument.doctype.name && regExpTest(DOCTYPE_NAME, body.ownerDocument.doctype.name))
         serializedHTML = "<!DOCTYPE " + body.ownerDocument.doctype.name + ">\n" + serializedHTML;
       if (SAFE_FOR_TEMPLATES)
         serializedHTML = _stripTemplateExpressions(serializedHTML);
@@ -9350,8 +9435,8 @@ ${content}</tr>
       let cfg = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : {};
       _parseConfig(cfg);
       SET_CONFIG = true;
-      SET_CONFIG_ALLOWED_TAGS = ALLOWED_TAGS;
-      SET_CONFIG_ALLOWED_ATTR = ALLOWED_ATTR;
+      SET_CONFIG_ALLOWED_TAGS = ALLOWED_TAGS2;
+      SET_CONFIG_ALLOWED_ATTR = ALLOWED_ATTR2;
     };
     DOMPurify.clearConfig = function() {
       CONFIG = null;
@@ -9403,6 +9488,267 @@ ${content}</tr>
   });
   function markdown(md) {
     return purify_default.sanitize(marked.parse(md), { ADD_ATTR: ["target"] });
+  }
+  function stripJsonComments(text2) {
+    let result = "";
+    let inString = false;
+    for (let i = 0; i < text2.length; i++) {
+      const ch = text2[i];
+      if (inString) {
+        result += ch;
+        if (ch === "\\" && i + 1 < text2.length) {
+          result += text2[++i];
+        } else if (ch === '"') {
+          inString = false;
+        }
+      } else if (ch === '"') {
+        inString = true;
+        result += ch;
+      } else if (ch === "/" && text2[i + 1] === "/") {
+        while (i < text2.length && text2[i] !== "\n") {
+          i++;
+        }
+        result += "\n";
+        i--;
+      } else if (ch === "/" && text2[i + 1] === "*") {
+        i += 2;
+        while (i < text2.length && !(text2[i] === "*" && text2[i + 1] === "/")) {
+          i++;
+        }
+        i++;
+      } else {
+        result += ch;
+      }
+    }
+    return result;
+  }
+  function parseJsonc(text2) {
+    return JSON.parse(stripJsonComments(text2));
+  }
+  const MAX_QUEUE_LENGTH = 10;
+  const DISCONNECT_POLL_INTERVAL = 500;
+  class QueuedModal {
+    constructor(type, attrs, opts) {
+      this.type = type;
+      this.attrs = attrs;
+      this.opts = opts;
+      this.state = "pending";
+      this.originalOnClose = attrs.onClose;
+      this.closed = new Promise((resolve) => {
+        this.resolveClosed = resolve;
+      });
+    }
+    get priority() {
+      var _a;
+      return (_a = this.opts.priority) != null ? _a : 0;
+    }
+    close() {
+      this._finish("manual");
+    }
+    _finish(reason, thisArg, value) {
+      var _a, _b, _c;
+      if (this.state === "closed") {
+        return;
+      }
+      const wasActive = activeItem === this;
+      this.state = "closed";
+      if (wasActive) {
+        activeItem = null;
+      } else {
+        const index = pendingQueue.indexOf(this);
+        if (index !== -1) {
+          pendingQueue.splice(index, 1);
+        }
+      }
+      clearTimeout(this.maxDurationTimer);
+      clearInterval(this.disconnectPoller);
+      (_a = this.el) == null ? void 0 : _a.remove();
+      this.resolveClosed();
+      if (reason === "onClose") {
+        (_b = this.originalOnClose) == null ? void 0 : _b.apply(thisArg, [value]);
+      } else {
+        (_c = this.originalOnClose) == null ? void 0 : _c.call(this.attrs);
+      }
+      queueMicrotask(drain);
+    }
+    _show() {
+      var _a, _b, _c;
+      this.state = "active";
+      const item = this;
+      const wrappedAttrs = {
+        ...this.attrs,
+        onClose(value) {
+          item._finish("onClose", this, value);
+        }
+      };
+      this.el = (_a = lib.$modal[this.type](wrappedAttrs)) != null ? _a : void 0;
+      if (this.el) {
+        this.disconnectPoller = setInterval(() => {
+          if (this.el && !this.el.isConnected) {
+            this._finish("disconnected");
+          }
+        }, DISCONNECT_POLL_INTERVAL);
+      }
+      if (this.opts.maxDuration && this.opts.maxDuration > 0) {
+        this.maxDurationTimer = setTimeout(() => this.close(), this.opts.maxDuration * 1e3);
+      }
+      (_c = (_b = this.opts).onShow) == null ? void 0 : _c.call(_b);
+    }
+  }
+  let activeItem = null;
+  const pendingQueue = [];
+  function drain() {
+    if (activeItem || pendingQueue.length === 0) {
+      return;
+    }
+    const item = pendingQueue.shift();
+    activeItem = item;
+    item._show();
+  }
+  function enqueue(type, attrs, opts = {}) {
+    var _a, _b;
+    if (opts.id) {
+      const existing = (_a = (activeItem == null ? void 0 : activeItem.opts.id) === opts.id ? activeItem : void 0) != null ? _a : pendingQueue.find((item2) => item2.opts.id === opts.id);
+      if (existing) {
+        existing.attrs = { ...existing.attrs, ...attrs };
+        existing.originalOnClose = existing.attrs.onClose;
+        return existing;
+      }
+    }
+    const item = new QueuedModal(type, attrs, opts);
+    if (pendingQueue.length >= MAX_QUEUE_LENGTH) {
+      console.warn("[$modalq] 弹窗队列已满，丢弃新请求：", (_b = attrs.title) != null ? _b : attrs.content);
+      item._finish("manual");
+      return item;
+    }
+    const insertIndex = pendingQueue.findIndex((queued) => queued.priority < item.priority);
+    if (insertIndex === -1) {
+      pendingQueue.push(item);
+    } else {
+      pendingQueue.splice(insertIndex, 0, item);
+    }
+    drain();
+    return item;
+  }
+  const $modalq = {
+    confirm: (attrs, opts) => enqueue("confirm", attrs, opts),
+    alert: (attrs, opts) => enqueue("alert", attrs, opts),
+    prompt: (attrs, opts) => enqueue("prompt", attrs, opts),
+    simple: (attrs, opts) => enqueue("simple", attrs, opts),
+    isBusy: () => activeItem !== null || pendingQueue.length > 0,
+    closeAll: () => {
+      activeItem == null ? void 0 : activeItem.close();
+      for (const item of [...pendingQueue]) {
+        item.close();
+      }
+    }
+  };
+  const ALLOWED_TAGS = ["b", "strong", "i", "em", "a", "p", "br", "img", "video", "source", "span", "code"];
+  const ALLOWED_ATTR = ["href", "target", "src", "alt", "title", "controls", "width", "height", "poster", "type"];
+  function sanitizeHtml(html2) {
+    return purify_default.sanitize(html2, { ALLOWED_TAGS, ALLOWED_ATTR });
+  }
+  const NOTICE_URL = "https://cdn.ocsjs.com/api/ocs-notices.json";
+  const SHOWN_KEY_PREFIX = "background.notice.shown.";
+  function hashKey(message2) {
+    let hash = 0;
+    for (let i = 0; i < message2.length; i++) {
+      hash = hash * 31 + message2.charCodeAt(i) >>> 0;
+    }
+    return SHOWN_KEY_PREFIX + hash.toString(36);
+  }
+  async function fetchNotices(timeout = 5e3) {
+    try {
+      const text2 = await Promise.race([
+        request(NOTICE_URL + "?t=" + Date.now(), {
+          type: "GM_xmlhttpRequest",
+          responseType: "text",
+          method: "get"
+        }),
+        new Promise((resolve, reject) => setTimeout(() => reject(new Error("timeout")), timeout))
+      ]);
+      const data = parseJsonc(text2);
+      if (Array.isArray(data) === false) {
+        console.warn("[OCS][notice] 通知数据格式非法（应为数组），已忽略：", data);
+        return null;
+      }
+      return data.filter((n) => n && typeof n.message === "string" && n.message.length > 0);
+    } catch (err) {
+      console.warn("[OCS][notice] 拉取通知失败：", err);
+      return null;
+    }
+  }
+  function matchNotices(notices, url) {
+    return notices.filter((n) => {
+      const matches2 = n.matches;
+      if (!Array.isArray(matches2)) {
+        return true;
+      }
+      if (matches2.length === 0) {
+        return true;
+      }
+      return matches2.some((m) => {
+        try {
+          return new RegExp(m).test(url);
+        } catch (err) {
+          console.warn("[OCS][notice] 非法匹配规则已跳过：", m, err);
+          return false;
+        }
+      });
+    });
+  }
+  async function showNotices(notices) {
+    if (notices.length === 0) {
+      return;
+    }
+    const unshown = [];
+    for (const n of notices) {
+      try {
+        const shown = await lib.$store.getTab(hashKey(n.message));
+        if (shown !== n.message) {
+          unshown.push(n);
+        }
+      } catch (err) {
+        unshown.push(n);
+      }
+    }
+    if (unshown.length === 0) {
+      return;
+    }
+    $modalq.alert(
+      {
+        title: "📢 通知",
+        width: 480,
+        maskCloseable: false,
+        content: lib.h(
+          "ul",
+          { style: { margin: "0px", paddingLeft: "20px" } },
+          unshown.map((n) => {
+            const li = lib.h("li", {
+              style: { marginBottom: "8px", whiteSpace: "pre-wrap", wordBreak: "break-all" }
+            });
+            li.innerHTML = sanitizeHtml(n.message);
+            for (const media of Array.from(li.querySelectorAll("video, img"))) {
+              media.style.maxWidth = "100%";
+              media.style.width = "100%";
+              media.style.height = "auto";
+              media.style.display = "block";
+              if (media instanceof HTMLVideoElement) {
+                media.setAttribute("controls", "");
+              }
+            }
+            return li;
+          })
+        )
+      },
+      { id: "online-notice", priority: 1, maxDuration: 60 }
+    );
+    for (const n of unshown) {
+      try {
+        await lib.$store.setTab(hashKey(n.message), n.message, { notify: false });
+      } catch (err) {
+      }
+    }
   }
   const debug$1 = typeof process === "object" && process.env && {}.NODE_DEBUG && /\bsemver\b/i.test({}.NODE_DEBUG) ? (...args) => console.error("SEMVER", ...args) : () => {
   };
@@ -10387,65 +10733,6 @@ ${content}</tr>
       ...createAnswererWrapperList(aw, handlers)
     ]);
   }
-  function createAnswererModeDropdown() {
-    const dropdown2 = lib.h("dropdown-element");
-    dropdown2.trigger = "hover";
-    dropdown2.triggerElement = lib.h(
-      "button",
-      {
-        className: "base-style-button-secondary",
-        style: { marginLeft: "4px", padding: "4px 12px" }
-      },
-      "⋯"
-    );
-    dropdown2.style.display = "inline-flex";
-    const content = dropdown2.content;
-    content.style.top = "100%";
-    content.style.right = "0";
-    content.style.left = "auto";
-    const refreshPosition = () => {
-      const panel = dropdown2.closest("script-panel-element");
-      if (!panel)
-        return;
-      const flipUp = dropdown2.triggerElement.getBoundingClientRect().bottom + content.offsetHeight > panel.getBoundingClientRect().bottom;
-      content.style.top = flipUp ? "auto" : "100%";
-      content.style.bottom = flipUp ? "100%" : "auto";
-    };
-    dropdown2.triggerElement.addEventListener("mouseenter", () => {
-      setTimeout(() => {
-        if (content.classList.contains("show"))
-          refreshPosition();
-      });
-    });
-    const options = {
-      official: lib.$ui.tooltip(
-        lib.h(
-          "div",
-          {
-            className: "dropdown-option",
-            title: "打开官方题库获取弹窗，登录题库网站后自动回填配置，无需手动复制粘贴"
-          },
-          "官方题库"
-        )
-      ),
-      custom: lib.$ui.tooltip(
-        lib.h("div", { className: "dropdown-option", title: "打开手动配置弹窗，手动填写或粘贴题库配置" }, "自定义题库")
-      )
-    };
-    const openAnswererModal = (mode) => {
-      const configEl = dropdown2.closest("config-element");
-      const provider2 = configEl == null ? void 0 : configEl.provider;
-      if (provider2 == null ? void 0 : provider2.openAnswererModal) {
-        provider2.openAnswererModal(mode);
-      } else {
-        provider2 == null ? void 0 : provider2.click();
-      }
-    };
-    options.official.onclick = () => openAnswererModal("official");
-    options.custom.onclick = () => openAnswererModal("custom");
-    dropdown2.content.append(options.official, options.custom);
-    return dropdown2;
-  }
   function createSteps(items) {
     const children = [];
     items.forEach((text2, i) => {
@@ -10512,55 +10799,90 @@ ${content}</tr>
         settled = true;
         resolve(result);
       };
-      lib.$modal.confirm({
-        title,
-        width: 560,
-        maskCloseable: false,
-        content: lib.h("div", [
-          lib.$ui.notes([
-            "浏览器拦截了新窗口，脚本无法自动打开页面。",
-            [
-              "请点击地址栏右侧的 “弹出式窗口已拦截” 图标，",
-              `选择 “始终允许 ${siteName} 显示弹出式窗口和重定向” ，之后刷新页面即可全自动运行。`
-            ],
-            `或者点击下方 “${confirmText}” 按钮，手动打开本次窗口（用户真实点击不受拦截限制）。`
+      $modalq.confirm(
+        {
+          title,
+          width: 560,
+          maskCloseable: false,
+          content: lib.h("div", [
+            lib.$ui.notes([
+              "浏览器拦截了新窗口，脚本无法自动打开页面。",
+              [
+                "请点击地址栏右侧的 “弹出式窗口已拦截” 图标，",
+                `选择 “始终允许 ${siteName} 显示弹出式窗口和重定向” ，之后刷新页面即可全自动运行。`
+              ],
+              `或者点击下方 “${confirmText}” 按钮，手动打开本次窗口（用户真实点击不受拦截限制）。`
+            ]),
+            ...guideImage ? [
+              lib.h("img", {
+                src: guideImage,
+                title: "允许弹窗操作演示",
+                style: {
+                  width: "100%",
+                  marginTop: "8px",
+                  border: "1px solid #e4e7ed",
+                  borderRadius: "4px"
+                }
+              })
+            ] : []
           ]),
-          ...guideImage ? [
-            lib.h("img", {
-              src: guideImage,
-              title: "允许弹窗操作演示",
-              style: {
-                width: "100%",
-                marginTop: "8px",
-                border: "1px solid #e4e7ed",
-                borderRadius: "4px"
-              }
-            })
-          ] : []
-        ]),
-        confirmButtonText: confirmText,
-        cancelButtonText: cancelText,
-        onConfirm: () => {
-          const win = retryOpenWindow(currentGuide.options);
-          if (win) {
-            settle({ action: "retry-success", win });
-            return true;
-          }
-          return false;
-        },
-        onCancel: () => {
-          settle({ action: "cancel", win: null });
-        },
-        onClose: () => {
-          currentGuide = void 0;
-          if (!settled) {
+          confirmButtonText: confirmText,
+          cancelButtonText: cancelText,
+          onConfirm: () => {
+            const win = retryOpenWindow(currentGuide.options);
+            if (win) {
+              settle({ action: "retry-success", win });
+              return true;
+            }
+            return false;
+          },
+          onCancel: () => {
             settle({ action: "cancel", win: null });
+          },
+          onClose: () => {
+            currentGuide = void 0;
+            if (!settled) {
+              settle({ action: "cancel", win: null });
+            }
           }
-        }
-      });
+        },
+        { id: "popup-blocked-guide", priority: 10 }
+      );
     });
     currentGuide.promise = promise;
     return promise;
+  }
+  function createConfigResetBtn(el) {
+    const btn = lib.$ui.tooltip(
+      lib.h(
+        "button",
+        {
+          className: "base-style-button-secondary",
+          title: "重置",
+          onclick: () => {
+            el.reset();
+            btn.innerText = "√";
+            btn.dataset.title = "已重置";
+            setTimeout(() => {
+              btn.innerText = "↻";
+              btn.dataset.title = "重置";
+            }, 1e3);
+          }
+        },
+        "↻"
+      )
+    );
+    el.addEventListener(
+      "config-mount",
+      () => {
+        const container2 = el.wrapper.querySelector(".config-provider-container");
+        if (container2) {
+          container2.classList.add("reset-config");
+        }
+      },
+      { once: true }
+    );
+    return btn;
   }
   const IMG_LINK_RE = /https?:\/\/[^"'<\s一-鿿]+?\.(?:png|jpe?g|gif|bmp|webp|svg)(?:\?[^\s"'<>一-鿿]*)?(?:#[^\s"'<>一-鿿]*)?/gi;
   const transformImgLinkOfQuestion = (question) => {
@@ -11204,13 +11526,14 @@ ${content}</tr>
                 const shouldSync = await new Promise((resolve) => {
                   let settled = false;
                   let countdown = 10;
+                  let timer;
                   const finish = (sync) => {
                     if (settled) {
                       return;
                     }
                     settled = true;
                     clearInterval(timer);
-                    modal2 == null ? void 0 : modal2.remove();
+                    handle.close();
                     resolve(sync);
                   };
                   const keepButton = lib.h("button", { className: "base-style-button-secondary" }, (btn) => {
@@ -11224,57 +11547,66 @@ ${content}</tr>
                       btn.onclick = () => finish(true);
                     }
                   );
-                  const timer = setInterval(() => {
-                    countdown--;
-                    if (countdown <= 0) {
-                      finish(false);
-                    } else {
-                      keepButton.innerText = `保留我的修改 (${countdown}s)`;
-                    }
-                  }, 1e3);
-                  const modal2 = lib.$modal.confirm({
-                    title: "配置同步冲突",
-                    maskCloseable: false,
-                    width: 600,
-                    content: lib.h("div", [
-                      lib.$ui.notes([
-                        "检测到桌面软件中的 OCS 配置已更新，与当前脚本中的设置不一致：",
-                        [lib.h("b", "「执行同步」"), "：使用软件中的配置覆盖当前脚本设置；"],
-                        [lib.h("b", "「保留我的修改」"), "：保留当前脚本中的分支修改（默认，倒计时结束后自动选择）。"]
-                      ]),
-                      configDiffs.length ? lib.h("div", { style: { marginTop: "8px" } }, [
-                        lib.h(
-                          "div",
-                          { style: { fontWeight: "bold", marginBottom: "4px" } },
-                          `不一致的配置项（${configDiffs.length}）：`
-                        ),
-                        lib.h(
-                          "div",
-                          { style: { maxHeight: "200px", overflow: "auto", fontSize: "12px" } },
-                          configDiffs.map(
-                            (d) => lib.h(
-                              "div",
-                              {
-                                style: {
-                                  padding: "4px 8px",
-                                  marginBottom: "4px",
-                                  background: "#f5f5f5",
-                                  borderRadius: "4px"
-                                }
-                              },
-                              [
-                                lib.h("span", { style: { fontWeight: "bold" } }, d.label + "："),
-                                lib.h("code", { style: { color: "#67c23a" } }, d.local),
-                                lib.h("span", { style: { margin: "0 4px", color: "#909399" } }, "→"),
-                                lib.h("code", { style: { color: "#e6a23c" } }, d.remote)
-                              ]
+                  const handle = $modalq.confirm(
+                    {
+                      title: "配置同步冲突",
+                      maskCloseable: false,
+                      width: 600,
+                      content: lib.h("div", [
+                        lib.$ui.notes([
+                          "检测到桌面软件中的 OCS 配置已更新，与当前脚本中的设置不一致：",
+                          [lib.h("b", "「执行同步」"), "：使用软件中的配置覆盖当前脚本设置；"],
+                          [lib.h("b", "「保留我的修改」"), "：保留当前脚本中的分支修改（默认，倒计时结束后自动选择）。"]
+                        ]),
+                        configDiffs.length ? lib.h("div", { style: { marginTop: "8px" } }, [
+                          lib.h(
+                            "div",
+                            { style: { fontWeight: "bold", marginBottom: "4px" } },
+                            `不一致的配置项（${configDiffs.length}）：`
+                          ),
+                          lib.h(
+                            "div",
+                            { style: { maxHeight: "200px", overflow: "auto", fontSize: "12px" } },
+                            configDiffs.map(
+                              (d) => lib.h(
+                                "div",
+                                {
+                                  style: {
+                                    padding: "4px 8px",
+                                    marginBottom: "4px",
+                                    background: "#f5f5f5",
+                                    borderRadius: "4px"
+                                  }
+                                },
+                                [
+                                  lib.h("span", { style: { fontWeight: "bold" } }, d.label + "："),
+                                  lib.h("code", { style: { color: "#67c23a" } }, d.local),
+                                  lib.h("span", { style: { margin: "0 4px", color: "#909399" } }, "→"),
+                                  lib.h("code", { style: { color: "#e6a23c" } }, d.remote)
+                                ]
+                              )
                             )
                           )
-                        )
-                      ]) : lib.h("div")
-                    ]),
-                    footer: lib.h("div", [keepButton, syncButton])
-                  });
+                        ]) : lib.h("div")
+                      ]),
+                      footer: lib.h("div", [keepButton, syncButton])
+                    },
+                    {
+                      id: "config-sync-conflict",
+                      priority: 8,
+                      onShow: () => {
+                        timer = setInterval(() => {
+                          countdown--;
+                          if (countdown <= 0) {
+                            finish(false);
+                          } else {
+                            keepButton.innerText = `保留我的修改 (${countdown}s)`;
+                          }
+                        }, 1e3);
+                      }
+                    }
+                  );
+                  handle.closed.then(() => finish(false));
                 });
                 if (!shouldSync) {
                   this.cfg.syncMd5 = currentMd5;
@@ -11389,10 +11721,12 @@ ${content}</tr>
         methods() {
           return {
             getLastVersion: async () => {
-              return await request("https://cdn.ocsjs.com/ocs-version.json?t=" + Date.now(), {
+              const text2 = await request("https://cdn.ocsjs.com/ocs-version.json?t=" + Date.now(), {
                 method: "get",
-                type: "GM_xmlhttpRequest"
+                type: "GM_xmlhttpRequest",
+                responseType: "text"
               });
+              return parseJsonc(text2);
             },
             showChangelog: async () => {
               const changelog = lib.h("div", {
@@ -11470,44 +11804,77 @@ ${content}</tr>
                   const last = version["last-version"];
                   if (this.cfg.ignoreVersions.includes(last) === false && gt_1(last, infos.script.version)) {
                     const updatePage = ((_a = this.startConfig) == null ? void 0 : _a.updatePage) || "";
-                    const modal2 = lib.$modal.confirm({
-                      maskCloseable: false,
-                      width: 600,
-                      content: lib.$ui.notes([`检测到新版本发布 ${last} ：`, [...version.notes || []]]),
-                      footer: lib.h("div", [
-                        lib.h("button", { className: "base-style-button-secondary", innerText: "跳过此版本" }, (btn) => {
-                          btn.onclick = () => {
-                            this.cfg.ignoreVersions = [...this.cfg.ignoreVersions, last];
-                            modal2 == null ? void 0 : modal2.remove();
-                          };
-                        }),
-                        lib.h("button", { className: "base-style-button-secondary", innerText: "今日不再提示" }, (btn) => {
-                          btn.onclick = () => {
-                            this.cfg.notToday = new Date().getDate();
-                            modal2 == null ? void 0 : modal2.remove();
-                          };
-                        }),
-                        lib.h(
-                          "button",
-                          { className: "base-style-button", style: { marginLeft: "4px" }, innerText: "前往更新" },
-                          (btn) => {
+                    const handle = $modalq.confirm(
+                      {
+                        maskCloseable: false,
+                        width: 600,
+                        content: lib.$ui.notes([`检测到新版本发布 ${last} ：`, [...version.notes || []]]),
+                        footer: lib.h("div", [
+                          lib.h("button", { className: "base-style-button-secondary", innerText: "跳过此版本" }, (btn) => {
                             btn.onclick = () => {
-                              if (updatePage) {
-                                window.open(updatePage, "_blank");
-                                modal2 == null ? void 0 : modal2.remove();
-                              } else {
-                                lib.$message.error({ content: "无法前往更新页面，更新链接为空" });
-                              }
+                              this.cfg.ignoreVersions = [...this.cfg.ignoreVersions, last];
+                              handle.close();
                             };
-                          }
-                        )
-                      ])
-                    });
+                          }),
+                          lib.h("button", { className: "base-style-button-secondary", innerText: "今日不再提示" }, (btn) => {
+                            btn.onclick = () => {
+                              this.cfg.notToday = new Date().getDate();
+                              handle.close();
+                            };
+                          }),
+                          lib.h(
+                            "button",
+                            { className: "base-style-button", style: { marginLeft: "4px" }, innerText: "前往更新" },
+                            (btn) => {
+                              btn.onclick = () => {
+                                if (updatePage) {
+                                  window.open(updatePage, "_blank");
+                                  handle.close();
+                                } else {
+                                  lib.$message.error({ content: "无法前往更新页面，更新链接为空" });
+                                }
+                              };
+                            }
+                          )
+                        ])
+                      },
+                      { id: "update-notify", priority: 1, maxDuration: 30 }
+                    );
                   }
                 }, 5 * 1e3);
               }
             }
           }
+        }
+      }),
+      notice: new lib.Script({
+        name: "📢 通知系统",
+        matches: [["所有页面", /.*/]],
+        namespace: "background.notice",
+        configs: {
+          notes: {
+            defaultValue: lib.$ui.notes([
+              "检测到当前界面存在在线通知时自动弹窗提示",
+              ["同一界面刷新不再重复提示", "关闭界面后重新打开会再次提示"]
+            ]).outerHTML
+          },
+          enable: {
+            defaultValue: true,
+            label: "开启界面通知",
+            attrs: { type: "checkbox", title: "从线上拉取通知数据，命中当前界面时弹窗展示，默认开启" }
+          }
+        },
+        oncomplete() {
+          if (!this.cfg.enable || !lib.$.isInTopWindow()) {
+            return;
+          }
+          setTimeout(async () => {
+            const notices = await fetchNotices();
+            if (!notices) {
+              return;
+            }
+            await showNotices(matchNotices(notices, location.href));
+          }, 3e3);
         }
       }),
       dev: new lib.Script({
@@ -12457,6 +12824,22 @@ ${content}</tr>
   }
   const IMAGE_BASE64_CACHE_MAX = 200;
   const imageBase64Cache = /* @__PURE__ */ new Map();
+  const IMAGE_CONVERT_TIMEOUT_MS = 8e3;
+  function withTimeout(promise, ms, message2) {
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error(message2)), ms);
+      promise.then(
+        (value) => {
+          clearTimeout(timer);
+          resolve(value);
+        },
+        (error) => {
+          clearTimeout(timer);
+          reject(error);
+        }
+      );
+    });
+  }
   function imageToBase64(source) {
     const url = typeof source === "string" ? source : source.src;
     if (url && !url.startsWith("data:")) {
@@ -12477,7 +12860,7 @@ ${content}</tr>
     return convertImageToBase64(source);
   }
   function convertImageToBase64(source) {
-    return new Promise((resolve, reject) => {
+    const task = new Promise((resolve, reject) => {
       if (typeof HTMLImageElement !== "undefined" && source instanceof HTMLImageElement) {
         if (source.src.startsWith("data:")) {
           resolve(source.src);
@@ -12523,6 +12906,7 @@ ${content}</tr>
       };
       img.src = url;
     });
+    return withTimeout(task, IMAGE_CONVERT_TIMEOUT_MS, "图片转换超时");
   }
   function gmXmlHttpRequestFallback(url, resolve, reject) {
     if (typeof GM_xmlhttpRequest === "undefined") {
@@ -12533,6 +12917,7 @@ ${content}</tr>
       url,
       method: "GET",
       responseType: "blob",
+      timeout: IMAGE_CONVERT_TIMEOUT_MS,
       onload: (response) => {
         const blob = response.response;
         const reader = new FileReader();
@@ -12540,7 +12925,8 @@ ${content}</tr>
         reader.onerror = reject;
         reader.readAsDataURL(blob);
       },
-      onerror: reject
+      onerror: reject,
+      ontimeout: () => reject(new Error("图片下载超时"))
     });
   }
   function normalizeToPngDataUrl(dataUrl) {
@@ -13147,92 +13533,181 @@ ${content}</tr>
       });
     }
   }
-  const ANSWERER_CONNECT_MESSAGE_TYPE = "ocs-answerer-config";
-  const ANSWERER_CONNECT_PROTOCOL_VERSION = 1;
+  const DEFAULT_CLIENT_ID = "ocs-userscript";
+  const DEVICE_CODE_GRANT = "urn:ietf:params:oauth:grant-type:device_code";
   let provider;
-  function setAnswererConfigProvider(p) {
+  function setAnswererDeviceFlowProvider(p) {
     provider = void 0;
-    if (p && p.name && p.connectUrl) {
+    if (p && p.name && p.issuer) {
       try {
-        const url = new URL(p.connectUrl);
+        const url = new URL(p.issuer);
         if (url.protocol === "https:" || url.protocol === "http:") {
-          provider = p;
+          provider = { name: p.name, issuer: url.origin, clientId: p.clientId || DEFAULT_CLIENT_ID };
         }
       } catch {
       }
     }
   }
-  function getAnswererConfigProvider() {
+  function getAnswererDeviceFlowProvider() {
     return provider;
   }
-  function openAnswererConnect() {
-    if (!provider)
-      return null;
-    const connectUrl = new URL(provider.connectUrl);
-    connectUrl.searchParams.set("from", location.origin);
-    const width = 980;
-    const height = 720;
-    const left = Math.max(0, (screen.width - width) / 2);
-    const top2 = Math.max(0, (screen.height - height) / 2);
-    return window.open(
-      connectUrl.toString(),
-      "ocs_answerer_connect",
-      `width=${width},height=${height},left=${left},top=${top2}`
-    );
+  function tokensStoreKey() {
+    return "answerer.deviceflow.tokens." + (provider ? new URL(provider.issuer).host : "default");
   }
-  function waitForAnswererConfig(win, timeoutMs = 10 * 6e4, isAborted) {
+  function loadDeviceFlowTokens() {
     if (!provider)
-      return Promise.reject(new Error("未配置题库获取渠道"));
-    const expectedOrigin = new URL(provider.connectUrl).origin;
-    return new Promise((resolve, reject) => {
-      let finished = false;
-      const closeWin = () => {
-        try {
-          win.close();
-        } catch {
-        }
-      };
-      const cleanup = () => {
-        finished = true;
-        clearTimeout(timer);
-        clearInterval(poller);
-        window.removeEventListener("message", onMessage);
-        window.removeEventListener("pagehide", closeWin);
-      };
-      const fail = (msg) => {
-        if (!finished) {
-          cleanup();
-          reject(new Error(msg));
-        }
-      };
-      const onMessage = async (e) => {
-        if (finished || e.source !== win || e.origin !== expectedOrigin)
-          return;
-        const d = e.data;
-        if (!d || d.type !== ANSWERER_CONNECT_MESSAGE_TYPE || d.version !== ANSWERER_CONNECT_PROTOCOL_VERSION) {
-          return;
-        }
-        try {
-          const aws = await AnswerWrapperParser.from(d.config);
-          cleanup();
-          resolve(aws);
-        } catch (err) {
-          cleanup();
-          reject(err instanceof Error ? err : new Error(String(err)));
-        }
-      };
-      const timer = setTimeout(() => fail("获取题库配置超时，请重试或使用手动配置。"), timeoutMs);
-      const poller = setInterval(() => {
-        if (win.closed) {
-          fail("题库网站窗口已被关闭，请重试或使用手动配置。");
-        } else if (isAborted == null ? void 0 : isAborted()) {
-          closeWin();
-          fail("题库配置弹窗已关闭，获取已取消。");
-        }
-      }, 1e3);
-      window.addEventListener("message", onMessage);
-      window.addEventListener("pagehide", closeWin);
+      return void 0;
+    return lib.$store.get(tokensStoreKey());
+  }
+  function saveDeviceFlowTokens(tokens) {
+    lib.$store.set(tokensStoreKey(), tokens);
+  }
+  function clearDeviceFlowTokens() {
+    if (!provider)
+      return;
+    lib.$store.delete(tokensStoreKey());
+  }
+  async function deviceFlowRequest(url, opts) {
+    var _a, _b;
+    const method = (_a = opts.method) != null ? _a : "post";
+    const headers = method === "post" ? { "Content-Type": "application/x-www-form-urlencoded", ...opts.headers } : opts.headers;
+    const res = await request(url, {
+      type: "GM_xmlhttpRequest",
+      method,
+      data: (_b = opts.data) != null ? _b : {},
+      headers,
+      responseType: "text",
+      anyStatus: true
     });
+    let body = {};
+    try {
+      body = JSON.parse(res.responseText || "{}");
+    } catch {
+    }
+    return { status: res.status, body };
+  }
+  function requireProvider() {
+    if (!provider)
+      throw new Error("未注册题库授权渠道");
+    return provider;
+  }
+  function errorMessage(body, status, fallback) {
+    return (body == null ? void 0 : body.error_description) || (body == null ? void 0 : body.error) || `${fallback}（HTTP ${status}）`;
+  }
+  async function requestDeviceCode() {
+    const p = requireProvider();
+    const { status, body } = await deviceFlowRequest(`${p.issuer}/oauth/device/code`, {
+      data: { client_id: p.clientId }
+    });
+    if (status !== 200 || !body.device_code || !body.user_code) {
+      throw new Error(errorMessage(body, status, "获取设备验证码失败"));
+    }
+    return body;
+  }
+  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  async function pollDeviceToken(device, handlers = {}) {
+    var _a, _b, _c, _d, _e, _f, _g;
+    const p = requireProvider();
+    let interval = Math.max(2, (_a = device.interval) != null ? _a : 5);
+    const deadline = Date.now() + device.expires_in * 1e3;
+    while (Date.now() < deadline) {
+      if ((_b = handlers.isCancelled) == null ? void 0 : _b.call(handlers))
+        throw new Error("已取消授权。");
+      await sleep(interval * 1e3);
+      if ((_c = handlers.isCancelled) == null ? void 0 : _c.call(handlers))
+        throw new Error("已取消授权。");
+      const { status, body } = await deviceFlowRequest(`${p.issuer}/oauth/token`, {
+        data: {
+          grant_type: DEVICE_CODE_GRANT,
+          device_code: device.device_code,
+          client_id: p.clientId
+        }
+      });
+      if (status === 200 && body.access_token) {
+        const tokens = {
+          access_token: body.access_token,
+          refresh_token: body.refresh_token,
+          expires_at: Date.now() + ((_d = body.expires_in) != null ? _d : 7200) * 1e3
+        };
+        saveDeviceFlowTokens(tokens);
+        return tokens;
+      }
+      switch (body == null ? void 0 : body.error) {
+        case "authorization_pending":
+          (_e = handlers.onPending) == null ? void 0 : _e.call(handlers, interval);
+          break;
+        case "slow_down":
+          interval += 5;
+          (_f = handlers.onPending) == null ? void 0 : _f.call(handlers, interval);
+          break;
+        case "access_denied":
+          throw new Error("你已在题库站取消授权。");
+        case "expired_token":
+          throw new Error("验证码已过期，请重新获取。");
+        default:
+          if (status >= 400 && status < 500) {
+            throw new Error(errorMessage(body, status, "授权失败"));
+          }
+          (_g = handlers.onPending) == null ? void 0 : _g.call(handlers, interval);
+      }
+    }
+    throw new Error("验证码已过期，请重新获取。");
+  }
+  async function refreshDeviceFlowTokens() {
+    var _a, _b;
+    const p = requireProvider();
+    const current = loadDeviceFlowTokens();
+    if (!(current == null ? void 0 : current.refresh_token))
+      return void 0;
+    const { status, body } = await deviceFlowRequest(`${p.issuer}/oauth/token`, {
+      data: {
+        grant_type: "refresh_token",
+        refresh_token: current.refresh_token,
+        client_id: p.clientId
+      }
+    });
+    if (status === 200 && body.access_token) {
+      const tokens = {
+        access_token: body.access_token,
+        refresh_token: (_a = body.refresh_token) != null ? _a : current.refresh_token,
+        expires_at: Date.now() + ((_b = body.expires_in) != null ? _b : 7200) * 1e3
+      };
+      saveDeviceFlowTokens(tokens);
+      return tokens;
+    }
+    clearDeviceFlowTokens();
+    return void 0;
+  }
+  async function getValidDeviceFlowAccessToken() {
+    const tokens = loadDeviceFlowTokens();
+    if (!tokens)
+      return void 0;
+    if (tokens.expires_at - Date.now() > 6e4) {
+      return tokens.access_token;
+    }
+    const refreshed = await refreshDeviceFlowTokens();
+    return refreshed == null ? void 0 : refreshed.access_token;
+  }
+  async function fetchDeviceFlowAnswererConfig(accessToken) {
+    var _a;
+    const p = requireProvider();
+    const { status, body } = await deviceFlowRequest(`${p.issuer}/api/ocs/config`, {
+      method: "get",
+      headers: { Authorization: "Bearer " + accessToken }
+    });
+    if (status === 401) {
+      const err = new Error("授权已过期，请重新获取。");
+      err.expired = true;
+      throw err;
+    }
+    if (status !== 200) {
+      throw new Error(errorMessage(body, status, "获取题库配置失败"));
+    }
+    const raw = Array.isArray(body) ? body : (_a = body == null ? void 0 : body.config) != null ? _a : body;
+    return await AnswerWrapperParser.from(raw);
+  }
+  function findInsecureDeviceFlowConfigs(aws) {
+    return aws.filter((aw) => aw.type !== "GM_xmlhttpRequest").map((aw) => aw.name || aw.url || "未命名题库");
   }
   const DANGEROUS_PATTERNS = [
     { pattern: /\beval\b/, feature: "eval", reason: "动态执行任意代码" },
@@ -13652,8 +14127,7 @@ ${content}</tr>
       isWorkerWorking: false,
       questionPositionSyncHandler: {
         cx: (index) => {
-          var _a;
-          const el = (_a = document.querySelectorAll('[id*="sigleQuestionDiv"], .questionLi')) == null ? void 0 : _a.item(index);
+          const el = lib.$qsa('[id*="sigleQuestionDiv"], .questionLi')[index];
           if (el) {
             window.scrollTo({
               top: el.getBoundingClientRect().top + window.pageYOffset - 50,
@@ -13663,43 +14137,43 @@ ${content}</tr>
         },
         "zhs-gxk": (index) => {
           var _a;
-          (_a = document.querySelectorAll(".answerCard_list ul li").item(index)) == null ? void 0 : _a.click();
+          (_a = lib.$qsa(".answerCard_list ul li")[index]) == null ? void 0 : _a.click();
         },
         "zhs-xnk": (index) => {
           var _a;
-          (_a = document.querySelectorAll(".jobclassallnumber-div li[questionid]").item(index)) == null ? void 0 : _a.click();
+          (_a = lib.$qsa(".jobclassallnumber-div li[questionid]")[index]) == null ? void 0 : _a.click();
         },
         "zhs-smart": (index) => {
           var _a;
-          (_a = document.querySelectorAll('[role="treeitem"] .font-sec-style-node').item(index)) == null ? void 0 : _a.click();
+          (_a = lib.$qsa('[role="treeitem"] .font-sec-style-node')[index]) == null ? void 0 : _a.click();
         },
         "zhs-fusion": (index) => {
           var _a;
-          (_a = document.querySelectorAll(".right-box .list .item").item(index)) == null ? void 0 : _a.click();
+          (_a = lib.$qsa(".right-box .list .item")[index]) == null ? void 0 : _a.click();
         },
         "zhs-hike": (index) => {
           var _a;
-          (_a = document.querySelectorAll(".q_main_right .card_ul .card_li").item(index)) == null ? void 0 : _a.click();
+          (_a = lib.$qsa(".q_main_right .card_ul .card_li")[index]) == null ? void 0 : _a.click();
         },
         "zhs-hike-answer-training": (index) => {
           var _a;
-          (_a = document.querySelectorAll(".base-question-component").item(index)) == null ? void 0 : _a.scrollIntoView({ behavior: "smooth", block: "center" });
+          (_a = lib.$qsa(".base-question-component")[index]) == null ? void 0 : _a.scrollIntoView({ behavior: "smooth", block: "center" });
         },
         icve: (index) => {
           var _a;
-          (_a = document.querySelectorAll(`.sheet_nums [id*="sheetSeq"]`).item(index)) == null ? void 0 : _a.click();
+          (_a = lib.$qsa(`.sheet_nums [id*="sheetSeq"]`)[index]) == null ? void 0 : _a.click();
         },
         zjy: (index) => {
           var _a;
-          (_a = document.querySelectorAll(".subjectDet").item(index)) == null ? void 0 : _a.scrollIntoView({ behavior: "smooth", block: "center" });
+          (_a = lib.$qsa(".subjectDet")[index]) == null ? void 0 : _a.scrollIntoView({ behavior: "smooth", block: "center" });
         },
         icourse: (index) => {
           var _a;
-          (_a = document.querySelectorAll(".u-questionItem,[class*=questionBody]").item(index)) == null ? void 0 : _a.scrollIntoView({ behavior: "smooth", block: "center" });
+          (_a = lib.$qsa(".u-questionItem,[class*=questionBody]")[index]) == null ? void 0 : _a.scrollIntoView({ behavior: "smooth", block: "center" });
         },
         yuketang_exam: (index) => {
           var _a;
-          (_a = document.querySelectorAll(".exercise-item").item(index)) == null ? void 0 : _a.scrollIntoView({ behavior: "smooth", block: "center" });
+          (_a = lib.$qsa(".exercise-item")[index]) == null ? void 0 : _a.scrollIntoView({ behavior: "smooth", block: "center" });
         }
       }
     },
@@ -13761,14 +14235,12 @@ ${content}</tr>
             attrs: {
               type: "button"
             },
-            suffixSlot() {
-              return getAnswererConfigProvider() ? createAnswererModeDropdown() : "";
-            },
             onload() {
               const OCS_TYPE = CommonProject.scripts.settings.cfg.OCS_TYPE;
               const aws = CommonProject.scripts.settings.cfg.answererWrappers || [];
               this.value = aws.length ? aws.length + " 个可用题库（点击进入配置）" : "点击进入配置";
               const openAnswererModal = (mode) => {
+                var _a, _b;
                 const aw = CommonProject.scripts.settings.cfg.answererWrappers || [];
                 const listContainer = lib.h("div");
                 const renderAnswererList = () => {
@@ -13901,71 +14373,130 @@ ${content}</tr>
                   }
                   return true;
                 };
-                const provider2 = getAnswererConfigProvider();
+                const deviceFlowProvider = getAnswererDeviceFlowProvider();
+                const hasOfficialChannel = !!deviceFlowProvider;
+                const officialProviderName = (_a = deviceFlowProvider == null ? void 0 : deviceFlowProvider.name) != null ? _a : "";
+                let officialOrigin = (_b = deviceFlowProvider == null ? void 0 : deviceFlowProvider.issuer) != null ? _b : "";
+                try {
+                  officialOrigin = new URL(officialOrigin).origin;
+                } catch {
+                }
                 const { el: connectStatus, setStatus: setConnectStatus } = createStatusBox();
-                const connectHero = provider2 ? (() => {
-                  let origin = provider2.connectUrl;
-                  try {
-                    origin = new URL(provider2.connectUrl).origin;
-                  } catch {
+                const connectHero = hasOfficialChannel ? createHero({
+                  icon: "🚀",
+                  title: "一键获取题库配置",
+                  subtitle: "打开题库网站核对验证码即可，配置经加密通道自动同步，不在当前页面暴露",
+                  extra: lib.h("span", [
+                    "题库源：",
+                    lib.h("b", officialProviderName),
+                    "　官网：",
+                    lib.h("a", { href: officialOrigin, target: "_blank" }, officialOrigin)
+                  ])
+                }) : void 0;
+                const connectSteps = hasOfficialChannel ? createSteps(["获取验证码并打开题库授权页", "在题库站核对验证码并授权", "自动获取并保存配置"]) : void 0;
+                let setMainBtnLoading = () => void 0;
+                let currentDevice;
+                let deviceTimer;
+                const stopDeviceCountdown = () => {
+                  if (deviceTimer) {
+                    clearInterval(deviceTimer);
+                    deviceTimer = void 0;
                   }
-                  return createHero({
-                    icon: "🚀",
-                    title: "一键获取题库配置",
-                    subtitle: "打开题库网站并登录即可，配置自动回填，无需手动复制粘贴",
-                    extra: lib.h("span", [
-                      "题库源：",
-                      lib.h("b", provider2.name),
-                      "　官网：",
-                      lib.h("a", { href: origin, target: "_blank" }, origin)
-                    ])
-                  });
-                })() : void 0;
-                const connectSteps = provider2 ? createSteps(["点击下方获取按钮、打开题库小窗", "完成登录", "自动回填保存"]) : void 0;
-                const connectButton = provider2 ? lib.h("button", "点击前往获取题库", (btn) => {
-                  btn.className = "aw-connect-btn" + (aw.length ? "" : " lg");
-                  const defaultLabel = "点击前往获取题库";
-                  const setBtnLoading = (loading) => {
-                    btn.disabled = loading;
-                    btn.innerHTML = loading ? `${loadingSpinSvg}获取中 ...` : defaultLabel;
+                };
+                const deviceCodeText = lib.h("span", { className: "aw-deviceflow-code" });
+                const deviceCountdown = lib.h("span", { className: "aw-deviceflow-countdown" });
+                const devicePanel = deviceFlowProvider ? lib.h("div", { className: "aw-deviceflow-panel", style: { display: "none" } }, [
+                  lib.h("div", { className: "aw-deviceflow-title" }, "请在题库站授权页核对以下验证码："),
+                  lib.h("div", { className: "aw-deviceflow-code-row" }, [
+                    deviceCodeText,
+                    lib.h("button", "复制", (btn) => {
+                      btn.className = "base-style-button-secondary";
+                      btn.onclick = () => {
+                        navigator.clipboard.writeText(deviceCodeText.textContent || "");
+                        lib.$message.success({ content: "验证码已复制" });
+                      };
+                    })
+                  ]),
+                  lib.h("div", { className: "aw-deviceflow-actions" }, [
+                    lib.h("button", "打开题库授权页", (btn) => {
+                      btn.className = "modal-confirm-button";
+                      btn.style.padding = "4px 12px";
+                      btn.onclick = () => {
+                        const url = (currentDevice == null ? void 0 : currentDevice.verification_uri_complete) || (currentDevice == null ? void 0 : currentDevice.verification_uri);
+                        if (url) {
+                          window.open(url, "ocs_answerer_deviceflow", "width=980,height=720");
+                        }
+                      };
+                    }),
+                    deviceCountdown
+                  ])
+                ]) : void 0;
+                const startDeviceCountdown = (expiresInSec) => {
+                  stopDeviceCountdown();
+                  const deadline = Date.now() + expiresInSec * 1e3;
+                  const tick = () => {
+                    const left = Math.max(0, Math.round((deadline - Date.now()) / 1e3));
+                    const mm = String(Math.floor(left / 60)).padStart(2, "0");
+                    const ss = String(left % 60).padStart(2, "0");
+                    deviceCountdown.textContent = `验证码有效期 ${mm}:${ss}`;
+                    if (left <= 0) {
+                      stopDeviceCountdown();
+                    }
                   };
-                  btn.onclick = async () => {
-                    var _a;
-                    const win = openAnswererConnect();
-                    if (!win) {
+                  tick();
+                  deviceTimer = window.setInterval(tick, 1e3);
+                };
+                const runDeviceFlow = async () => {
+                  var _a2;
+                  if (!deviceFlowProvider || !devicePanel)
+                    return;
+                  setMainBtnLoading(true, "获取验证码中 ...");
+                  try {
+                    currentDevice = await requestDeviceCode();
+                    deviceCodeText.textContent = currentDevice.user_code;
+                    devicePanel.style.display = "";
+                    startDeviceCountdown(currentDevice.expires_in);
+                    setConnectStatus("⏳ 请点击「打开题库授权页」，在题库站核对验证码并完成授权…", "info");
+                    const tokens = await pollDeviceToken(currentDevice, {
+                      onPending: (sec) => setConnectStatus(`⏳ 等待授权中（每 ${sec} 秒自动检测）…`, "info"),
+                      isCancelled: () => !(modal2 == null ? void 0 : modal2.isConnected)
+                    });
+                    setConnectStatus("✔ 授权成功，正在获取题库配置…", "info");
+                    const aws2 = await fetchDeviceFlowAnswererConfig(tokens.access_token);
+                    const insecure = findInsecureDeviceFlowConfigs(aws2);
+                    if (insecure.length) {
                       setConnectStatus(
-                        "⚠️ 弹窗被浏览器拦截，请允许本站弹窗后重试，或点击题库配置旁的「⋯」选择「自定义题库」手动配置。",
+                        `⚠️ 题库站下发的配置不符合安全规范（${insecure.join(
+                          "、"
+                        )} 未使用安全请求通道），已拒绝保存，请联系题库站修复。`,
                         "error"
                       );
                       return;
                     }
-                    setBtnLoading(true);
-                    setConnectStatus("⏳ 正在等待您在题库网站完成登录，登录后配置将自动回填保存。", "info");
-                    try {
-                      const aws2 = await waitForAnswererConfig(win, void 0, () => !(modal2 == null ? void 0 : modal2.isConnected));
-                      select.value = "默认";
-                      textarea.value = JSON.stringify(aws2, null, 4);
-                      const saved = await applyAws(aws2, false);
-                      if (saved) {
-                        await new Promise((resolve) => setTimeout(resolve, 1e3));
-                        for (let i = 3; i > 0; i--) {
-                          setConnectStatus(`✅ 题库配置已保存，${i} 秒后自动关闭小窗…`, "success");
-                          await new Promise((resolve) => setTimeout(resolve, 1e3));
-                        }
-                        setConnectStatus("✅ 题库配置已保存，重新答题或刷新界面 即可生效。", "success");
-                        try {
-                          win.close();
-                        } catch {
-                        }
-                      } else {
-                        setConnectStatus("⚠️ 配置未保存，请根据提示处理后重试。", "error");
-                      }
-                    } catch (e) {
-                      setConnectStatus("⚠️ " + ((_a = e == null ? void 0 : e.message) != null ? _a : "获取题库配置失败"), "error");
-                    } finally {
-                      setBtnLoading(false);
+                    select.value = "默认";
+                    textarea.value = JSON.stringify(aws2, null, 4);
+                    const saved = await applyAws(aws2, false);
+                    if (saved) {
+                      devicePanel.style.display = "none";
+                      setConnectStatus("✅ 题库配置已保存，重新答题或刷新界面 即可生效。", "success");
+                    } else {
+                      setConnectStatus("⚠️ 配置未保存，请根据提示处理后重试。", "error");
                     }
+                  } catch (e) {
+                    setConnectStatus("⚠️ " + ((_a2 = e == null ? void 0 : e.message) != null ? _a2 : "获取题库配置失败"), "error");
+                  } finally {
+                    stopDeviceCountdown();
+                    setMainBtnLoading(false);
+                  }
+                };
+                const connectButton = hasOfficialChannel ? lib.h("button", "点击获取题库配置", (btn) => {
+                  btn.className = "aw-connect-btn" + (aw.length ? "" : " lg");
+                  const defaultLabel = "点击获取题库配置";
+                  setMainBtnLoading = (loading, label) => {
+                    btn.disabled = loading;
+                    btn.innerHTML = loading ? `${loadingSpinSvg}${label != null ? label : "获取中 ..."}` : defaultLabel;
                   };
+                  btn.onclick = () => runDeviceFlow();
                 }) : void 0;
                 const pasteHelper = lib.h(
                   "div",
@@ -14005,6 +14536,20 @@ ${content}</tr>
                   ]
                 );
                 const manualNotes = lib.$ui.notes([
+                  ...deviceFlowProvider ? [
+                    [
+                      lib.h("div", { style: { marginBottom: "8px" } }, [
+                        lib.h("button", "🚀 一键获取题库配置", (btn) => {
+                          btn.className = "aw-connect-btn";
+                          btn.title = `${deviceFlowProvider.name}：打开题库网站核对验证码即可，配置经加密通道自动同步，不在当前页面暴露`;
+                          btn.onclick = () => {
+                            modal2 == null ? void 0 : modal2.remove();
+                            openAnswererModal("official");
+                          };
+                        })
+                      ])
+                    ]
+                  ] : [],
                   ...OCS_TYPE === "common" ? [
                     [
                       lib.h(
@@ -14074,8 +14619,8 @@ ${content}</tr>
                               ]),
                               confirmButtonText: "切换至 TikuAdapter 解析器，并识别接口地址",
                               onConfirm() {
-                                var _a;
-                                const origin = ((_a = textarea.value.match(/http:\/\/(.+)\/adapter-service\/search/)) == null ? void 0 : _a[1]) || "";
+                                var _a2;
+                                const origin = ((_a2 = textarea.value.match(/http:\/\/(.+)\/adapter-service\/search/)) == null ? void 0 : _a2[1]) || "";
                                 textarea.value = `http://${origin}/adapter-service/search`;
                                 select.value = "TikuAdapter";
                               }
@@ -14137,8 +14682,14 @@ ${content}</tr>
                 ]);
                 let modalContent;
                 let modalFooter;
-                if (mode === "official" && provider2 && connectHero && connectButton && connectSteps) {
-                  const connectPanel = lib.h("div", [connectHero, connectSteps, connectStatus, listContainer]);
+                if (mode === "official" && hasOfficialChannel && connectHero && connectButton && connectSteps) {
+                  const connectPanel = lib.h("div", [
+                    connectHero,
+                    connectSteps,
+                    ...devicePanel ? [devicePanel] : [],
+                    connectStatus,
+                    listContainer
+                  ]);
                   const connectFooter = lib.h(
                     "div",
                     {
@@ -14221,8 +14772,7 @@ ${content}</tr>
                   }, 1e3);
                 }
               };
-              this.onclick = () => openAnswererModal(getAnswererConfigProvider() ? "official" : "custom");
-              this.openAnswererModal = openAnswererModal;
+              this.onclick = () => openAnswererModal("custom");
             }
           },
           upload: {
@@ -14287,18 +14837,36 @@ ${content}</tr>
             ],
             attrs: { title: "每行一个，随机填入", style: { minWidth: "200px", minHeight: "50px" } },
             onload(el) {
-              el.addEventListener("change", () => {
+              el.provider.addEventListener("blur", () => {
                 if (String(el.value).trim() === "") {
-                  el.value = el.defaultValue;
+                  el.reset();
                 }
               });
-            }
+            },
+            suffixSlot: (_, el) => createConfigResetBtn(el)
           },
           advancedSettings: {
             ...dropdownStyle,
             defaultValue: false,
             label: "高级设置",
             attrs: { type: "checkbox", title: "请谨慎使用高级设置，可能会影响答题效果，小白在未理解的情况下谨慎调整。" }
+          },
+          showSearchLog: {
+            showIf: "common.settings.advancedSettings",
+            elementClassName: "config-details",
+            label: "显示搜题消息",
+            defaultValue: true,
+            attrs: { type: "checkbox", title: "自动搜题时在页面上显示题目气泡消息。关闭后仍可在搜索结果面板查看结果。" }
+          },
+          imageOptimize: {
+            showIf: "common.settings.advancedSettings",
+            elementClassName: "config-details",
+            label: "图片题优化",
+            attrs: {
+              type: "checkbox",
+              title: `遇到图片题解析图片成 Base64 上传给题库，防止遇到防盗链等问题无法加载。需题库配置支持（POST 方法且引用了 \${images} / \${suggestion_title} / \${suggestion_options} 字段），否则需重新配置题库。原题 title / options 不会被修改。`
+            },
+            defaultValue: true
           },
           thread: {
             showIf: "common.settings.advancedSettings",
@@ -14311,17 +14879,8 @@ ${content}</tr>
               max: 3,
               title: "同一时间内答题线程工作的数量（例子：三个线程则代表一秒内同时搜索三道题），过多可能导致题库服务器压力过大，请适当调低。"
             },
-            defaultValue: 1
-          },
-          imageOptimize: {
-            showIf: "common.settings.advancedSettings",
-            elementClassName: "config-details",
-            label: "图片题优化",
-            attrs: {
-              type: "checkbox",
-              title: `遇到图片题解析图片成 Base64 上传给题库，防止遇到防盗链等问题无法加载。需题库配置支持（POST 方法且引用了 \${images} / \${suggestion_title} / \${suggestion_options} 字段），否则需重新配置题库。原题 title / options 不会被修改。`
-            },
-            defaultValue: true
+            defaultValue: 1,
+            suffixSlot: (_, el) => createConfigResetBtn(el)
           },
           answerWrapperHandlerTimeout: {
             showIf: "common.settings.advancedSettings",
@@ -14334,7 +14893,8 @@ ${content}</tr>
               max: 3 * 60,
               title: "搜题超时时间，单位为秒，超过这个时间直接放弃，进行下一题搜索。"
             },
-            defaultValue: 120
+            defaultValue: 120,
+            suffixSlot: (_, el) => createConfigResetBtn(el)
           },
           stopSecondWhenFinish: {
             showIf: "common.settings.advancedSettings",
@@ -14347,7 +14907,8 @@ ${content}</tr>
               max: 9999,
               title: "自动答题脚本结束后暂停的时间（方便查看和检查）。"
             },
-            defaultValue: 3
+            defaultValue: 3,
+            suffixSlot: (_, el) => createConfigResetBtn(el)
           },
           period: {
             showIf: "common.settings.advancedSettings",
@@ -14360,23 +14921,32 @@ ${content}</tr>
               max: 60,
               title: "每道题的搜题间隔时间，不建议太低，避免增加服务器压力。"
             },
-            defaultValue: 3
+            defaultValue: 3,
+            suffixSlot: (_, el) => createConfigResetBtn(el)
           },
           answerSeparators: {
             showIf: "common.settings.advancedSettings",
             elementClassName: "config-details",
             label: "答案分隔符",
             attrs: {
-              title: "分隔答案的符号，例如：答案1#答案2#答案3，分隔符为 #， 使用英文逗号进行隔开 : ',' "
+              title: "⚠️非开发人员禁止乱改，除非您很清楚自己的行为，否则可能出现答案显示错乱的情况\n- 分隔答案的符号，例如：答案1#答案2#答案3，分隔符为 #\n- 每个分隔符请使用英文逗号(,)进行隔开"
             },
             defaultValue: ["===", "#", "---", "###", "|", ";", "；"].join(","),
             onload(el) {
-              el.addEventListener("change", () => {
+              el.provider.addEventListener("blur", () => {
                 if (String(el.value).trim() === "") {
                   el.value = el.defaultValue;
+                } else {
+                  el.value = String(el.value).trim();
+                  console.log("String(el.value).split(", ").length", String(el.value).split(",").length);
+                  if (String(el.value).split(",").length < 2) {
+                    lib.$message.warn("分隔符设置有误，已重置为默认值");
+                    el.reset();
+                  }
                 }
               });
-            }
+            },
+            suffixSlot: (_, el) => createConfigResetBtn(el)
           },
           redundanceWordsText: {
             showIf: "common.settings.advancedSettings",
@@ -14409,11 +14979,12 @@ ${content}</tr>
               style: { minWidth: "200px", minHeight: "50px" }
             },
             onload(el) {
-              el.addEventListener("change", () => {
+              el.provider.addEventListener("blur", () => {
                 if (String(el.value).trim() === "")
-                  el.value = el.defaultValue;
+                  el.reset();
               });
-            }
+            },
+            suffixSlot: (_, el) => createConfigResetBtn(el)
           },
           notification: {
             separator: "其他",
@@ -14462,11 +15033,14 @@ ${content}</tr>
             notificationBySetting: (content, opts) => {
               var _a;
               if (this.cfg.notification !== "no-notify") {
+                const default_click = () => window.focus();
                 lib.$gm.notification(content, {
                   extraTitle: opts == null ? void 0 : opts.extraTitle,
                   duration: (_a = opts == null ? void 0 : opts.duration) != null ? _a : 30,
                   important: this.cfg.notification === "all",
-                  silent: this.cfg.notification === "only-notify"
+                  silent: this.cfg.notification === "only-notify",
+                  onclick: (opts == null ? void 0 : opts.ondone) || default_click,
+                  ondone: (opts == null ? void 0 : opts.ondone) || default_click
                 });
               }
             },
@@ -14774,20 +15348,21 @@ ${content}</tr>
           panel.body.replaceChildren(this.methods.createWorkResultsPanel());
         },
         oncomplete() {
-          let working_msg;
-          CommonProject.scripts.workResults.on("work-state-change", (workerState) => {
-            if (workerState === "start") {
-              working_msg == null ? void 0 : working_msg.remove();
-              working_msg = lib.$message.info({ content: loadingSpinSvg + " 正在搜题中...", duration: 0 });
-            } else {
-              working_msg == null ? void 0 : working_msg.remove();
-              working_msg = void 0;
+          const settings = CommonProject.scripts.settings;
+          let searchMessage;
+          const syncSearchMessage = () => {
+            if (!settings.cfg.showSearchLog || !state$6.workResult.isWorkerWorking) {
+              searchMessage == null ? void 0 : searchMessage.remove();
+              searchMessage = void 0;
+            } else if (!(searchMessage == null ? void 0 : searchMessage.isConnected)) {
+              searchMessage = lib.$message.info({ content: loadingSpinSvg + " 正在搜题中...", duration: 0 });
             }
-          });
+          };
+          settings.onConfigChange("showSearchLog", syncSearchMessage);
+          CommonProject.scripts.workResults.on("work-state-change", syncSearchMessage);
           CommonProject.scripts.workResults.on("work-current-result-change", (cur) => {
-            if (cur.searching) {
-              if (working_msg)
-                working_msg.innerHTML = loadingSpinSvg + ` 正在搜题 ${formatQuestionForMessage(cur.question)}`;
+            if (cur.searching && (searchMessage == null ? void 0 : searchMessage.isConnected) && settings.cfg.showSearchLog) {
+              searchMessage.innerHTML = loadingSpinSvg + ` 正在搜题 ${formatQuestionForMessage(cur.question)}`;
             }
           });
         }
@@ -15095,7 +15670,20 @@ ${content}</tr>
       ["1", "1 x"],
       ["1.25", "1.25 x"],
       ["1.5", "1.5 x"]
-    ]
+    ],
+    showIf: () => !lib.$gm.isInGMContext() || location.origin.includes("polymas.com") === false
+  };
+  const hikePlaybackRate = {
+    label: "AI教学中心视频倍速",
+    tag: "select",
+    defaultValue: "1.0",
+    options: [
+      ["1.0", "1.0 x"],
+      ["1.25", "1.25 x"],
+      ["1.5", "1.5 x"],
+      ["2.0", "2.0 x"]
+    ],
+    showIf: () => !lib.$gm.isInGMContext() || location.origin.includes("polymas.com")
   };
   const reloadWhenError = {
     label: "视频黑屏时自动刷新",
@@ -15171,6 +15759,7 @@ ${content}</tr>
   const studyCenterConfigs = {
     notes: studyNotes$1,
     playbackRate: playbackRate$1,
+    hikePlaybackRate,
     volume,
     definition,
     restudy,
@@ -15231,7 +15820,8 @@ ${content}</tr>
     const res = await new Promise((resolve, reject) => {
       let timeoutId;
       const interval = setInterval(() => {
-        const video = ((options == null ? void 0 : options.root) || document).querySelector(
+        const video = lib.$qs(
+          (options == null ? void 0 : options.root) || document,
           `${(options == null ? void 0 : options.videoSelector) || "video"},${(options == null ? void 0 : options.audioSelector) || "audio"}`
         );
         if (video && (!(options == null ? void 0 : options.filter) || options.filter(video))) {
@@ -15251,11 +15841,16 @@ ${content}</tr>
   }
   function waitForElement(selector, opts) {
     return waitFor(() => {
-      return typeof selector === "function" ? selector() : document.querySelector(selector);
+      return typeof selector === "function" ? selector() : lib.$qs(selector);
     }, opts);
   }
   function waitFor(predicate, opts) {
     const { timeout_seconds, check_period_ms = 1e3, timeout_message } = opts != null ? opts : {};
+    if (timeout_seconds && timeout_seconds > 1e3) {
+      throw new Error(
+        `wait for timeout_seconds error: seconds must be less than 1000 (timeout_seconds=${timeout_seconds})`
+      );
+    }
     return new Promise((resolve, reject) => {
       let timeoutId;
       let isRunning = false;
@@ -15353,14 +15948,14 @@ ${content}</tr>
     }
     getCourseName() {
       var _a;
-      return ((_a = lib.$el(".source-name")) == null ? void 0 : _a.textContent) || "无名称";
+      return ((_a = lib.$qs(".source-name")) == null ? void 0 : _a.textContent) || "无名称";
     }
     getChapterName(root2) {
       var _a;
       return ((_a = root2.querySelector(".catalogue_title")) == null ? void 0 : _a.textContent) || "未知章节";
     }
     getNext(opts) {
-      const videoItems = Array.from(document.querySelectorAll(".clearfix.video"));
+      const videoItems = lib.$qsa(".clearfix.video");
       const current_index = videoItems.findIndex((item) => item.classList.contains("current_play"));
       return videoItems.find((item, index) => {
         const is_finish = !!item.querySelector(".time_icofinish");
@@ -15368,7 +15963,7 @@ ${content}</tr>
       });
     }
     getCurrentHandel() {
-      const videoItems = Array.from(document.querySelectorAll(".clearfix.video"));
+      const videoItems = lib.$qsa(".clearfix.video");
       return videoItems.find((item) => item.classList.contains("current_play"));
     }
     async switchPlaybackRate(rate) {
@@ -15379,8 +15974,8 @@ ${content}</tr>
         $msgwc.warn("找不到切换按钮、倍速切换功能将跳过");
         return;
       }
-      const controlsBar = lib.$el(".controlsBar");
-      const sl = lib.$el(".speedList");
+      const controlsBar = lib.$qs(".controlsBar");
+      const sl = lib.$qs(".speedList");
       if (controlsBar && sl) {
         controlsBar.style.display = "block";
         sl.style.display = "block";
@@ -15389,7 +15984,7 @@ ${content}</tr>
         if (this.remotePage) {
           await this.remotePage.click(selector);
         } else {
-          (_a = document.querySelector(selector)) == null ? void 0 : _a.click();
+          (_a = lib.$qs(selector)) == null ? void 0 : _a.click();
         }
       }
     }
@@ -15400,13 +15995,13 @@ ${content}</tr>
         $msgwc.warn("找不到切换按钮、倍速切换功能将跳过");
         return;
       }
-      const controlsBar = lib.$el(".controlsBar");
-      const dl = lib.$el(".definiLines");
+      const controlsBar = lib.$qs(".controlsBar");
+      const dl = lib.$qs(".definiLines");
       if (controlsBar && dl) {
         controlsBar.style.display = "block";
         dl.style.display = "block";
         const selector = `.definiLines .${definition2}:not(.active)`;
-        const el = document.querySelector(selector);
+        const el = lib.$qs(selector);
         if (el) {
           if (this.remotePage) {
             await this.remotePage.click(selector);
@@ -15418,12 +16013,12 @@ ${content}</tr>
     }
     hasJob() {
       var _a;
-      return ((_a = lib.$$el(".clearfix.video")) == null ? void 0 : _a.length) > 0;
+      return ((_a = lib.$qsa(".clearfix.video")) == null ? void 0 : _a.length) > 0;
     }
     async hideDialog() {
       this.dialogHandling = true;
       await waitForElement(".el-dialog__wrapper", { timeout_seconds: 3 }).then(() => {
-        lib.$$el(".el-dialog__wrapper").forEach((dialog) => {
+        lib.$qsa(".el-dialog__wrapper").forEach((dialog) => {
           dialog.remove();
         });
       }).catch(() => {
@@ -15434,9 +16029,9 @@ ${content}</tr>
     async handleTestDialog() {
       this.dialogHandling = true;
       const selector = "#playTopic-dialog .el-pager .number";
-      await waitForElement(() => document.querySelector(selector)).then(async () => {
+      await waitForElement(() => lib.$qs(selector)).then(async () => {
         var _a, _b;
-        const items = Array.from(document.querySelectorAll("#playTopic-dialog .el-pager .number"));
+        const items = lib.$qsa("#playTopic-dialog .el-pager .number");
         if (items.length) {
           this.dialogHandling = true;
           try {
@@ -15445,7 +16040,7 @@ ${content}</tr>
                 item.click();
                 await lib.$.sleep(500);
               }
-              const options = lib.$$el("#playTopic-dialog ul .topic-item");
+              const options = lib.$qsa("#playTopic-dialog ul .topic-item");
               if (options.length !== 0) {
                 await waitForCaptcha();
                 $render.moveToEdge();
@@ -15455,7 +16050,7 @@ ${content}</tr>
                 if (this.remotePage) {
                   await this.remotePage.click(btn_selector);
                 } else {
-                  (_a = lib.$el(btn_selector)) == null ? void 0 : _a.click();
+                  (_a = lib.$qs(btn_selector)) == null ? void 0 : _a.click();
                 }
                 await lib.$.sleep(1e3);
               }
@@ -15465,7 +16060,7 @@ ${content}</tr>
             if (this.remotePage) {
               await this.remotePage.click(close_btn_selector);
             } else {
-              (_b = lib.$el(close_btn_selector)) == null ? void 0 : _b.click();
+              (_b = lib.$qs(close_btn_selector)) == null ? void 0 : _b.click();
             }
           } catch (e) {
             $msgwc.error("处理弹窗测验时报错：" + String(e));
@@ -15486,7 +16081,7 @@ ${content}</tr>
       return "智慧课程-AI";
     }
     getChapterName(root2) {
-      const is_resource_box_mode = !!document.querySelector(".resource-box");
+      const is_resource_box_mode = !!lib.$qs(".resource-box");
       if (is_resource_box_mode) {
         const card_name = root2.querySelector(".file-name");
         if (card_name) {
@@ -15496,10 +16091,10 @@ ${content}</tr>
       return super.getChapterName(root2);
     }
     getNext(opts) {
-      const is_resource_box_mode = !!document.querySelector(".resource-box");
+      const is_resource_box_mode = !!lib.$qs(".resource-box");
       if (is_resource_box_mode) {
         const getNextCard = () => {
-          const cards = Array.from(document.querySelectorAll(".resources-item"));
+          const cards = lib.$qsa(".resources-item");
           let target_el;
           let start2 = false;
           for (let index = 0; index < cards.length; index++) {
@@ -15527,7 +16122,7 @@ ${content}</tr>
           return next_card;
         }
       }
-      let videoItems = Array.from(document.querySelectorAll(".clearfix.video")).filter((el) => {
+      let videoItems = lib.$qsa(".clearfix.video").filter((el) => {
         if (is_resource_box_mode) {
           return !!el.querySelector(".resource-box");
         }
@@ -15567,7 +16162,7 @@ ${content}</tr>
   class StudyPlusH5 extends StudyVideoH5 {
     getCourseName() {
       var _a, _b, _c;
-      return ((_c = (_b = (_a = lib.$el(".top-back-box > span:nth-child(2)")) == null ? void 0 : _a.textContent) == null ? void 0 : _b.match(/课程名称：(.+)/)) == null ? void 0 : _c[1]) || "无名称";
+      return ((_c = (_b = (_a = lib.$qs(".top-back-box > span:nth-child(2)")) == null ? void 0 : _a.textContent) == null ? void 0 : _b.match(/课程名称：(.+)/)) == null ? void 0 : _c[1]) || "无名称";
     }
     getChapterName(item) {
       var _a;
@@ -15575,15 +16170,13 @@ ${content}</tr>
     }
     hasJob() {
       var _a;
-      return ((_a = lib.$$el(".child-main")) == null ? void 0 : _a.length) > 0;
+      return ((_a = lib.$qsa(".child-main")) == null ? void 0 : _a.length) > 0;
     }
     getNext(opts) {
-      let videoItems = Array.from(document.querySelectorAll(".child-main")).filter(
-        (el) => {
-          var _a;
-          return (_a = el.parentElement) == null ? void 0 : _a.querySelector(".child-time");
-        }
-      );
+      let videoItems = lib.$qsa(".child-main").filter((el) => {
+        var _a;
+        return (_a = el.parentElement) == null ? void 0 : _a.querySelector(".child-time");
+      });
       console.log(videoItems);
       if (!opts.restudy) {
         videoItems = videoItems.filter((el) => {
@@ -15603,11 +16196,11 @@ ${content}</tr>
       return videoItems[0];
     }
     async handleTestDialog(remotePage) {
-      const question_box = lib.$el(".ai-test-question-wrapper");
-      const done = lib.$el(".ai-test-question-wrapper .done");
+      const question_box = lib.$qs(".ai-test-question-wrapper");
+      const done = lib.$qs(".ai-test-question-wrapper .done");
       if (question_box) {
         lib.$message.info("正在关闭弹窗测验...（随机选择，不接入题库）");
-        const close_btn = lib.$el(".close-box", question_box);
+        const close_btn = lib.$qs(question_box, ".close-box");
         if (done) {
           if (close_btn) {
             if (remotePage) {
@@ -15617,7 +16210,7 @@ ${content}</tr>
             }
           }
         } else {
-          const options = lib.$$el(".options .option", question_box);
+          const options = lib.$qsa(question_box, ".options .option");
           if (options.length !== 0) {
             await waitForCaptcha();
             $render.moveToEdge();
@@ -15631,7 +16224,7 @@ ${content}</tr>
             await lib.$.sleep(1e3);
           }
           await lib.$.sleep(1e3);
-          const submit_btn = lib.$el(".submit-btn .submits");
+          const submit_btn = lib.$qs(".submit-btn .submits");
           if (submit_btn) {
             if (remotePage) {
               await remotePage.click(submit_btn);
@@ -15656,17 +16249,17 @@ ${content}</tr>
   class WishdomH5 extends StudyVideoH5 {
     getCourseName() {
       var _a, _b, _c;
-      return ((_c = (_b = (_a = lib.$el(".course-name")) == null ? void 0 : _a.textContent) == null ? void 0 : _b.match(/课程名称：(.+)/)) == null ? void 0 : _c[1]) || "无名称";
+      return ((_c = (_b = (_a = lib.$qs(".course-name")) == null ? void 0 : _a.textContent) == null ? void 0 : _b.match(/课程名称：(.+)/)) == null ? void 0 : _c[1]) || "无名称";
     }
     getChapterName(item) {
       return item.textContent || "未知章节";
     }
     hasJob() {
       var _a;
-      return ((_a = lib.$$el(".chapter-content .chapter-content-second")) == null ? void 0 : _a.length) > 0;
+      return ((_a = lib.$qsa(".chapter-content .chapter-content-second")) == null ? void 0 : _a.length) > 0;
     }
     getNext(opts) {
-      let jobs = Array.from(document.querySelectorAll(".chapter-content .chapter-item"));
+      let jobs = lib.$qsa(".chapter-content .chapter-item");
       jobs = jobs.map((el) => {
         const children = el.querySelectorAll(".chapter-content-second");
         if (children.length > 0) {
@@ -15694,9 +16287,9 @@ ${content}</tr>
     }
     async handleTestDialog(remotePage) {
       this.dialogHandling = true;
-      await waitForElement(() => document.querySelector(".ai-class-exercise-dialog, .el-dialog")).then(async () => {
+      await waitForElement(() => lib.$qs(".ai-class-exercise-dialog, .el-dialog")).then(async () => {
         const close = async () => {
-          const close_btn = lib.$el(".ai-class-exercise-dialog .header-icon");
+          const close_btn = lib.$qs(".ai-class-exercise-dialog .header-icon");
           if (close_btn) {
             if (remotePage) {
               await remotePage.hover(".ai-class-exercise-dialog .header-icon");
@@ -15706,11 +16299,11 @@ ${content}</tr>
             }
           }
         };
-        if (document.querySelector(".ai-class-exercise-dialog button.is-finish")) {
+        if (lib.$qs(".ai-class-exercise-dialog button.is-finish")) {
           await close();
           return;
         }
-        const options = lib.$$el(".ques-list .item .option");
+        const options = lib.$qsa(".ques-list .item .option");
         if (options.length === 0) {
           await close();
           return;
@@ -15730,7 +16323,7 @@ ${content}</tr>
           await lib.$.sleep(1e3);
         }
         await lib.$.sleep(1e3);
-        const submit_btn = lib.$el(".ai-class-exercise-dialog .el-dialog__footer .el-button.btn");
+        const submit_btn = lib.$qs(".ai-class-exercise-dialog .el-dialog__footer .el-button.btn");
         if (submit_btn) {
           if (remotePage) {
             await remotePage.hover(".ai-class-exercise-dialog .el-dialog__footer .el-button.btn");
@@ -15757,16 +16350,13 @@ ${content}</tr>
       return item.textContent || "未知章节";
     }
     hasJob() {
-      var _a;
-      return ((_a = document.querySelectorAll(".source-icon")) == null ? void 0 : _a.length) > 0;
+      return lib.$qsa(".source-icon").length > 0;
     }
     getNext(opts) {
-      let jobs = Array.from(document.querySelectorAll(".source-icon")).map(
-        (el) => {
-          var _a;
-          return (_a = el.parentElement) == null ? void 0 : _a.parentElement;
-        }
-      );
+      let jobs = lib.$qsa(".source-icon").map((el) => {
+        var _a;
+        return (_a = el.parentElement) == null ? void 0 : _a.parentElement;
+      });
       console.log(jobs);
       if (!opts.restudy) {
         jobs = jobs.filter((el) => {
@@ -15788,28 +16378,33 @@ ${content}</tr>
   class HikeV2 extends StudyVideoH5 {
     getCourseName() {
       var _a;
-      return ((_a = document.querySelector(".header-title-wrap")) == null ? void 0 : _a.textContent) || "无名称";
+      return ((_a = lib.$qs(".header-title-wrap")) == null ? void 0 : _a.textContent) || "无名称";
     }
     getChapterName() {
       var _a;
-      return ((_a = document.querySelector(".el-tree-node.is-current .file-name")) == null ? void 0 : _a.textContent) || "未知章节";
+      return ((_a = lib.$qs(".el-tree-node.is-current .file-name")) == null ? void 0 : _a.textContent) || "未知章节";
     }
     hasJob() {
-      var _a;
-      return ((_a = document.querySelectorAll(".el-tree-node")) == null ? void 0 : _a.length) > 0;
+      return lib.$qsa(".el-tree-node").length > 0;
+    }
+    getJobs() {
+      return lib.$qsa(".el-tree-node").filter((e) => {
+        var _a;
+        return ((_a = e.querySelector(".el-tree-node__children")) == null ? void 0 : _a.children.length) === 0;
+      });
     }
     getNext(opts) {
-      const jobs = Array.from(document.querySelectorAll(".el-tree-node")).filter(
-        (e) => {
-          var _a;
-          return ((_a = e.querySelector(".el-tree-node__children")) == null ? void 0 : _a.children.length) === 0;
-        }
-      );
+      const jobs = this.getJobs();
       const current_index = jobs.findIndex((job) => job.classList.contains("is-current"));
       return jobs.find((job, i) => {
         const is_finish = job.querySelector("label.success");
-        return i > current_index && (opts.restudy || is_finish);
+        return i > current_index && (opts.restudy || !is_finish);
       });
+    }
+    getCurrentHandel() {
+      const jobs = this.getJobs();
+      const current_index = jobs.findIndex((job) => job.classList.contains("is-current"));
+      return jobs[current_index];
     }
   }
   const ZHSProject = lib.Project.create({
@@ -15882,7 +16477,7 @@ ${content}</tr>
                 btn.style.marginRight = "12px";
                 btn.onclick = () => {
                   var _a;
-                  const href = ((_a = document.querySelector("[href*=stuLearnReportNew]")) == null ? void 0 : _a.getAttribute("href")) || "";
+                  const href = ((_a = lib.$qs("[href*=stuLearnReportNew]")) == null ? void 0 : _a.getAttribute("href")) || "";
                   if (href) {
                     lib.$modal.alert({
                       title: "规律学习检测",
@@ -16062,7 +16657,7 @@ ${content}</tr>
           processor.hideDialog();
           processor.handleTestDialog(processor.remotePage);
           setInterval(async () => {
-            lib.$$el(".v-modal,.mask").forEach((modal2) => {
+            lib.$qsa(".v-modal,.mask").forEach((modal2) => {
               modal2.remove();
             });
             fixProcessBar$1();
@@ -16071,7 +16666,7 @@ ${content}</tr>
           const remotePage = processor.remotePage;
           const study2 = async () => {
             var _a2, _b;
-            if (type === "AI课程" && document.querySelector(".preview-warp .doc-box,.preview-warp .ppt-box")) {
+            if (type === "AI课程" && lib.$qs(".preview-warp .doc-box,.preview-warp .ppt-box")) {
               lib.$message.info({ content: "检测到PPT资源，即将跳过..." });
               await lib.$.sleep(2e3);
               return;
@@ -16287,15 +16882,15 @@ ${content}</tr>
                 return;
               }
               const processor = new StudyVideoH5();
-              const getInfos = () => Array.from(document.querySelectorAll(".section-item-collapse-info"));
+              const getInfos = () => lib.$qsa(".section-item-collapse-info");
               const getChapterName = () => {
                 var _a, _b;
-                return (((_a = document.querySelector(".point-title-text")) == null ? void 0 : _a.textContent) || "未知章节") + "-" + (((_b = document.querySelector('[class*="card-container"].active .video-title')) == null ? void 0 : _b.textContent) || "未知小节");
+                return (((_a = lib.$qs(".point-title-text")) == null ? void 0 : _a.textContent) || "未知章节") + "-" + (((_b = lib.$qs('[class*="card-container"].active .video-title')) == null ? void 0 : _b.textContent) || "未知小节");
               };
               const include_jobs = ["video", "book", "other", "text"];
               const getNextJob = () => {
                 var _a, _b;
-                const cards = Array.from(document.querySelectorAll('[class*="card-container"]'));
+                const cards = lib.$qsa('[class*="card-container"]');
                 if (cards.some((card) => card.classList.contains("active")) === false) {
                   return cards[0];
                 }
@@ -16402,7 +16997,7 @@ ${content}</tr>
                   }
                 };
                 try {
-                  const wrapper = document.querySelector(".video-player-wrapper");
+                  const wrapper = lib.$qs(".video-player-wrapper");
                   if (!wrapper || wrapper.style.display === "none") {
                     throw new Error("视频加载失败");
                   }
@@ -16532,7 +17127,7 @@ ${content}</tr>
             start: async () => {
               BackgroundProject.scripts.render.methods.pin(this);
               await waitForElement(".question-area-content");
-              if (document.querySelector('[mode="REVIEW_MODE"]')) {
+              if (lib.$qs('[mode="REVIEW_MODE"]')) {
                 lib.$message.info("当前试卷状态已完成、脚本将停止运行。");
                 return;
               }
@@ -16574,7 +17169,7 @@ ${content}</tr>
             state$5.study.currentMedia && (state$5.study.currentMedia.volume = curr);
           });
           const nextElement = () => {
-            const list = document.querySelectorAll(".file-item");
+            const list = lib.$qsa(".file-item");
             let passActive = false;
             for (let index = 0; index < list.length; index++) {
               const item = list[index];
@@ -16597,8 +17192,8 @@ ${content}</tr>
             const next2 = nextElement();
             if (next2) {
               clearInterval(interval);
-              if (document.querySelector("#mediaPlayer")) {
-                (_a = document.querySelector(".file-item.active")) == null ? void 0 : _a.scrollIntoView();
+              if (lib.$qs("#mediaPlayer")) {
+                (_a = lib.$qs(".file-item.active")) == null ? void 0 : _a.scrollIntoView();
                 const name = ((_b = next2.querySelector("#sourceTit")) == null ? void 0 : _b.textContent) || "未知视频";
                 lib.$message.info("正在学习：" + name);
                 watchXnk({ volume: this.cfg.volume }, () => {
@@ -16684,7 +17279,7 @@ ${content}</tr>
           });
           const next2 = async () => {
             var _a;
-            const hidden = lib.$el(".chapter-wrapper.hidden");
+            const hidden = lib.$qs(".chapter-wrapper.hidden");
             if (hidden) {
               if (processor.remotePage) {
                 await processor.remotePage.click(".collapse-box");
@@ -16692,7 +17287,7 @@ ${content}</tr>
                 await hidden.click();
               }
             }
-            document.querySelectorAll(".el-collapse-item__wrap").forEach((e) => e.style.display = "");
+            lib.$qsa(".el-collapse-item__wrap").forEach((e) => e.style.display = "");
             await lib.$.sleep(200);
             const nextJob = processor.getNext({ restudy: this.cfg.restudy });
             if (nextJob) {
@@ -16717,7 +17312,7 @@ ${content}</tr>
             return new Promise((resolve, reject) => {
               const check = () => {
                 var _a;
-                if (document.querySelector(".masterylevel-body")) {
+                if (lib.$qs(".masterylevel-body")) {
                   (_a = processor.remotePage) == null ? void 0 : _a.click(".header-box .close-box");
                   lib.$message.info("掌握度页面已关闭，即将继续学习！");
                 }
@@ -16727,23 +17322,19 @@ ${content}</tr>
             });
           };
           const hasStudyTimeWarnDialog = () => {
-            return !!Array.from(document.querySelectorAll(".el-overlay .content")).find(
-              (el) => {
-                var _a;
-                return (_a = el.textContent) == null ? void 0 : _a.includes("保持良好的学习习惯");
-              }
-            );
+            return !!lib.$qsa(".el-overlay .content").find((el) => {
+              var _a;
+              return (_a = el.textContent) == null ? void 0 : _a.includes("保持良好的学习习惯");
+            });
           };
           const closeStudyTimeWarnDialog = () => {
             return new Promise((resolve, reject) => {
               const interval = setInterval(() => {
                 var _a;
-                const dialog = Array.from(document.querySelectorAll(".el-overlay")).find(
-                  (el) => {
-                    var _a2;
-                    return (_a2 = el.textContent) == null ? void 0 : _a2.includes("保持良好的学习习惯");
-                  }
-                );
+                const dialog = lib.$qsa(".el-overlay").find((el) => {
+                  var _a2;
+                  return (_a2 = el.textContent) == null ? void 0 : _a2.includes("保持良好的学习习惯");
+                });
                 if (dialog) {
                   const btn = dialog.querySelector(".el-dialog__header img");
                   if (btn)
@@ -16761,7 +17352,7 @@ ${content}</tr>
           const waitForMasteryLevelDialogClose = async () => {
             return new Promise((resolve, reject) => {
               const check = () => {
-                if (!document.querySelector(".masterylevel-body")) {
+                if (!lib.$qs(".masterylevel-body")) {
                   resolve();
                 } else {
                   setTimeout(check, 200);
@@ -16773,7 +17364,7 @@ ${content}</tr>
           const waitForLoad2 = () => {
             return new Promise((resolve, reject) => {
               const check = () => {
-                if (document.querySelector(".video-play")) {
+                if (lib.$qs(".video-play")) {
                   resolve();
                 } else {
                   setTimeout(check, 1e3);
@@ -16871,9 +17462,7 @@ ${content}</tr>
             }, 3e3);
             lib.$message.info("开始播放");
             playMedia(() => video == null ? void 0 : video.play()).then(() => {
-              const current = document.querySelector(
-                ".chapter-item.current , .chapter-content-second.current"
-              );
+              const current = lib.$qs(".chapter-item.current , .chapter-content-second.current");
               const cn = current ? processor.getChapterName(current) : "未知章节";
               lib.$message.info({ content: "正在学习：" + cn });
               $console.log("正在学习：" + cn);
@@ -16937,7 +17526,7 @@ ${content}</tr>
           });
           const getChapterName = () => {
             var _a, _b;
-            return ((_b = (_a = document.querySelector(".active-file")) == null ? void 0 : _a.textContent) == null ? void 0 : _b.trim()) || "未知章节";
+            return ((_b = (_a = lib.$qs(".active-file")) == null ? void 0 : _a.textContent) == null ? void 0 : _b.trim()) || "未知章节";
           };
           const next2 = async () => {
             const nextJob = processor.getNext({ restudy: this.cfg.restudy });
@@ -16999,7 +17588,7 @@ ${content}</tr>
           const doWork = async () => {
             var _a, _b, _c;
             await waitForCaptcha();
-            if (!((_c = (_b = (_a = document.querySelector(".active-file")) == null ? void 0 : _a.parentElement) == null ? void 0 : _b.parentElement) == null ? void 0 : _c.querySelector(".icon-movie"))) {
+            if (!((_c = (_b = (_a = lib.$qs(".active-file")) == null ? void 0 : _a.parentElement) == null ? void 0 : _b.parentElement) == null ? void 0 : _c.querySelector(".icon-movie"))) {
               lib.$message.warn("当前章节不支持学习，即将跳转下一节");
               await lib.$.sleep(3e3);
               await next2();
@@ -17082,6 +17671,7 @@ ${content}</tr>
         ],
         namespace: zhsStudyNamespace,
         configs: {
+          hikePlaybackRate,
           restudy,
           reloadWhenError,
           volume
@@ -17105,7 +17695,7 @@ ${content}</tr>
           });
           const next2 = async () => {
             var _a;
-            (_a = document.querySelector(".drawer-panel")) == null ? void 0 : _a.classList.add("active");
+            (_a = lib.$qs(".drawer-panel")) == null ? void 0 : _a.classList.add("active");
             await lib.$.sleep(1e3);
             const nextJob = processor.getNext({ restudy: this.cfg.restudy });
             if (nextJob) {
@@ -17163,11 +17753,9 @@ ${content}</tr>
             }
           };
           const doJob = async () => {
+            var _a;
             await waitForCaptcha();
-            const [isTopVideoJob, isIframeVideoJob] = [
-              document.querySelector(".video-js"),
-              document.querySelector("#previewIframe")
-            ];
+            const [isTopVideoJob, isIframeVideoJob] = [lib.$qs(".video-js"), lib.$qs("#previewIframe")];
             if (!isTopVideoJob && !isIframeVideoJob) {
               lib.$message.warn("当前章节不支持学习，即将跳转下一节");
               await lib.$.sleep(3e3);
@@ -17177,17 +17765,19 @@ ${content}</tr>
             if (isIframeVideoJob) {
               try {
                 const duration = await waitFor(() => lib.$store.get("hikev2_polymas_video_duration"), {
-                  timeout_seconds: 1e3 * 10,
+                  timeout_seconds: 10,
                   timeout_message: "等待视频时长信息超时"
                 });
                 await waitFor(() => lib.$store.get("hikev2_polymas_video") === "end", {
-                  timeout_seconds: parseFloat(duration || "3") * 1e3,
+                  timeout_seconds: parseFloat(duration || "3") + 3,
                   timeout_message: "等待视频播放完成超时"
                 });
               } catch (e) {
                 lib.$message.warn("视频播放状态等待超时，直接跳转下一节（" + String(e) + "）");
               }
+              await lib.$.sleep(3e3);
               lib.$message.info("即将自动跳转下一节");
+              (_a = processor.getCurrentHandel()) == null ? void 0 : _a.click();
               await lib.$.sleep(3e3);
               await next2();
             } else if (isTopVideoJob) {
@@ -17256,8 +17846,31 @@ ${content}</tr>
         async oncomplete(...args) {
           lib.$store.set("hikev2_polymas_video", "");
           lib.$store.set("hikev2_polymas_video_duration", "");
-          waitForMedia().then((media) => {
-            watch$1(
+          const changePlaybackRate = async (val) => {
+            var _a;
+            const getRateMenu = () => lib.$qs(".media-preview__rate-menu");
+            if (getRateMenu() === null) {
+              (_a = lib.$qs('[title="切换倍速"]')) == null ? void 0 : _a.click();
+            }
+            await lib.$.sleep(1e3);
+            getRateMenu();
+            if (getRateMenu() === null) {
+              lib.$message.warn("当前视频不支持倍速！");
+              return;
+            }
+            const btn = lib.$qsa('.media-preview__rate-menu [class="pl-button"]').find(
+              (el) => {
+                var _a2;
+                return (_a2 = el.textContent) == null ? void 0 : _a2.trim().includes(String(val));
+              }
+            );
+            btn == null ? void 0 : btn.click();
+          };
+          ZHSProject.scripts.hike_v2.onConfigChange("hikePlaybackRate", async (curr) => {
+            changePlaybackRate(curr);
+          });
+          waitForMedia().then(async (media) => {
+            await watch$1(
               {
                 switchLine() {
                 },
@@ -17270,6 +17883,7 @@ ${content}</tr>
               {
                 onplay() {
                   lib.$store.set("hikev2_polymas_video_duration", media.duration.toString());
+                  changePlaybackRate(ZHSProject.scripts.hike_v2.cfg.hikePlaybackRate);
                 },
                 onreplay() {
                   location.reload();
@@ -17342,17 +17956,15 @@ ${content}</tr>
             async () => {
               var _a2, _b;
               await lib.$.sleep(1e3);
-              const items = Array.from(document.querySelectorAll(".question-item"));
+              const items = lib.$qsa(".question-item");
               (_a2 = items.at(-1)) == null ? void 0 : _a2.scrollIntoView({ behavior: "smooth", block: "center" });
               await lib.$.sleep(items.length * 100);
               (_b = items.at(0)) == null ? void 0 : _b.scrollIntoView({ behavior: "smooth", block: "center" });
               await lib.$.sleep(items.length * 100);
-              return Array.from(document.querySelectorAll(".question-item")).every(
-                (e) => {
-                  var _a3;
-                  return !((_a3 = e.textContent) == null ? void 0 : _a3.includes("公式加载中"));
-                }
-              );
+              return lib.$qsa(".question-item").every((e) => {
+                var _a3;
+                return !((_a3 = e.textContent) == null ? void 0 : _a3.includes("公式加载中"));
+              });
             },
             { timeout_seconds: 60 * 3, timeout_message: "界面公式加载失败，请刷新界面尝试" }
           );
@@ -17445,10 +18057,13 @@ ${content}</tr>
     let modal2;
     let notified = false;
     return setInterval(() => {
-      if (lib.$el(".yidun_popup")) {
+      if (lib.$qs(".yidun_popup")) {
         update(true);
         if (modal2 === void 0) {
-          modal2 = lib.$modal.alert({ content: "当前检测到验证码，请输入后方可继续运行。" });
+          modal2 = $modalq.alert(
+            { content: "当前检测到验证码，请输入后方可继续运行。" },
+            { id: "zhs-captcha", priority: 10 }
+          );
         }
         if (!notified) {
           notified = true;
@@ -17460,7 +18075,7 @@ ${content}</tr>
       } else {
         if (modal2) {
           update(false);
-          modal2.remove();
+          modal2.close();
           modal2 = void 0;
         }
       }
@@ -17487,7 +18102,7 @@ ${content}</tr>
     }
   }
   function getPopupCaptcha() {
-    return document.querySelector(".yidun_popup");
+    return lib.$qs(".yidun_popup");
   }
   function gxkWorkAndExam(workInfo, { answererWrappers, period, thread, stopSecondWhenFinish, redundanceWordsText, answerSeparators }) {
     var _a, _b, _c;
@@ -17606,9 +18221,9 @@ ${content}</tr>
         });
         await waitForCaptcha();
         await lib.$.sleep(2e3);
-        (_a2 = document.querySelectorAll(".answerCard_list ul li").item(index)) == null ? void 0 : _a2.click();
+        (_a2 = lib.$qsa(".answerCard_list ul li")[index]) == null ? void 0 : _a2.click();
         await lib.$.sleep(200);
-        const next2 = lib.$el("div.examPaper_box > div.switch-btn-box > button:nth-child(2)");
+        const next2 = lib.$qs("div.examPaper_box > div.switch-btn-box > button:nth-child(2)");
         if (next2) {
           next2.click();
         } else {
@@ -17678,7 +18293,7 @@ ${content}</tr>
         updateDynamicResult(current, titleTransform);
       }
     });
-    const getBtn = () => document.querySelector("span.Topicswitchingbtn:nth-child(2)");
+    const getBtn = () => lib.$qs("span.Topicswitchingbtn:nth-child(2)");
     let next2 = getBtn();
     (async () => {
       while (next2 && worker.isClose === false) {
@@ -17781,10 +18396,10 @@ ${content}</tr>
         updateDynamicResult(current, titleTransform);
       }
     });
-    const getNextBtn = () => document.querySelector(".next-topic.next-t");
+    const getNextBtn = () => lib.$qs(".next-topic.next-t");
     let next2 = null;
     (async () => {
-      const first = document.querySelector('[role="treeitem"] .font-sec-style-node');
+      const first = lib.$qs('[role="treeitem"] .font-sec-style-node');
       if (first) {
         if (remotePage)
           await remotePage.click(first);
@@ -17900,15 +18515,13 @@ ${content}</tr>
         updateDynamicResult(current, titleTransform);
       }
     });
-    const getNextBtn = () => Array.from(document.querySelectorAll("button")).find(
-      (btn) => {
-        var _a;
-        return (_a = btn.textContent) == null ? void 0 : _a.includes("下一题");
-      }
-    );
+    const getNextBtn = () => lib.$qsa("button").find((btn) => {
+      var _a;
+      return (_a = btn.textContent) == null ? void 0 : _a.includes("下一题");
+    });
     let next2 = null;
     (async () => {
-      const first = document.querySelector(".grid.grid-cols-7 > button");
+      const first = lib.$qs(".grid.grid-cols-7 > button");
       if (first) {
         if (remotePage)
           await remotePage.click(first);
@@ -18100,11 +18713,11 @@ ${content}</tr>
         updateDynamicResult(current, titleTransform);
       }
     });
-    const getNextBtn = () => document.querySelector(".check_btn:not(.is-disabled)");
+    const getNextBtn = () => lib.$qs(".check_btn:not(.is-disabled)");
     let next2 = getNextBtn();
     let count2 = 0;
     (async () => {
-      const first = document.querySelector(".card_ul .card_li");
+      const first = lib.$qs(".card_ul .card_li");
       if (first) {
         if (remotePage)
           await remotePage.click(first);
@@ -18232,7 +18845,7 @@ ${content}</tr>
         } else {
           clearInterval(state$5.study.stopInterval);
           state$5.study.stop = true;
-          (_a2 = lib.$el("video")) == null ? void 0 : _a2.pause();
+          (_a2 = lib.$qs("video")) == null ? void 0 : _a2.pause();
           lib.$modal.alert({ content: "脚本暂停，已获得今日平时分，如需继续观看，请刷新页面。" });
         }
       }, 1e3);
@@ -18264,7 +18877,7 @@ ${content}</tr>
     });
   }
   function fixProcessBar$1() {
-    const bar = document.querySelector(".controlsBar");
+    const bar = lib.$qs(".controlsBar");
     if (bar) {
       bar.style.display = "block";
       bar.style.zIndex = "2";
@@ -18272,7 +18885,7 @@ ${content}</tr>
     }
   }
   function closeDialogRead() {
-    const div = document.querySelector(".dialog-read");
+    const div = lib.$qs(".dialog-read");
     if (div) {
       div.style.display = "none";
     }
@@ -19286,12 +19899,12 @@ self.onmessage = function (e) {
         },
         async onactive() {
           if (/\/readsvr\/book\/mooc/.test(location.href)) {
-            if (document.querySelector("#reader")) {
+            if (lib.$qs("#reader")) {
               require(["reader"], (_reader) => {
                 waitForElement(".readerPager").then(() => {
                   setTimeout(async () => {
                     var _a;
-                    const jumper = document.querySelector("#pagejump");
+                    const jumper = lib.$qs("#pagejump");
                     if ((_reader == null ? void 0 : _reader.goPage) && jumper) {
                       const timing = parseInt(((_a = new URL(location.href).searchParams.get("timing")) == null ? void 0 : _a.toString()) || "60") + 3;
                       console.log(timing);
@@ -19304,7 +19917,7 @@ self.onmessage = function (e) {
                       jumper.dispatchEvent(new Event("change"));
                       console.log("已跳转封底页");
                       await $.sleep(timing * 1e3);
-                      Array.from(document.querySelectorAll(".readerPager")).filter((el) => el.style.zIndex === "101")[0].click();
+                      lib.$qsa(".readerPager").filter((el) => el.style.zIndex === "101")[0].click();
                       console.log("阅读完成");
                     }
                   }, 3e3);
@@ -19414,7 +20027,7 @@ self.onmessage = function (e) {
           }, 1e3);
           setTimeout(() => {
             clearInterval(interval);
-            const next2 = lib.$el(".nodeItem.r i");
+            const next2 = lib.$qs(".nodeItem.r i");
             if (next2) {
               next2.click();
             } else {
@@ -19429,7 +20042,7 @@ self.onmessage = function (e) {
             }
           }, (60 + 3) * 1e3);
           function startAtFirst() {
-            const texts = lib.$$el(".course_section .chapterText");
+            const texts = lib.$qsa(".course_section .chapterText");
             if (texts.length) {
               texts[0].click();
             }
@@ -19442,7 +20055,7 @@ self.onmessage = function (e) {
         hideInPanel: true,
         async oncomplete() {
           if (top$1 === window) {
-            const a = document.querySelector('a[title="章节"]');
+            const a = lib.$qs('a[title="章节"]');
             if (a) {
               await $.sleep(1e3);
               a.click();
@@ -19471,7 +20084,7 @@ self.onmessage = function (e) {
             });
             await $.sleep(2e3);
             await waitForFaceRecognition();
-            const experience = document.querySelector(".experience");
+            const experience = lib.$qs(".experience");
             if (experience) {
               experience.click();
             } else {
@@ -19505,7 +20118,7 @@ self.onmessage = function (e) {
         configs: { notes: workNotes$1 },
         async oncomplete() {
           var _a, _b;
-          if ((_b = (_a = lib.$gm.unsafeWindow.document.querySelector(".mark_info")) == null ? void 0 : _a.textContent) == null ? void 0 : _b.includes("不允许整卷预览")) {
+          if ((_b = (_a = lib.$qs(lib.$gm.unsafeWindow.document, ".mark_info")) == null ? void 0 : _a.textContent) == null ? void 0 : _b.includes("不允许整卷预览")) {
             lib.$message.warn({
               content: lib.$ui.notes([
                 "由于当前考试禁止整卷预览，各题为独立新页面，只能一个个答题",
@@ -19553,16 +20166,16 @@ self.onmessage = function (e) {
                   if (ue == null ? void 0 : ue.textarea) {
                     ue.body.addEventListener("click", async () => {
                       if (CXProject.scripts.study.cfg.showTextareaWhenEdit) {
-                        const defaultText = lib.h("span", { innerHTML: ue.textarea.value }).textContent;
+                        const defaultText = ue.body.innerText;
                         lib.$modal.prompt({
                           content: "请在此文本框进行编辑，防止超星无法复制粘贴。(如需关闭请前往设置: 课程学习-编辑时显示自定义编辑框)",
                           width: 800,
                           inputDefaultValue: defaultText || "",
                           modalInputType: "textarea",
                           onConfirm: (val = "") => {
-                            ue.setContent(
-                              val.split("\n").map((line) => `<p>${line}</p>`).join("")
-                            );
+                            const paragraph = document.createElement("p");
+                            paragraph.innerText = val;
+                            ue.setContent(paragraph.outerHTML);
                           }
                         });
                       }
@@ -19616,7 +20229,7 @@ self.onmessage = function (e) {
               const params2 = new URLSearchParams(window.location.href);
               const courseId = params2.get("courseId");
               const classId = params2.get("clazzid");
-              if (lib.$$el(`.posCatalog_active[id="cur${chapters[0].chapterId}"]`).length === 0) {
+              if (lib.$qsa(`.posCatalog_active[id="cur${chapters[0].chapterId}"]`).length === 0) {
                 lib.$gm.unsafeWindow.getTeacherAjax(courseId, classId, chapters[0].chapterId);
               }
               await $.sleep(1e3);
@@ -19644,7 +20257,8 @@ self.onmessage = function (e) {
       jfk: new lib.Script({
         name: "🖥️ 积分课自动学习",
         matches: [
-          ["积分课页面", "/plaza"],
+          ["积分课页面", "/plaza/?"],
+          ["积分课列表界面", "/plaza/knowledge-all"],
           ["已完成的积分课界面", "nodedetailcontroller/visitnodedetail"]
         ],
         namespace: "cx.jfk.study",
@@ -19652,27 +20266,26 @@ self.onmessage = function (e) {
           notes: {
             defaultValue: lib.$ui.notes([
               "点击下列任意积分课程，开始自动学习",
-              ["可切换到 “首页推荐” 和 “全部界面” 两个", "界面执行自动学习功能"]
+              ["可切换到 “必学” 分类然后刷新界面", '即可自动学 "必学" 任务']
             ]).outerHTML
-          },
-          mode: {
-            label: "学习模式",
-            tag: "select",
-            options: [
-              ["next", "顺序学习"],
-              ["job", "只学必学"]
-            ],
-            defaultValue: "next"
           },
           jfk_course_records: {
             defaultValue: []
           },
-          study_index: { defaultValue: 0 },
+          study_records: {
+            defaultValue: {
+              index: 0,
+              knowledge_filters_id: ""
+            }
+          },
           study_status: { defaultValue: "pending" }
         },
         methods() {
           const getCourseList = () => {
-            return Array.from(document.querySelectorAll("#recommend-knowledge li.list"));
+            return [
+              ...lib.$qsa("#recommend-knowledge li.list"),
+              ...lib.$qsa("#knowledgeList li.list")
+            ];
           };
           const getCourseName = (element) => {
             var _a;
@@ -19691,11 +20304,12 @@ self.onmessage = function (e) {
             getCourseList,
             getCourseName,
             gotoCourse,
-            getCurrentCourseName: () => this.methods.getCourseName(this.methods.getCourseList().at(this.cfg.study_index)),
+            isFinished: (item) => !!item.querySelector(".finished"),
+            getCurrentCourseName: () => this.methods.getCourseName(this.methods.getCourseList().at(this.cfg.study_records.index)),
             renderCurrentJobName: async () => {
               var _a;
               await waitForElement(() => getCourseList()[0]);
-              const curr = getCourseList().at(this.cfg.study_index);
+              const curr = getCourseList().at(this.cfg.study_records.index);
               const blocked = !!state$4.jfk.retry_open && !state$4.jfk.current_win;
               (_a = this.panel) == null ? void 0 : _a.body.replaceChildren(
                 lib.h("div", { className: "card" }, [
@@ -19761,6 +20375,7 @@ self.onmessage = function (e) {
           this.methods.renderCurrentJobName();
         },
         async oncomplete() {
+          var _a;
           if (location.href.includes("nodedetailcontroller/visitnodedetail")) {
             CXProject.scripts.jfk.cfg.study_status = "daily_finish";
             return;
@@ -19770,6 +20385,11 @@ self.onmessage = function (e) {
           if (courseId) {
             this.cfg.jfk_course_records.push(courseId);
             this.cfg.jfk_course_records = Array.from(new Set(this.cfg.jfk_course_records));
+          }
+          const knowledge_filters_id = ((_a = lib.$qs(".filter-lists .active")) == null ? void 0 : _a.value) || "homepage";
+          if (knowledge_filters_id !== this.cfg.study_records.knowledge_filters_id) {
+            this.cfg.study_records.knowledge_filters_id = knowledge_filters_id;
+            this.cfg.study_records.index = 0;
           }
           this.cfg.study_status = "pending";
           const _open = lib.$gm.unsafeWindow.open;
@@ -19849,11 +20469,47 @@ self.onmessage = function (e) {
             }
           }, 300);
           await waitForElement(() => this.methods.getCourseList()[0]);
-          const goNext = () => {
-            var _a;
-            const list2 = this.methods.getCourseList();
-            const next2 = list2.find((item, i) => i > this.cfg.study_index && !item.querySelector(".finished"));
-            (_a = state$4.jfk.current_win) == null ? void 0 : _a.close();
+          const goNext = async () => {
+            var _a2;
+            let next2;
+            const getPageNext = () => {
+              const list2 = this.methods.getCourseList();
+              return list2.find((item, i) => i > this.cfg.study_records.index && this.methods.isFinished(item) === false);
+            };
+            if (location.href.includes("/knowledge-all")) {
+              const FIND_DEEP_COUNT = 10;
+              let count2 = 0;
+              const findNextCourse = async () => {
+                if (count2 >= FIND_DEEP_COUNT) {
+                  throw new Error("当前寻找任务尝试次数过多、请切换其他分类尝试。");
+                }
+                const next22 = getPageNext();
+                if (!next22) {
+                  lib.$message.info("正在寻找任务点中...");
+                  const arrow = lib.$qsa(".arrow").find((e) => e.innerText.trim() === "下一页");
+                  if (arrow) {
+                    count2++;
+                    arrow.click();
+                    await waitForElement(() => this.methods.getCourseList()[0]);
+                    await $.sleep(2e3);
+                    return await findNextCourse();
+                  }
+                }
+                return next22;
+              };
+              next2 = await findNextCourse();
+            } else {
+              next2 = getPageNext();
+            }
+            if (!next2) {
+              const msg = "当前页面全部积分课已学习完毕！如需继续学习请切换分类，然后刷新界面。";
+              $msgwc.success({ content: msg, duration: 0 });
+              CommonProject.scripts.settings.methods.notificationBySetting(msg, { duration: 0 });
+              return;
+            } else {
+              $msgwc.info("将自动学习下一个积分课程：" + this.methods.getCourseName(next2));
+            }
+            (_a2 = state$4.jfk.current_win) == null ? void 0 : _a2.close();
             this.methods.gotoCourse(next2);
             return next2;
           };
@@ -19869,14 +20525,9 @@ self.onmessage = function (e) {
                 this.methods.renderCurrentJobName();
                 return;
               }
-              const list2 = this.methods.getCourseList();
-              const next2 = list2.find((item, i) => i > this.cfg.study_index && !item.querySelector(".finished"));
-              if (next2) {
-                $msgwc.info("自动学习下一个积分课程：" + this.methods.getCourseName(next2));
-                goNext();
-              } else {
+              goNext().then((result) => {
                 this.methods.renderCurrentJobName();
-              }
+              }).catch((err) => $msgwc.error({ content: String(err), duration: 0 }));
             }, 3e3);
           };
           this.onConfigChange("study_status", (cur) => {
@@ -19899,7 +20550,7 @@ self.onmessage = function (e) {
             const element = list[index];
             const i = index;
             element.addEventListener("click", () => {
-              this.cfg.study_index = i;
+              this.cfg.study_records.index = i;
               console.log(element);
             });
           }
@@ -19949,14 +20600,14 @@ self.onmessage = function (e) {
     const worker = new OCSWorker({
       root: ".questionLi",
       elements: {
-        title: (root2) => lib.$$el(
+        title: (root2) => lib.$qsa(
+          root2,
           !preview_mode ? [".splitS-left .mark_name", ".line_wid_half.fl,.line_wid_half.fr"].join(",") : [
             ":scope > h3",
             ":scope > div:not(.stem_answer,.mark_answer)",
             ":scope > p",
             ".line_wid_half.fl,.line_wid_half.fr"
-          ].join(","),
-          root2
+          ].join(",")
         ).filter((e) => {
           var _a;
           return !!((_a = e.textContent) == null ? void 0 : _a.trim());
@@ -20007,7 +20658,7 @@ self.onmessage = function (e) {
           return await resolver(searchInfos, elements2.options, async (type3, answer, option) => {
             var _a2, _b2, _c;
             if (type3 === "judgement" || type3 === "single" || type3 === "multiple") {
-              if ((option == null ? void 0 : option.parentElement) && lib.$$el('[class*="check_answer"]', option.parentElement).length === 0) {
+              if ((option == null ? void 0 : option.parentElement) && lib.$qsa(option.parentElement, '[class*="check_answer"]').length === 0) {
                 option.click();
                 await $.sleep(500);
               }
@@ -20021,7 +20672,7 @@ self.onmessage = function (e) {
                 textareaFrame.contentDocument.body.innerHTML = answer;
               }
               if ((_a2 = option == null ? void 0 : option.parentElement) == null ? void 0 : _a2.parentElement) {
-                (_c = lib.$el("[onclick*=saveQuestion]", (_b2 = option == null ? void 0 : option.parentElement) == null ? void 0 : _b2.parentElement)) == null ? void 0 : _c.click();
+                (_c = lib.$qs((_b2 = option == null ? void 0 : option.parentElement) == null ? void 0 : _b2.parentElement, "[onclick*=saveQuestion]")) == null ? void 0 : _c.click();
                 await $.sleep(500);
               }
             }
@@ -20036,7 +20687,7 @@ self.onmessage = function (e) {
               for (let index = 0; index < elements2.lineSelectBox.length; index++) {
                 const box = elements2.lineSelectBox[index];
                 if (ans[index]) {
-                  (_b = lib.$el(`li[data=${ans[index]}] a`, box)) == null ? void 0 : _b.click();
+                  (_b = lib.$qs(box, `li[data=${ans[index]}] a`)) == null ? void 0 : _b.click();
                   await $.sleep(200);
                 }
               }
@@ -20094,7 +20745,7 @@ self.onmessage = function (e) {
         lib.$message.error("答题程序发生错误 : " + err.message);
       });
     } else {
-      const getNextBtn = () => document.querySelector('[onclick="getTheNextQuestion(1)"]');
+      const getNextBtn = () => lib.$qs('[onclick="getTheNextQuestion(1)"]');
       let next2 = getNextBtn();
       (async () => {
         while (next2 && worker.isClose === false) {
@@ -20166,7 +20817,7 @@ self.onmessage = function (e) {
               textareaFrame.contentDocument.body.innerHTML = answer;
             }
             if ((_a2 = option == null ? void 0 : option.parentElement) == null ? void 0 : _a2.parentElement) {
-              (_c = lib.$el("[onclick*=saveQuestion]", (_b = option == null ? void 0 : option.parentElement) == null ? void 0 : _b.parentElement)) == null ? void 0 : _c.click();
+              (_c = lib.$qs((_b = option == null ? void 0 : option.parentElement) == null ? void 0 : _b.parentElement, "[onclick*=saveQuestion]")) == null ? void 0 : _c.click();
               await $.sleep(500);
             }
           }
@@ -20249,11 +20900,11 @@ self.onmessage = function (e) {
   }
   const CXAnalyses = {
     isInSpecialMode() {
-      return Array.from((top$1 == null ? void 0 : top$1.document.querySelectorAll(".catalog_points_sa,.catalog_points_er")) || []).length !== 0;
+      return ((top$1 == null ? void 0 : top$1.document) ? lib.$qsa(top$1.document, ".catalog_points_sa,.catalog_points_er") : []).length !== 0;
     },
     async isStuckInBreakingMode() {
       if (this.isInSpecialMode()) {
-        const chapter = top$1 == null ? void 0 : top$1.document.querySelector(".posCatalog_active");
+        const chapter = (top$1 == null ? void 0 : top$1.document) ? lib.$qs(top$1.document, ".posCatalog_active") : void 0;
         if (chapter) {
           const id = chapter.getAttribute("id");
           if (id) {
@@ -20274,7 +20925,7 @@ self.onmessage = function (e) {
       return false;
     },
     isInFinalTab() {
-      const tabs = Array.from((top$1 == null ? void 0 : top$1.document.querySelectorAll(".prev_ul li")) || []);
+      const tabs = (top$1 == null ? void 0 : top$1.document) ? lib.$qsa(top$1.document, ".prev_ul li") : [];
       if (tabs.length === 0) {
         return true;
       }
@@ -20282,13 +20933,13 @@ self.onmessage = function (e) {
     },
     isInFinalChapter() {
       var _a;
-      return (_a = Array.from((top$1 == null ? void 0 : top$1.document.querySelectorAll(".posCatalog_select")) || []).pop()) == null ? void 0 : _a.classList.contains("posCatalog_active");
+      return (_a = ((top$1 == null ? void 0 : top$1.document) ? lib.$qsa(top$1.document, ".posCatalog_select") : []).pop()) == null ? void 0 : _a.classList.contains("posCatalog_active");
     },
     isFinishedAllChapters() {
       return this.getChapterInfos().every((chapter) => chapter.unFinishCount === 0);
     },
     getChapterInfos() {
-      return Array.from((top$1 == null ? void 0 : top$1.document.querySelectorAll('[onclick^="getTeacherAjax"]')) || []).map((el) => {
+      return ((top$1 == null ? void 0 : top$1.document) ? lib.$qsa(top$1.document, '[onclick^="getTeacherAjax"]') : []).map((el) => {
         var _a, _b, _c;
         return {
           element: el,
@@ -20298,7 +20949,7 @@ self.onmessage = function (e) {
       });
     },
     scrollToActiveChapter() {
-      const activeChapter = top$1 == null ? void 0 : top$1.document.querySelector(".posCatalog_active");
+      const activeChapter = (top$1 == null ? void 0 : top$1.document) ? lib.$qs(top$1.document, ".posCatalog_active") : void 0;
       if (activeChapter) {
         activeChapter.scrollIntoView({ behavior: "smooth", block: "center" });
       }
@@ -20320,13 +20971,13 @@ self.onmessage = function (e) {
       });
     },
     getSecretFont(doc = document) {
-      return Array.from(doc.querySelectorAll(".font-cxsecret")).map((font) => {
+      return lib.$qsa(doc, ".font-cxsecret").map((font) => {
         const after = font.querySelector(".after");
         return after === null ? font : after;
       });
     },
     isCurrentChapterFinished() {
-      const job = top$1 == null ? void 0 : top$1.document.querySelector(".posCatalog_active");
+      const job = (top$1 == null ? void 0 : top$1.document) ? lib.$qs(top$1.document, ".posCatalog_active") : void 0;
       if (job) {
         if (job.querySelector(".icon_Completed") !== null) {
           return true;
@@ -20363,7 +21014,7 @@ self.onmessage = function (e) {
                 dragCount++;
                 if (dragCount > 100) {
                   dragCount = 0;
-                  (_a = lib.$el("video")) == null ? void 0 : _a.pause();
+                  (_a = lib.$qs("video")) == null ? void 0 : _a.pause();
                 }
               } else {
                 _sendLog.apply(data, args);
@@ -20480,7 +21131,9 @@ self.onmessage = function (e) {
         content = "已经抵达最后一个章节，10秒后返回第一个章节重新开始。";
         setTimeout(() => {
           var _a2;
-          (_a2 = top$1 == null ? void 0 : top$1.document.querySelector(".posCatalog_name")) == null ? void 0 : _a2.click();
+          if (top$1 == null ? void 0 : top$1.document) {
+            (_a2 = lib.$qs(top$1.document, ".posCatalog_name")) == null ? void 0 : _a2.click();
+          }
         }, 10 * 1e3);
       } else {
         if (CXAnalyses.isFinishedAllChapters()) {
@@ -20527,10 +21180,10 @@ self.onmessage = function (e) {
       }, 1e3);
       return;
     }
-    const curCourseId = lib.$el("#curCourseId", top$1 == null ? void 0 : top$1.document);
-    const curChapterId = lib.$el("#curChapterId", top$1 == null ? void 0 : top$1.document);
-    const curClazzId = lib.$el("#curClazzId", top$1 == null ? void 0 : top$1.document);
-    const count2 = lib.$$el("#prev_tab .prev_ul li", top$1 == null ? void 0 : top$1.document);
+    const curCourseId = lib.$qs((top$1 == null ? void 0 : top$1.document) || document, "#curCourseId");
+    const curChapterId = lib.$qs((top$1 == null ? void 0 : top$1.document) || document, "#curChapterId");
+    const curClazzId = lib.$qs((top$1 == null ? void 0 : top$1.document) || document, "#curClazzId");
+    const count2 = lib.$qsa((top$1 == null ? void 0 : top$1.document) || document, "#prev_tab .prev_ul li");
     if (curChapterId && curCourseId && curClazzId) {
       top$1._preChapterId = curChapterId.value;
       CXAnalyses.scrollToActiveChapter();
@@ -20541,16 +21194,15 @@ self.onmessage = function (e) {
     }
   }
   function searchIFrame(root2) {
-    var _a, _b;
-    let list = Array.from(root2.querySelectorAll("iframe"));
+    var _a;
+    let list = lib.$qsa(root2, "iframe");
     const result = [];
     while (list.length) {
       const frame = list.shift();
       try {
         if (frame && ((_a = frame == null ? void 0 : frame.contentWindow) == null ? void 0 : _a.document)) {
           result.push(frame);
-          const frames = (_b = frame == null ? void 0 : frame.contentWindow) == null ? void 0 : _b.document.querySelectorAll("iframe");
-          list = list.concat(Array.from(frames || []));
+          list = list.concat(lib.$qsa(frame.contentWindow.document, "iframe"));
         }
       } catch (e) {
         console.log(e.message);
@@ -20628,7 +21280,7 @@ self.onmessage = function (e) {
               lib.$message.warn({ content: msg, duration: 10 });
               $console.warn(msg);
             } else {
-              const status = win.document.querySelector(".testTit_status");
+              const status = lib.$qs(win.document, ".testTit_status");
               if (status == null ? void 0 : status.classList.contains("testTit_status_complete")) {
                 $msgwc.success(`章节测试已完成 : ` + jobName);
               } else {
@@ -20754,7 +21406,7 @@ self.onmessage = function (e) {
       }
       return new Promise((resolve, reject) => {
         const reloadInterval = setInterval(() => {
-          const errorDiv = doc.querySelector(".vjs-modal-dialog-content");
+          const errorDiv = lib.$qs(doc, ".vjs-modal-dialog-content");
           if (["视频文件损坏", "网络错误导致视频下载中途失败", "视频因格式不支持", "网络的问题无法加载"].some(
             (s) => errorDiv == null ? void 0 : errorDiv.innerText.includes(s)
           )) {
@@ -20836,7 +21488,11 @@ self.onmessage = function (e) {
           titles.map((t2) => {
             if (!t2)
               return "";
-            const extracted = extractTextWithImages(t2);
+            const commonEl = t2.cloneNode(true);
+            commonEl.querySelectorAll(".drag-blank-fill").forEach((el) => {
+              el.textContent += "_____";
+            });
+            const extracted = extractTextWithImages(commonEl);
             images.push(...extracted.images);
             return extracted.text;
           }).join(","),
@@ -20850,13 +21506,15 @@ self.onmessage = function (e) {
         root: TiMu,
         elements: {
           title: [
-            (root2) => lib.$el(".Zy_TItle .clearfix", root2),
-            (root2) => lib.$el(".firstUlList", root2),
-            (root2) => lib.$el(".secondUlList", root2)
+            (root2) => lib.$qs(root2, ".Zy_TItle .clearfix"),
+            (root2) => lib.$qs(root2, ".firstUlList"),
+            (root2) => lib.$qs(root2, ".secondUlList"),
+            (root2) => lib.$qs(root2, ".commonTm ul.mark_letter")
           ],
           options: "ul li .after,ul li textarea,ul textarea,ul li label:not(.before)",
           type: 'input[id^="answertype"]',
-          lineSelectBox: ".thirdUlList .dept_select"
+          lineSelectBox: ".thirdUlList .dept_select",
+          commonOptionsSelectBoxs: ".commonTm .B-answerCon"
         },
         thread: thread != null ? thread : 1,
         answerSeparators: answerSeparators.split(",").map((s) => s.trim()),
@@ -20901,7 +21559,7 @@ self.onmessage = function (e) {
                   textareaFrame.contentDocument.body.innerHTML = answer;
                 }
                 if ((_f = option == null ? void 0 : option.parentElement) == null ? void 0 : _f.parentElement) {
-                  (_g = lib.$el("[onclick*=saveQuestion]", option.parentElement.parentElement)) == null ? void 0 : _g.click();
+                  (_g = lib.$qs(option.parentElement.parentElement, "[onclick*=saveQuestion]")) == null ? void 0 : _g.click();
                 }
               }
             };
@@ -20934,6 +21592,29 @@ self.onmessage = function (e) {
               }
             }
             return { finish: false };
+          } else if (type && type === "common_options") {
+            for (const answers of searchInfos.map((info) => info.results.map((res) => res.answer))) {
+              for (const ans of answers) {
+                const splited_ans = splitAnswer(ans);
+                console.log(splited_ans, elements2.commonOptionsSelectBoxs);
+                if (splited_ans.length !== 0 && elements2.commonOptionsSelectBoxs.length === splited_ans.length) {
+                  for (let index = 0; index < elements2.commonOptionsSelectBoxs.length; index++) {
+                    const box = elements2.commonOptionsSelectBoxs[index];
+                    if (splited_ans[index]) {
+                      const label = Array.from(box.querySelectorAll("label .num_option")).at(
+                        getOrderByChar(splited_ans[index])
+                      );
+                      if (label == null ? void 0 : label.classList.contains("check_answer")) {
+                        continue;
+                      }
+                      label == null ? void 0 : label.click();
+                      await $.sleep(200);
+                    }
+                  }
+                  return { finish: true };
+                }
+              }
+            }
           }
           return { finish: false };
         },
@@ -21050,12 +21731,12 @@ self.onmessage = function (e) {
     },
     async readPPTWithAudio(win) {
       var _a;
-      win.document.querySelectorAll("audio").forEach((audio) => {
+      lib.$qsa(win.document, "audio").forEach((audio) => {
         audio.addEventListener("play", () => {
           audio.muted = true;
         });
       });
-      const len = win.document.querySelectorAll(".swiper-container .swiper-slide").length;
+      const len = lib.$qsa(win.document, ".swiper-container .swiper-slide").length;
       for (let index = 0; index < len; index++) {
         (_a = win.swiperNext) == null ? void 0 : _a.call(win);
         await $.sleep(1e3);
@@ -21071,7 +21752,7 @@ self.onmessage = function (e) {
     }
   };
   function getQuestionType(val) {
-    return val === 0 ? "single" : val === 1 ? "multiple" : val === 3 ? "judgement" : [2, 4, 5, 6, 7, 8, 9, 10].some((t2) => t2 === val) ? "completion" : val === 11 ? "line" : val === 14 ? "fill" : val === 15 ? "reader" : void 0;
+    return val === 0 ? "single" : val === 1 ? "multiple" : val === 3 ? "judgement" : [2, 4, 5, 6, 7, 8, 9, 10].some((t2) => t2 === val) ? "completion" : val === 11 ? "line" : val === 14 ? "fill" : val === 15 ? "reader" : val === 20 ? "common_options" : void 0;
   }
   async function readerAndFillHandle(searchInfos, list) {
     var _a;
@@ -21084,7 +21765,7 @@ self.onmessage = function (e) {
         for (let index = 0; index < ans.length; index++) {
           const item = list[index];
           if (item) {
-            (_a = lib.$el(`span.saveSingleSelect[data="${ans[index]}"]`, item)) == null ? void 0 : _a.click();
+            (_a = lib.$qs(item, `span.saveSingleSelect[data="${ans[index]}"]`)) == null ? void 0 : _a.click();
             await $.sleep(200);
           }
         }
@@ -21094,7 +21775,7 @@ self.onmessage = function (e) {
     return { finish: false };
   }
   function hasFaceRecognition() {
-    const faces = lib.$$el("#fcqrimg", top$1 == null ? void 0 : top$1.document);
+    const faces = lib.$qsa((top$1 == null ? void 0 : top$1.document) || document, "#fcqrimg");
     let active = false;
     for (const face of faces) {
       const src2 = face.getAttribute("src");
@@ -21106,7 +21787,7 @@ self.onmessage = function (e) {
     return active;
   }
   function hasNewFaceRecognition() {
-    const faces = lib.$$el(".chapterVideoFaceMaskDiv", top$1 == null ? void 0 : top$1.document);
+    const faces = lib.$qsa((top$1 == null ? void 0 : top$1.document) || document, ".chapterVideoFaceMaskDiv");
     let active = false;
     for (const face of faces) {
       if (face.style.display !== "none") {
@@ -21241,9 +21922,7 @@ self.onmessage = function (e) {
         async oncomplete() {
           if (location.href.includes("icve.com.cn/study/directory/directory_list.html")) {
             await waitForElement(".h_cells a");
-            this.cfg.currentCourseUrlList = Array.from(document.querySelectorAll(".h_cells a")).map(
-              (a) => a.href
-            );
+            this.cfg.currentCourseUrlList = lib.$qsa(".h_cells a").map((a) => a.href);
             return;
           }
           if (this.cfg.currentCourseUrlList.length === 0) {
@@ -21251,9 +21930,7 @@ self.onmessage = function (e) {
               const url = "https://www.icve.com.cn/study/directory/directory_list.html?courseId=" + new URL(location.href).searchParams.get("courseId");
               const res = await fetch(url).then((res2) => res2.text());
               const doc = new DOMParser().parseFromString(res, "text/html");
-              this.cfg.currentCourseUrlList = Array.from(doc.querySelectorAll(".h_cells a")).map(
-                (a) => a.href
-              );
+              this.cfg.currentCourseUrlList = lib.$qsa(doc, ".h_cells a").map((a) => a.href);
             } catch (e) {
               console.error(e);
               lib.$message.error("课程列表获取失败，请刷新页面重试。");
@@ -21269,10 +21946,10 @@ self.onmessage = function (e) {
             var _a;
             const res = await Promise.race([waitForElement("video, audio"), waitForElement(".docBox")]);
             if (res) {
-              const jobName = ((_a = document.querySelector(".tabsel.seled")) == null ? void 0 : _a.getAttribute("title")) || "-";
+              const jobName = ((_a = lib.$qs(".tabsel.seled")) == null ? void 0 : _a.getAttribute("title")) || "-";
               lib.$message.info("开始任务：" + jobName);
               $console.log(`任务 ${jobName} 开始。`);
-              if (document.querySelector("video, audio")) {
+              if (lib.$qs("video, audio")) {
                 const media = await waitForMedia();
                 state$3.study.currentMedia = media;
                 media.volume = this.cfg.volume;
@@ -21364,10 +22041,10 @@ self.onmessage = function (e) {
           this.onConfigChange("volume", (v) => state$3.study.currentMedia && (state$3.study.currentMedia.volume = v));
           await waitForElement(() => {
             var _a2;
-            const mainContentWin2 = (_a2 = lib.$el("#mainContent")) == null ? void 0 : _a2.contentWindow;
-            return mainContentWin2.document.querySelector(".s_sectionlist");
+            const mainContentWin2 = (_a2 = lib.$qs("#mainContent")) == null ? void 0 : _a2.contentWindow;
+            return lib.$qs(mainContentWin2.document, ".s_sectionlist");
           });
-          const mainContentWin = (_a = lib.$el("#mainContent")) == null ? void 0 : _a.contentWindow;
+          const mainContentWin = (_a = lib.$qs("#mainContent")) == null ? void 0 : _a.contentWindow;
           if (!mainContentWin) {
             return $msgwc.error("无法找到学习界面，请刷新重试。");
           }
@@ -21385,13 +22062,13 @@ self.onmessage = function (e) {
               scrollToJob();
             }
           });
-          const bar = lib.$el(".dumascroll_area", mainContentWin.document);
+          const bar = lib.$qs(mainContentWin.document, ".dumascroll_area");
           bar && (bar.style.overflow = "auto");
           setInterval(async () => {
             fixProcessBar(mainContentWin.document);
           }, 3e3);
-          lib.$$el(".s_sectionlist,.s_sectionwrap", mainContentWin.document).forEach((el) => el.style.display = "block");
-          for (const job of lib.$$el(".s_point[itemtype]", mainContentWin.document)) {
+          lib.$qsa(mainContentWin.document, ".s_sectionlist,.s_sectionwrap").forEach((el) => el.style.display = "block");
+          for (const job of lib.$qsa(mainContentWin.document, ".s_point[itemtype]")) {
             job.addEventListener("click", (e) => {
               const lock = StudyLock.getLock();
               if (e.isTrusted) {
@@ -21411,11 +22088,11 @@ self.onmessage = function (e) {
           }
           const scrollToJob = () => {
             var _a2;
-            return (_a2 = lib.$el(".s_pointerct", mainContentWin.document)) == null ? void 0 : _a2.scrollIntoView({ behavior: "smooth", block: "center" });
+            return (_a2 = lib.$qs(mainContentWin.document, ".s_pointerct")) == null ? void 0 : _a2.scrollIntoView({ behavior: "smooth", block: "center" });
           };
           const study2 = async (studyLock) => {
             var _a2;
-            const iframe = lib.$el("iframe", mainContentWin.document);
+            const iframe = lib.$qs(mainContentWin.document, "iframe");
             const win = iframe == null ? void 0 : iframe.contentWindow;
             if (win) {
               const doc = win.document;
@@ -21461,14 +22138,14 @@ self.onmessage = function (e) {
             if (studyLock.canStudy()) {
               let nextEl;
               let isBellowCurrentJob = false;
-              const jobs = lib.$$el(".s_point[itemtype]", mainContentWin.document);
+              const jobs = lib.$qsa(mainContentWin.document, ".s_point[itemtype]");
               for (let index = 0; index < jobs.length; index++) {
                 const job = jobs[index];
                 if (job.classList.contains("s_pointerct")) {
                   isBellowCurrentJob = true;
                 } else if (isBellowCurrentJob) {
                   if (job.querySelector(".done_icon_show") === null || this.cfg.restudy) {
-                    $console.log("下一章：", job.title || ((_a2 = lib.$el(".s_pointti", job)) == null ? void 0 : _a2.title) || "未知");
+                    $console.log("下一章：", job.title || ((_a2 = lib.$qs(job, ".s_pointti")) == null ? void 0 : _a2.title) || "未知");
                     nextEl = job;
                     break;
                   }
@@ -21505,7 +22182,7 @@ self.onmessage = function (e) {
           lib.$message.warn({ content: "自动答题时请勿切换题目，否则可能导致重复搜题或者脚本卡主。", duration: 0 });
           const resetToBegin = () => {
             var _a;
-            (_a = document.querySelectorAll(`.sheet_nums [id*="sheetSeq"]`).item(0)) == null ? void 0 : _a.click();
+            (_a = lib.$qsa(`.sheet_nums [id*="sheetSeq"]`)[0]) == null ? void 0 : _a.click();
           };
           commonWork({
             mount_script: this,
@@ -21605,7 +22282,7 @@ self.onmessage = function (e) {
           const waitForLoad2 = () => {
             return new Promise((resolve) => {
               const check = () => {
-                if (document.querySelector(".contentBox")) {
+                if (lib.$qs(".contentBox")) {
                   resolve();
                 } else {
                   setTimeout(check, 100);
@@ -21619,9 +22296,9 @@ self.onmessage = function (e) {
               let stop = false;
               const check = () => {
                 var _a, _b;
-                if (document.querySelector(".el-message-box__wrapper")) {
-                  (_a = lib.$el(".el-message-box__wrapper")) == null ? void 0 : _a.remove();
-                  (_b = lib.$el(".v-modal")) == null ? void 0 : _b.remove();
+                if (lib.$qs(".el-message-box__wrapper")) {
+                  (_a = lib.$qs(".el-message-box__wrapper")) == null ? void 0 : _a.remove();
+                  (_b = lib.$qs(".v-modal")) == null ? void 0 : _b.remove();
                   resolve();
                 } else {
                   !stop && setTimeout(check, 100);
@@ -21646,9 +22323,7 @@ self.onmessage = function (e) {
               footer: void 0,
               content: "正在展开全部章节列表，请耐心等待不要操作..."
             });
-            const not_scrolled_titles = Array.from(document.querySelectorAll(".one-title")).filter(
-              (el) => !el.querySelector(".zhankai")
-            );
+            const not_scrolled_titles = lib.$qsa(".one-title").filter((el) => !el.querySelector(".zhankai"));
             const waitForChapterOpen = (title) => {
               return new Promise((resolve) => {
                 let stop = false;
@@ -21685,26 +22360,26 @@ self.onmessage = function (e) {
           if (this.cfg.autoOpenAllChapter)
             await openAllChapter();
           let study_id = "";
-          document.querySelectorAll(".node").forEach((el) => {
+          lib.$qsa(".node").forEach((el) => {
             el.addEventListener("click", () => {
               study2(study_id = Math.random().toString(36).substr(2, 9));
             });
           });
           const study2 = async (id) => {
             var _a;
-            $msgwc.info("即将开始学习：" + (((_a = lib.$el(".contentBox")) == null ? void 0 : _a.__vue__.nrdata.name) || "未知任务点"));
+            $msgwc.info("即将开始学习：" + (((_a = lib.$qs(".contentBox")) == null ? void 0 : _a.__vue__.nrdata.name) || "未知任务点"));
             await $.sleep(3e3);
             await (async () => {
               var _a2;
-              const active = document.querySelector(".panelList .node.active");
+              const active = lib.$qs(".panelList .node.active");
               active == null ? void 0 : active.focus();
               active == null ? void 0 : active.scrollIntoView({ behavior: "smooth", block: "center" });
               if ((active == null ? void 0 : active.querySelector("i.wc")) && !this.cfg.restudy) {
                 return $msgwc.info("当前任务已完成，即将跳过");
               }
-              const vue = (_a2 = lib.$el(".FilePreview")) == null ? void 0 : _a2.__vue__;
-              const img = lib.$el(".ql-editor");
-              const work2 = lib.$el(".shiti");
+              const vue = (_a2 = lib.$qs(".FilePreview")) == null ? void 0 : _a2.__vue__;
+              const img = lib.$qs(".ql-editor");
+              const work2 = lib.$qs(".shiti");
               if (work2) {
                 return $msgwc.warn("检测到当前为作业任务，请完成课程后手动进入自动答题。");
               } else if (img) {
@@ -21749,7 +22424,7 @@ self.onmessage = function (e) {
             next2.click();
           };
           const getNext = () => {
-            const list = Array.from(document.querySelectorAll(".panelList .node"));
+            const list = lib.$qsa(".panelList .node");
             const current_index = list.findIndex((e) => e.classList.contains("active"));
             return list.find((el, index) => {
               return index > current_index && (this.cfg.restudy || el.querySelector("i.wc") === null);
@@ -21776,7 +22451,7 @@ self.onmessage = function (e) {
           lib.$message.warn({ content: "自动答题时请勿切换题目，否则可能导致重复搜题或者脚本卡主。", duration: 0 });
           const resetToBegin = () => {
             var _a;
-            (_a = document.querySelectorAll(`.list-box span`).item(0)) == null ? void 0 : _a.click();
+            (_a = lib.$qsa(`.list-box span`)[0]) == null ? void 0 : _a.click();
           };
           commonWork({
             mount_script: this,
@@ -21891,10 +22566,10 @@ self.onmessage = function (e) {
         } else {
           const resolver = createDefaultQuestionResolver(ctx, (o) => extractTextWithImages(o).text)[type];
           const res = await resolver(ctx.searchInfos, ctx.elements.options, (type2, answer, option) => {
-            var _a, _b;
+            var _a;
             if (type2 === "judgement" || type2 === "single" || type2 === "multiple") {
               if (option.querySelector(".checkbox_on") === null) {
-                (_a = lib.$el("div", option)) == null ? void 0 : _a.click();
+                (_a = lib.$qs(option, "div")) == null ? void 0 : _a.click();
               }
             } else if (type2 === "completion" && answer.trim()) {
               const text2 = option.querySelector("textarea");
@@ -21903,7 +22578,7 @@ self.onmessage = function (e) {
                 text2.value = answer;
               }
               if (textIframe) {
-                const view = (_b = textIframe.contentWindow) == null ? void 0 : _b.document.querySelector("body.view > p");
+                const view = textIframe.contentWindow ? lib.$qs(textIframe.contentWindow.document, "body.view > p") : void 0;
                 if (view) {
                   view.innerText = answer;
                 }
@@ -21924,14 +22599,14 @@ self.onmessage = function (e) {
         updateDynamicResult(currentResult, titleTransform);
       }
     });
-    const getNextBtn = () => document.querySelector(".paging_next");
+    const getNextBtn = () => lib.$qs(".paging_next");
     let next2 = getNextBtn();
     (async () => {
       while (next2 && worker.isClose === false) {
         await worker.doWork({ enable_debug: BackgroundProject.scripts.dev.cfg.enable_answerer_debug });
         await $.sleep(1e3);
         next2 = getNextBtn();
-        if (next2.style.display === "none") {
+        if ((next2 == null ? void 0 : next2.style.display) === "none") {
           break;
         } else {
           next2 == null ? void 0 : next2.click();
@@ -22023,14 +22698,14 @@ self.onmessage = function (e) {
         updateDynamicResult(currentResult, titleText);
       }
     });
-    const getNextBtn = () => document.querySelector("div.center_btn > button:nth-child(2)");
+    const getNextBtn = () => lib.$qs("div.center_btn > button:nth-child(2)");
     let next2 = getNextBtn();
     (async () => {
       while (next2 && worker.isClose === false) {
         await worker.doWork({ enable_debug: BackgroundProject.scripts.dev.cfg.enable_answerer_debug });
         await $.sleep(1e3);
         next2 = getNextBtn();
-        if (next2.getAttribute("disabled")) {
+        if (next2 == null ? void 0 : next2.getAttribute("disabled")) {
           break;
         } else {
           next2 == null ? void 0 : next2.click();
@@ -22048,18 +22723,18 @@ self.onmessage = function (e) {
     return new Promise((resolve) => {
       const interval = setInterval(() => {
         var _a, _b;
-        const el = lib.$el(".popup-test", dom2);
+        const el = lib.$qs(dom2, ".popup-test");
         if (el) {
           clearInterval(interval);
-          const right_answer = ((_a = lib.$el("#right_answer", el)) == null ? void 0 : _a.value) || "A";
+          const right_answer = ((_a = lib.$qs(el, "#right_answer")) == null ? void 0 : _a.value) || "A";
           for (const answer of right_answer.split("")) {
-            const item = lib.$el(`li.test-item-cell[curval="${answer}"]`, el);
+            const item = lib.$qs(el, `li.test-item-cell[curval="${answer}"]`);
             item == null ? void 0 : item.click();
           }
-          (_b = lib.$el('[name="save_btn"]', el)) == null ? void 0 : _b.click();
+          (_b = lib.$qs(el, '[name="save_btn"]')) == null ? void 0 : _b.click();
           setTimeout(() => {
             var _a2;
-            (_a2 = lib.$el('[name="continue_btn"]', el)) == null ? void 0 : _a2.click();
+            (_a2 = lib.$qs(el, '[name="continue_btn"]')) == null ? void 0 : _a2.click();
             resolve();
           }, 3e3);
         }
@@ -22074,7 +22749,7 @@ self.onmessage = function (e) {
   function handleContinueDialog() {
     return new Promise((resolve, reject) => {
       const interval = setInterval(() => {
-        const el = document.querySelector(".layui-layer-btn0");
+        const el = lib.$qs(".layui-layer-btn0");
         if (el) {
           el.click();
           setTimeout(() => {
@@ -22091,9 +22766,9 @@ self.onmessage = function (e) {
     });
   }
   function fixProcessBar(dom2) {
-    const iframe = lib.$el("iframe", dom2);
+    const iframe = lib.$qs(dom2, "iframe");
     const win = iframe == null ? void 0 : iframe.contentWindow;
-    const player = win == null ? void 0 : win.document.querySelector("#screen_player");
+    const player = (win == null ? void 0 : win.document) ? lib.$qs(win.document, "#screen_player") : void 0;
     if (player)
       player.style.display = "block";
   }
@@ -22169,7 +22844,7 @@ self.onmessage = function (e) {
                 await waitForElement(".classroom_activities .active_list");
                 const courseData = getCourseDataInClassroomNowPage();
                 console.log(courseData);
-                const courseId = ((_c = (_b = (_a = document.querySelector(".teacherLayout")) == null ? void 0 : _a.__vue__) == null ? void 0 : _b.courseInfo) == null ? void 0 : _c.id) || "";
+                const courseId = ((_c = (_b = (_a = lib.$qs(".teacherLayout")) == null ? void 0 : _a.__vue__) == null ? void 0 : _b.courseInfo) == null ? void 0 : _c.id) || "";
                 if (!courseData || !courseId) {
                   return;
                 }
@@ -22261,14 +22936,15 @@ self.onmessage = function (e) {
               await waitForLoad();
               setTimeout(() => {
                 var _a2, _b;
-                (_a2 = lib.$el(".el-message-box__wrapper")) == null ? void 0 : _a2.remove();
-                (_b = lib.$el(".v-modal")) == null ? void 0 : _b.remove();
+                (_a2 = lib.$qs(".el-message-box__wrapper")) == null ? void 0 : _a2.remove();
+                (_b = lib.$qs(".v-modal")) == null ? void 0 : _b.remove();
               }, 3e3);
               await waitForLoad();
               if (type === "normal") {
-                const courseId = getUniqueCourseId();
-                if (!courseId) {
+                const courseId = await waitFor(() => getUniqueCourseId(), { timeout_seconds: 10 }).catch(() => {
                   lib.$message.error({ content: "获取课程数据失败，请手动刷新页面" });
+                });
+                if (!courseId) {
                   return;
                 }
                 const not_same_class = !ZJYProject.scripts.study.cfg.currentCourseId || ZJYProject.scripts.study.cfg.currentCourseId !== courseId;
@@ -22282,6 +22958,7 @@ self.onmessage = function (e) {
                 }
               }
               const courseInfo = ZJYProject.scripts.study.cfg.courseList.find((i) => i.id === id);
+              console.log(ZJYProject.scripts.study.cfg.courseList);
               console.log("CourseInfo: ", courseInfo);
               if (!courseInfo) {
                 const btn = lib.h("button", { className: "base-style-button" }, "修复数据");
@@ -22316,7 +22993,7 @@ self.onmessage = function (e) {
               if (["ppt", "doc", "pptx", "docx", "pdf", "txt", "ppt文档", "xls", "xlsx"].some((i) => courseType === i)) {
                 await watchFile(this.cfg.pptReadPeriod);
               } else if (["video", "audio", "mp4", "mp3", "flv", "wav", "视频", "知识点讲解"].some((i) => courseType === i)) {
-                const text2 = ((_a = lib.$el(".guide")) == null ? void 0 : _a.textContent) || "";
+                const text2 = ((_a = lib.$qs(".guide")) == null ? void 0 : _a.textContent) || "";
                 msg = `任务点 ${courseInfo.name}，不支持播放。`;
                 if (text2.includes("很抱歉，您的浏览器不支持播放此类文件") || text2.includes("此视频暂无法播放")) {
                   msg = `任务点 ${courseInfo.name}，不支持播放。`;
@@ -22325,7 +23002,7 @@ self.onmessage = function (e) {
                 } else {
                   await watchMedia$1();
                 }
-              } else if (["png", "jpg", "图片"].some((i) => courseType === i)) {
+              } else if (["png", "jpg", "图片", "img"].some((i) => courseType === i)) {
                 msg = `已查看图片任务点 ${courseInfo.name}，即将跳过。`;
                 lib.$message.info(msg);
                 $console.info(msg);
@@ -22428,18 +23105,18 @@ self.onmessage = function (e) {
   }
   function getUniqueCourseId() {
     var _a, _b, _c, _d;
-    return ((_d = (_c = (_b = (_a = document.querySelector(".coursePreviewIndex")) == null ? void 0 : _a.__vue__) == null ? void 0 : _b.list) == null ? void 0 : _c[0]) == null ? void 0 : _d.courseId) || "";
+    return ((_d = (_c = (_b = (_a = lib.$qs(".coursePreviewIndex")) == null ? void 0 : _a.__vue__) == null ? void 0 : _b.list) == null ? void 0 : _c[0]) == null ? void 0 : _d.courseId) || "";
   }
   function isZyk() {
     return location.href.includes("zyk.icve.com.cn");
   }
   function getVueBindElement() {
     var _a, _b;
-    return ((_a = lib.$el(".guide")) == null ? void 0 : _a.__vue__) || ((_b = lib.$el(".teach")) == null ? void 0 : _b.__vue__);
+    return ((_a = lib.$qs(".guide")) == null ? void 0 : _a.__vue__) || ((_b = lib.$qs(".teach")) == null ? void 0 : _b.__vue__);
   }
   function getPPTVueBindElement() {
     var _a, _b, _c;
-    return ((_a = lib.$el(".FilePreview")) == null ? void 0 : _a.__vue__) || ((_b = lib.$el(".guide")) == null ? void 0 : _b.__vue__) || ((_c = lib.$el(".teach")) == null ? void 0 : _c.__vue__);
+    return ((_a = lib.$qs(".FilePreview")) == null ? void 0 : _a.__vue__) || ((_b = lib.$qs(".guide")) == null ? void 0 : _b.__vue__) || ((_c = lib.$qs(".teach")) == null ? void 0 : _c.__vue__);
   }
   async function next(type) {
     var _a;
@@ -22484,7 +23161,7 @@ self.onmessage = function (e) {
   }
   function getCourseDataInClassroomNowPage() {
     var _a, _b, _c;
-    const list = ((_b = (_a = document.querySelector(".classroom_activities")) == null ? void 0 : _a.__vue__) == null ? void 0 : _b.activeList) || [];
+    const list = ((_b = (_a = lib.$qs(".classroom_activities")) == null ? void 0 : _a.__vue__) == null ? void 0 : _b.activeList) || [];
     const data = [];
     const temp = JSON.parse(JSON.stringify(list));
     while (temp.length > 0) {
@@ -22504,10 +23181,10 @@ self.onmessage = function (e) {
     return data;
   }
   async function getCourseData() {
-    var _a;
+    var _a, _b;
     const getDataList = () => {
-      var _a2, _b, _c;
-      const list = ((_b = (_a2 = document.querySelector(".coursePreviewIndex")) == null ? void 0 : _a2.__vue__) == null ? void 0 : _b.list) || [];
+      var _a2, _b2, _c;
+      const list = ((_b2 = (_a2 = lib.$qs(".coursePreviewIndex")) == null ? void 0 : _a2.__vue__) == null ? void 0 : _b2.list) || [];
       const data = [];
       const temp = JSON.parse(JSON.stringify(list));
       while (temp.length > 0) {
@@ -22549,48 +23226,46 @@ self.onmessage = function (e) {
           force_pause = true;
         }
       });
-      const kejianListEl = document.querySelector(".kejianList");
-      if (!kejianListEl) {
+      const kejianListEl = await waitForElement(".kejianList", { timeout_seconds: 10 }).catch(() => {
         lib.$message.error({ content: "获取课程数据失败，请手动刷新页面" });
+      });
+      if (!kejianListEl) {
         return void 0;
       }
       if (kejianListEl.style.display === "none") {
-        (_a = Array.from(document.querySelectorAll(".courseBtn div.customBtn")).find((el) => {
+        (_a = lib.$qsa(".courseBtn div.customBtn").find((el) => {
           var _a2;
           return (_a2 = el.textContent) == null ? void 0 : _a2.includes("课件目录");
         })) == null ? void 0 : _a.click();
         await $.sleep(1e3);
       }
-      const folders = [];
+      const clicked_list = [];
+      let i = 0;
       while (true) {
-        const itemsElList = Array.from(document.querySelectorAll(".items"));
-        const unsaved = itemsElList.find((item) => folders.includes(item) === false);
-        if (!unsaved) {
-          break;
-        }
-        const list = getDataList();
-        const course_info = list.find(
-          (item) => {
-            var _a2;
-            return `${item.levelName || ""}${item.name}`.replace(/\s/g, "") === (((_a2 = unsaved.textContent) == null ? void 0 : _a2.trim().replace(/\s/g, "")) || "");
-          }
-        );
-        if (!course_info || ["父节点", "子节点"].includes(course_info.fileType) === false) {
-          folders.push(unsaved);
-          continue;
-        }
         if (force_pause) {
           const err = "已强制暂停，请手动刷新页面后才能重新运行";
           lib.$message.error({ content: err, duration: 0 });
           lib.$modal.alert({ content: err });
           return void 0;
         }
-        folders.push(unsaved);
         if (modal2) {
-          progress.innerHTML = "<br><b>当前已获取 " + document.querySelectorAll(".fIteml,.iChild").length + " 个小节</b>";
+          progress.innerHTML = "<br><b>当前已获取 " + lib.$qsa(".fIteml,.iChild").length + " 个小节</b>";
         }
-        unsaved.click();
-        await $.sleep(1e3);
+        const itemsElList = lib.$qsa(".items");
+        const unclick = itemsElList.find((item) => clicked_list.includes(item) === false);
+        const unclick_name = ((_b = unclick == null ? void 0 : unclick.textContent) == null ? void 0 : _b.trim().replace(/\s/g, "")) || "";
+        if (!unclick) {
+          break;
+        }
+        clicked_list.push(unclick);
+        const course_info = getDataList().slice(i).filter((info) => ["父节点", "子节点"].includes(info.fileType)).find((info) => `${info.levelName || ""}${info.name}`.replace(/\s/g, "") === unclick_name);
+        if (!course_info) {
+          continue;
+        }
+        unclick.scrollIntoView({ behavior: "smooth", block: "center" });
+        unclick.click();
+        i++;
+        await $.sleep(3e3);
       }
       modal2 == null ? void 0 : modal2.remove();
     }
@@ -22847,8 +23522,8 @@ self.onmessage = function (e) {
                 if (!canRun() || job_id !== state$1.current_job_id)
                   return;
                 setTimeout(async () => {
-                  const question = document.querySelector(".u-questionItem");
-                  const media = document.querySelector("video,audio");
+                  const question = lib.$qs(".u-questionItem");
+                  const media = lib.$qs("video,audio");
                   if (question && media) {
                     $msgwc.info("检测到视频弹窗测验，开始答题");
                     await new Promise((resolve) => {
@@ -22869,8 +23544,8 @@ self.onmessage = function (e) {
               handleVideoTest();
               const study2 = async () => {
                 var _a, _b;
-                const lessonName = (_a = document.querySelector(".j-lesson .j-up")) == null ? void 0 : _a.textContent;
-                const currentUnitItem = document.querySelector(".j-unitslist  li.current");
+                const lessonName = (_a = lib.$qs(".j-lesson .j-up")) == null ? void 0 : _a.textContent;
+                const currentUnitItem = lib.$qs(".j-unitslist  li.current");
                 const unitName = (_b = currentUnitItem == null ? void 0 : currentUnitItem.querySelector(".unit-name")) == null ? void 0 : _b.textContent;
                 $msgwc.info(`正在学习：${lessonName || ""} - ${unitName || ""}`);
                 const isJob = (iconName) => currentUnitItem == null ? void 0 : currentUnitItem.querySelector(`[class*=${iconName}]`);
@@ -22950,7 +23625,7 @@ self.onmessage = function (e) {
               }
               async function next2() {
                 var _a;
-                const nextEl = (_a = document.querySelector(".unitslist .current")) == null ? void 0 : _a.nextElementSibling;
+                const nextEl = (_a = lib.$qs(".unitslist .current")) == null ? void 0 : _a.nextElementSibling;
                 if (nextEl) {
                   return [nextEl.querySelector(".unit-name")];
                 }
@@ -22958,11 +23633,11 @@ self.onmessage = function (e) {
                   var _a2;
                   return (_a2 = node == null ? void 0 : node.textContent) == null ? void 0 : _a2.replace(/\s/g, "");
                 };
-                const lessonName = getName(document.querySelector(".j-lesson .j-up"));
+                const lessonName = getName(lib.$qs(".j-lesson .j-up"));
                 if (!lessonName) {
                   throw Error("无法读取章节名!");
                 }
-                const lessonList = Array.from(document.querySelectorAll(".j-lesson .j-list .list"));
+                const lessonList = lib.$qsa(".j-lesson .j-list .list");
                 let nextLesson = void 0;
                 for (const item of lessonList) {
                   const itemName = getName(item);
@@ -22975,15 +23650,15 @@ self.onmessage = function (e) {
                 }
                 if (nextLesson) {
                   return [
-                    document.querySelector(".j-lesson"),
+                    lib.$qs(".j-lesson"),
                     nextLesson
                   ];
                 }
-                const chapterName = getName(document.querySelector(".j-chapter .j-up"));
+                const chapterName = getName(lib.$qs(".j-chapter .j-up"));
                 if (!chapterName) {
                   throw Error("无法读取单元名!");
                 }
-                const chapterList = Array.from(document.querySelectorAll(".j-chapter .j-list .list"));
+                const chapterList = lib.$qsa(".j-chapter .j-list .list");
                 let nextChapter = void 0;
                 for (const item of chapterList) {
                   const itemName = getName(item);
@@ -22996,10 +23671,10 @@ self.onmessage = function (e) {
                 }
                 if (nextChapter) {
                   return [
-                    () => document.querySelector(".j-chapter"),
+                    () => lib.$qs(".j-chapter"),
                     () => nextChapter,
-                    () => document.querySelector(".j-lesson"),
-                    () => document.querySelectorAll(".j-lesson .j-list .list")[0]
+                    () => lib.$qs(".j-lesson"),
+                    () => lib.$qsa(".j-lesson .j-list .list")[0]
                   ];
                 } else {
                   return [];
@@ -23037,9 +23712,9 @@ self.onmessage = function (e) {
                 return $playwright.showError();
               }
               $render.moveToEdge();
-              const getCurrentChapter = () => document.querySelectorAll("header > div.flex.flex-wrap.items-center.gap-3 button.rounded-\\[8px\\]")[0];
-              const getCurrentLesson = () => document.querySelectorAll("header > div.flex.flex-wrap.items-center.gap-3 button.rounded-\\[8px\\]")[1];
-              const getCurrentUnit = () => document.querySelector(".learn-unit-tabs-scroll button[class*=rgba]");
+              const getCurrentChapter = () => lib.$qsa("header > div.flex.flex-wrap.items-center.gap-3 button.rounded-\\[8px\\]")[0];
+              const getCurrentLesson = () => lib.$qsa("header > div.flex.flex-wrap.items-center.gap-3 button.rounded-\\[8px\\]")[1];
+              const getCurrentUnit = () => lib.$qs(".learn-unit-tabs-scroll button[class*=rgba]");
               const study2 = async () => {
                 var _a, _b;
                 await $.sleep(2e3);
@@ -23170,10 +23845,10 @@ self.onmessage = function (e) {
         async onhistorychange(type) {
           await this.methods.waitForV2PageLoaded();
           if (type === "push") {
-            if (document.querySelector('[class="course-content-card"]')) {
+            if (lib.$qs('[class="course-content-card"]')) {
               return lib.$message.info({ content: "请手动进入视频、作业页面，脚本会自动运行。", duration: 10 });
             }
-            if (document.querySelector(".learn-courseware-panel")) {
+            if (lib.$qs(".learn-courseware-panel")) {
               return this.methods.main();
             }
           }
@@ -23181,10 +23856,10 @@ self.onmessage = function (e) {
         async oncomplete() {
           migrateIcourseStudyConfigs();
           await this.methods.waitForV2PageLoaded();
-          if (document.querySelector('[class="course-content-card"]')) {
+          if (lib.$qs('[class="course-content-card"]')) {
             return lib.$message.info({ content: "请手动进入视频、作业页面，脚本会自动运行。", duration: 10 });
           }
-          if (document.querySelector(".learn-courseware-panel")) {
+          if (lib.$qs(".learn-courseware-panel")) {
             return this.methods.main();
           }
         }
@@ -23282,7 +23957,7 @@ self.onmessage = function (e) {
   function waitForQuestion() {
     return new Promise((resolve, reject) => {
       const interval = setInterval(() => {
-        if (document.querySelector(".u-questionItem,[class*=questionBody]")) {
+        if (lib.$qs(".u-questionItem,[class*=questionBody]")) {
           clearInterval(interval);
           resolve();
         }
@@ -23408,7 +24083,7 @@ self.onmessage = function (e) {
             if (uploadable) {
               BackgroundProject.scripts.render.methods.minimize();
               BackgroundProject.scripts.render.methods.setPosition(100, 200);
-              const sumbit = document.querySelector(".j-submit");
+              const sumbit = lib.$qs(".j-submit");
               if (sumbit) {
                 await rp.click(sumbit);
               } else {
@@ -23514,9 +24189,7 @@ self.onmessage = function (e) {
           if (uploadable) {
             BackgroundProject.scripts.render.methods.minimize();
             BackgroundProject.scripts.render.methods.setPosition(100, 200);
-            const sumbit = Array.from(document.querySelectorAll("button.bg-primary-600")).find(
-              (e) => (e.textContent || "") === "提交"
-            );
+            const sumbit = lib.$qsa("button.bg-primary-600").find((e) => (e.textContent || "") === "提交");
             if (sumbit) {
               await rp.click(sumbit);
             } else {
@@ -23551,16 +24224,14 @@ self.onmessage = function (e) {
   }
   async function readPPT(remotePage, readSpeed2) {
     var _a, _b, _c, _d;
-    const reader = document.querySelector(".ux-pdf-reader");
+    const reader = lib.$qs(".ux-pdf-reader");
     if (reader) {
       const total = parseInt(
-        ((_c = (_b = (_a = document.querySelector(".ux-h5pdfreader_container_footer_pages_total")) == null ? void 0 : _a.childNodes[1]) == null ? void 0 : _b.textContent) == null ? void 0 : _c.replace(/\s/, "")) || "0"
+        ((_c = (_b = (_a = lib.$qs(".ux-h5pdfreader_container_footer_pages_total")) == null ? void 0 : _a.childNodes[1]) == null ? void 0 : _b.textContent) == null ? void 0 : _c.replace(/\s/, "")) || "0"
       );
-      const start2 = parseInt(
-        ((_d = document.querySelector(".ux-h5pdfreader_container_footer_pages_in")) == null ? void 0 : _d.value) || "1"
-      );
+      const start2 = parseInt(((_d = lib.$qs(".ux-h5pdfreader_container_footer_pages_in")) == null ? void 0 : _d.value) || "1");
       for (let index = start2; index < total + 1; index++) {
-        const next2 = document.querySelector(".ux-h5pdfreader_container_footer_pages_next");
+        const next2 = lib.$qs(".ux-h5pdfreader_container_footer_pages_next");
         if (next2) {
           await remotePage.click(next2);
         } else {
@@ -23573,11 +24244,11 @@ self.onmessage = function (e) {
   }
   async function readPPT_v2(remotePage, readSpeed2) {
     var _a, _b;
-    const reader = document.querySelector(".pdf-unit-renderer");
+    const reader = lib.$qs(".pdf-unit-renderer");
     if (reader) {
-      const [start2, total] = ((_b = (_a = document.querySelector(".mooc-docs-reader__page-status")) == null ? void 0 : _a.textContent) == null ? void 0 : _b.split("/").map((s) => parseInt(s.trim()))) || [0, 0];
+      const [start2, total] = ((_b = (_a = lib.$qs(".mooc-docs-reader__page-status")) == null ? void 0 : _a.textContent) == null ? void 0 : _b.split("/").map((s) => parseInt(s.trim()))) || [0, 0];
       for (let index = start2; index < total + 1; index++) {
-        const next2 = document.querySelector('button[aria-label="下一页"]');
+        const next2 = lib.$qs('button[aria-label="下一页"]');
         if (next2) {
           await remotePage.click(next2);
         } else {
@@ -23595,7 +24266,7 @@ self.onmessage = function (e) {
     }
     let res = "";
     if (discussionStrategy2 === "max-show-up") {
-      const list = Array.from(document.querySelectorAll(".j-reply-all .f-pr .j-content"));
+      const list = lib.$qsa(".j-reply-all .f-pr .j-content");
       const mapping = /* @__PURE__ */ new Map();
       for (const item of list) {
         mapping.set(item.textContent, (mapping.get(item.textContent) || 0) + 1);
@@ -23606,7 +24277,7 @@ self.onmessage = function (e) {
       }
       res = content;
     } else if (discussionStrategy2 === "max-fav") {
-      const list = Array.from(document.querySelectorAll(".j-reply-all .f-pr"));
+      const list = lib.$qsa(".j-reply-all .f-pr");
       let max = 0;
       let maxEl = list[0];
       for (const item of list) {
@@ -23622,24 +24293,24 @@ self.onmessage = function (e) {
       }
       res = content;
     } else if (discussionStrategy2 === "random") {
-      const list = Array.from(document.querySelectorAll(".j-reply-all .f-pr .j-content"));
+      const list = lib.$qsa(".j-reply-all .f-pr .j-content");
       const content = ((_e = list[Math.floor(Math.random() * list.length)]) == null ? void 0 : _e.textContent) || "";
       if (!content) {
         $msgwc.error("读取随机评论失败！");
       }
       res = content;
     } else if (discussionStrategy2 === "use-newest") {
-      const content = ((_f = document.querySelector(".j-reply-all .f-pr .first .j-content")) == null ? void 0 : _f.textContent) || "";
+      const content = ((_f = lib.$qs(".j-reply-all .f-pr .first .j-content")) == null ? void 0 : _f.textContent) || "";
       if (!content) {
         $msgwc.error("读取最新评论失败！");
       }
       res = content;
     }
-    const p = document.querySelector(".j-reply-add div.ql-editor.ql-blank p");
+    const p = lib.$qs(".j-reply-add div.ql-editor.ql-blank p");
     if (p) {
       p.innerText = res;
       await $.sleep(1e3);
-      const submit = document.querySelector(".j-reply-add .editbtn");
+      const submit = lib.$qs(".j-reply-add .editbtn");
       if (submit) {
         await remotePage.click(submit);
         lib.$message.info("提交回复成功！");
@@ -23657,7 +24328,7 @@ self.onmessage = function (e) {
       return $msgwc.warn("讨论自动回复功能已关闭（上方菜单栏-中国大学MOOC-学习脚本中开启）。");
     }
     let res = "";
-    const text_list = Array.from(document.querySelectorAll("article.soft-shell.p-5 > p"));
+    const text_list = lib.$qsa("article.soft-shell.p-5 > p");
     if (discussionStrategy2 === "max-show-up") {
       const mapping = /* @__PURE__ */ new Map();
       for (const item of text_list) {
@@ -23669,7 +24340,7 @@ self.onmessage = function (e) {
       }
       res = content;
     } else if (discussionStrategy2 === "max-fav") {
-      const discussion_list = Array.from(document.querySelectorAll("article.soft-shell"));
+      const discussion_list = lib.$qsa("article.soft-shell");
       let max = 0;
       let maxEl = discussion_list[0];
       for (const item of discussion_list) {
@@ -23697,8 +24368,8 @@ self.onmessage = function (e) {
       }
       res = content;
     }
-    const p = document.querySelector(".ql-editor p");
-    const submit = document.querySelector('#forum-reply-form button[type="submit"]');
+    const p = lib.$qs(".ql-editor p");
+    const submit = lib.$qs('#forum-reply-form button[type="submit"]');
     if (p && submit) {
       p.innerText = res;
       await $.sleep(1e3);
@@ -23715,7 +24386,7 @@ self.onmessage = function (e) {
   }
   async function networkIdleRequire(rp, cb) {
     await cb();
-    const modal2 = await waitFor(() => document.querySelector(".ux-modal_content_content"), {
+    const modal2 = await waitFor(() => lib.$qs(".ux-modal_content_content"), {
       check_period_ms: 200,
       timeout_seconds: 1
     }).catch(() => void 0);
@@ -23796,9 +24467,7 @@ self.onmessage = function (e) {
         hideInPanel: true,
         async oncomplete() {
           lib.$message.info("正在学习PPT中，请耐心等待...");
-          for (const item of Array.from(document.querySelectorAll(".swiper-container .container")).filter(
-            (el) => !!el.querySelector(".noRead")
-          )) {
+          for (const item of lib.$qsa(".swiper-container .container").filter((el) => !!el.querySelector(".noRead"))) {
             await lib.$.sleep(1e3);
             item.click();
           }
@@ -23818,15 +24487,19 @@ self.onmessage = function (e) {
           notes: {
             defaultValue: lib.$ui.notes([
               "请点击任意小节，脚本会自动运行，并自动下一节。",
-              "修改音量、倍速后请刷新页面使设置生效。",
               "课件/PPT 等任务请手动进入触发自动阅读",
               ["遇到作业任务点时可自动搜题作答", "（需在 通用-全局设置 中配置题库）。"]
             ]).outerHTML
           },
           restudy,
           problemWork: {
-            label: "作业自动答题",
+            label: "作业答题",
             attrs: { type: "checkbox", title: "遇到作业任务点时自动搜题作答并按设置提交（需配置题库）" },
+            defaultValue: true
+          },
+          selfTestWork: {
+            label: "自测答题",
+            attrs: { type: "checkbox", title: "自测一般无需答题，不计入课程学习中，可按需开启。" },
             defaultValue: true
           },
           discussMode: {
@@ -23886,10 +24559,14 @@ self.onmessage = function (e) {
               }
             }, 200)
           );
-          const getJobs = () => Array.from(document.querySelectorAll("div.leaf-item"));
+          this.onConfigChange("selfTestWork", (val) => {
+            if (val)
+              lib.$modal.alert({ content: "提示：目前自测任务一般不需要答题，不计入课程成绩中。", duration: 5 });
+          });
+          const getJobs = () => lib.$qsa("div.leaf-item");
           const getJobName = () => {
             var _a;
-            return ((_a = document.querySelector(".leaf-item.is-active .leaf-item-title")) == null ? void 0 : _a.textContent) || "未知任务点";
+            return ((_a = lib.$qs(".leaf-item.is-active .leaf-item-title")) == null ? void 0 : _a.textContent) || "未知任务点";
           };
           const getJobTag = (el) => {
             var _a;
@@ -23900,30 +24577,65 @@ self.onmessage = function (e) {
             const active_index = jobs.findIndex((job) => job.classList.contains("is-active"));
             return jobs.find((job, i) => {
               const tag_text = getJobTag(job);
-              const support = ["视频", "作业", "讨论", "图文"].includes(tag_text.trim());
+              const support = ["视频", "作业", "讨论", "图文", "自测"].includes(tag_text.trim());
               const finished = job.querySelector("[class*=yuanquangou]");
               return i > active_index && support && (this.cfg.restudy || !finished);
             });
           };
           try {
             lib.$message.info("等待任务加载中...");
-            await waitForElement(".detail-container", {
-              timeout_seconds: 10 * 1e3
-            });
+            await waitForElement(".detail-container", { timeout_seconds: 10 });
             await lib.$.sleep(3e3);
           } catch (e) {
-            lib.$message.error("元素加载失败，请刷新界面重试。");
+            lib.$message.error("元素加载失败，请刷新界面重试。" + e);
+            return;
           }
           const max_level = 5;
           for (let i = 0; i < max_level; i++) {
-            document.querySelectorAll(".nav-item-title:not(.is-expand )").forEach((el) => el.click());
-            await lib.$.sleep(100);
+            document.querySelectorAll(".expand-icon:not(.is-expanded, .icon-jiantoudan-xiangshang)").forEach((el) => el.click());
+            await lib.$.sleep(500);
           }
+          const runIframeWork = async (iframe, taskType) => {
+            if (!iframe.contentDocument) {
+              $msgwc.warn("任务点 iframe 无法访问（可能跨域），跳过自动答题。");
+              return;
+            }
+            lib.$message.info("等待题目页面加载...");
+            const questionRoot = await waitForElement(
+              () => iframe.contentDocument ? lib.$qs(iframe.contentDocument, selectors[taskType].questionContainer) : void 0,
+              { timeout_seconds: 20, check_period_ms: 200 }
+            ).catch(() => void 0);
+            if (!questionRoot) {
+              $msgwc.warn("题目页面加载超时，跳过自动答题。");
+              return;
+            }
+            await new Promise((resolve) => {
+              commonWork({
+                mount_script: this,
+                workerProvider: (opts) => {
+                  return createYktEmbeddedWorkLoop(opts, iframe.contentDocument, () => resolve(), taskType);
+                }
+              });
+            });
+            lib.$message.success("答题完成。");
+          };
           const study2 = async () => {
             try {
-              if (lib.$el(".detail-container video")) {
+              const wait_cfg = { timeout_seconds: 10 };
+              let article, video, forum, exerciseIframe, selfTestIframe;
+              await Promise.race([
+                waitForElement(".detail-container .lms-graph-article", wait_cfg).then((j) => article = j),
+                waitForElement(".detail-container video", wait_cfg).then((j) => video = j),
+                waitForElement(".detail-container .lms-graph-forum", wait_cfg).then((j) => forum = j),
+                waitForElement(".detail-container iframe#iframeExerciseId", wait_cfg).then((j) => exerciseIframe = j),
+                waitForElement(".detail-container iframe#iframeSelfTestId", wait_cfg).then((j) => selfTestIframe = j)
+              ]).catch();
+              if (article) {
+                $msgwc.info(getJobName() + " 图文已完成，即将跳过");
+                await lib.$.sleep(3e3);
+              } else if (video) {
                 $msgwc.info("即将开始视频学习：" + getJobName());
-                if (document.querySelector(".digital-human-video-element-selector")) {
+                if (lib.$qs(".digital-human-video-element-selector")) {
                   await ai_watch({
                     volume: this.cfg.volume,
                     playbackRate: this.cfg.playbackRate
@@ -23935,50 +24647,30 @@ self.onmessage = function (e) {
                   });
                 }
                 await lib.$.sleep(3e3);
-              }
-              const forum = lib.$el(".detail-container .lms-graph-forum");
-              if (forum) {
+              } else if (forum) {
                 $msgwc.info("即将开始自动讨论：" + getJobName());
                 await autoCommentYktForum(forum, this.cfg.discussMode);
                 $msgwc.success("自动讨论完成");
                 await lib.$.sleep(3e3);
-              }
-              if (lib.$el(".detail-container .lms-graph-exercise")) {
+              } else if (exerciseIframe) {
                 if (this.cfg.problemWork) {
-                  const exerciseIframe = lib.$el(".detail-container .lms-graph-exercise iframe#iframeExerciseId");
-                  if (!exerciseIframe) {
-                    $console.warn("作业任务点结构未识别（缺少 iframe#iframeExerciseId），跳过自动答题。");
-                  } else if (!exerciseIframe.contentDocument) {
-                    $console.warn("作业 iframe 无法访问（可能跨域），跳过自动答题。");
-                  } else {
-                    lib.$message.info("检测到作业任务点，等待作业页面加载...");
-                    const questionRoot = await waitForElement(
-                      () => {
-                        var _a;
-                        return (_a = exerciseIframe.contentDocument) == null ? void 0 : _a.querySelector(".container-problem .subject-item");
-                      },
-                      { timeout_seconds: 20, check_period_ms: 200 }
-                    ).catch(() => void 0);
-                    if (!questionRoot) {
-                      $console.warn("作业页面加载超时，跳过自动答题。");
-                    } else {
-                      await new Promise((resolve) => {
-                        commonWork({
-                          mount_script: this,
-                          workerProvider: (opts) => {
-                            return createYktEmbeddedWorkLoop(opts, exerciseIframe.contentDocument, () => resolve());
-                          }
-                        });
-                      });
-                      lib.$message.success("作业任务点答题完成。");
-                    }
-                  }
+                  $msgwc.info("即将开始作业答题：" + getJobName());
+                  await runIframeWork(exerciseIframe, "work");
+                } else {
+                  $msgwc.info("作业自动答题已关闭，即将跳过");
+                }
+                await lib.$.sleep(3e3);
+              } else if (selfTestIframe) {
+                if (this.cfg.selfTestWork) {
+                  $msgwc.info("即将开始自测答题：" + getJobName());
+                  await runIframeWork(selfTestIframe, "selfTest");
+                } else {
+                  $msgwc.info("自测自动答题已关闭，即将跳过");
                 }
                 await lib.$.sleep(3e3);
               }
             } catch (e) {
-              $console.error(`当前任务点无法完成，即将跳转下一节（${e}）`);
-              lib.$message.error(`当前任务点无法完成，即将跳转下一节（${e}）`);
+              $msgwc.error(`当前任务点无法完成，即将跳转下一节（${String(e)}）`);
             }
             const next2 = getNextJob();
             if (!next2) {
@@ -24008,7 +24700,7 @@ self.onmessage = function (e) {
         async onhistorychanged(type, ...args) {
           if (type !== "pushed")
             return;
-          await waitForElement(".exam-main--content .subject-item");
+          await waitForElement(selectors.exam.question);
           commonWork({
             mount_script: this,
             workerProvider: (opts) => examination(opts)
@@ -24051,7 +24743,55 @@ self.onmessage = function (e) {
     send_btn.click();
     await lib.$.sleep(1e3);
   }
-  const YKT_ENCRYPTED_SELECTOR = ".xuetangx-com-encrypted-font";
+  const selectors = {
+    font: {
+      encrypted: ".xuetangx-com-encrypted-font",
+      decrypting: ".xuetangx-com-font-decrypting",
+      decrypted: ".xuetangx-com-font-decrypted",
+      decryptFailed: ".xuetangx-com-font-decrypt-failed"
+    },
+    work: {
+      navItem: ".problems-aside .subject-item.J_order",
+      navOrderAttr: "data-order",
+      questionContainer: ".container-problem .subject-item",
+      body: ".container-problem .problem-body",
+      submitButton: ".problem-fixedbar button.el-button--primary, .problem-box .student-problem-footer__action .rain-btn.student-action-button",
+      statusIcon: ".icon-status",
+      statusText: ".text-status"
+    },
+    selfTest: {
+      navItem: ".exam-aside .subject-item",
+      navOrderAttr: "examasideclosesubjectitem",
+      questionContainer: ".container-problem .subject-item",
+      body: ".container-problem .problem-body",
+      submitButton: ".problem-fixedbar button.el-button--primary",
+      statusIcon: ".dot.dot-success, .dot.dot-danger",
+      statusText: ".text-status"
+    },
+    question: {
+      type: ".item-type",
+      titleBody: ".problem-body",
+      titleBodyFallback: ".item-body > div",
+      optionLabel: 'ul[class*="list-unstyled"] li label',
+      optionText: ".radioText, .checkboxText",
+      checkedClass: "is-checked",
+      checkIcon: ".el-icon-check",
+      blank: 'input.blank-item-dynamic, input[placeholder="输入答案"]',
+      ueditor: 'iframe[id^="ueditor_"]',
+      textarea: "textarea"
+    },
+    exam: {
+      question: ".exam-main--content .subject-item",
+      title: ["h3", "h4", "h5", "h6"].map((h2) => `${h2}.clearfix.exam-font`).join(","),
+      option: "ul.list-unstyled li, ul.list-inline.list-unstyled-radio li, ul.list-unstyled.list-unstyled-checkbox li"
+    },
+    captcha: "#homework-automation-risk-challenge",
+    confirmDialog: ".homework-problem-change-guard-dialog,.homework-problem-batch-submit-dialog"
+  };
+  function getYktNavOrder(el, taskType) {
+    var _a;
+    return (_a = el.getAttribute(selectors[taskType].navOrderAttr)) != null ? _a : "";
+  }
   const fontDecryptors = /* @__PURE__ */ new Map();
   let fontWatchController;
   async function setupYuketangFontDecrypt(doc = document) {
@@ -24060,8 +24800,10 @@ self.onmessage = function (e) {
     const dec_msg = lib.$message.info({ content: "字体解密中...", duration: 0 });
     const waitStart = Date.now();
     let noCipherStable = 0;
-    while (!doc.querySelector(YKT_ENCRYPTED_SELECTOR) && Date.now() - waitStart < 3e3) {
-      const bodyRendered = !!doc.querySelector(".container-problem .problem-body, .exam-body, .subject-item");
+    while (!doc.querySelector(selectors.font.encrypted) && Date.now() - waitStart < 3e3) {
+      const bodyRendered = !!doc.querySelector(
+        `${selectors.work.body}, ${selectors.selfTest.body}, .exam-body, .subject-item`
+      );
       noCipherStable = bodyRendered ? noCipherStable + 1 : 0;
       if (noCipherStable >= 3) {
         $console.log("题目已渲染且未检测到加密文字，跳过初始解密等待。");
@@ -24069,25 +24811,25 @@ self.onmessage = function (e) {
       }
       await lib.$.sleep(200);
     }
-    if (!doc.querySelector(YKT_ENCRYPTED_SELECTOR)) {
+    if (!doc.querySelector(selectors.font.encrypted)) {
       $console.log("暂未检测到加密文字，将持续监听页面变化。");
       dec_msg == null ? void 0 : dec_msg.remove();
     }
     let firstDecrypt = true;
     const decryptEls = async (els) => {
       var _a, _b;
-      els = els.filter((el) => el.classList.contains("xuetangx-com-encrypted-font"));
+      els = els.filter((el) => el.classList.contains(selectors.font.encrypted.replace(".", "")));
       if (els.length === 0) {
         return;
       }
       for (const el of els) {
-        el.classList.remove("xuetangx-com-encrypted-font");
-        el.classList.add("xuetangx-com-font-decrypting");
+        el.classList.remove(selectors.font.encrypted.replace(".", ""));
+        el.classList.add(selectors.font.decrypting.replace(".", ""));
       }
       const markFailed = (groupEls) => {
         for (const el of groupEls) {
-          el.classList.remove("xuetangx-com-font-decrypting");
-          el.classList.add("xuetangx-com-font-decrypt-failed");
+          el.classList.remove(selectors.font.decrypting.replace(".", ""));
+          el.classList.add(selectors.font.decryptFailed.replace(".", ""));
         }
       };
       const findExamFontUrl = () => {
@@ -24142,8 +24884,8 @@ self.onmessage = function (e) {
           }
           await decryptor.decrypt(groupEls);
           for (const el of groupEls) {
-            el.classList.remove("xuetangx-com-font-decrypting");
-            el.classList.add("xuetangx-com-font-decrypted");
+            el.classList.remove(selectors.font.decrypting.replace(".", ""));
+            el.classList.add(selectors.font.decrypted.replace(".", ""));
           }
           if (firstDecrypt) {
             firstDecrypt = false;
@@ -24160,7 +24902,7 @@ self.onmessage = function (e) {
       }, 3e3);
     };
     activeDecryptHandler = decryptEls;
-    fontWatchController = watchElements(doc, YKT_ENCRYPTED_SELECTOR, (found) => enqueueYktDecrypt(found));
+    fontWatchController = watchElements(doc, selectors.font.encrypted, (found) => enqueueYktDecrypt(found));
     $console.log("字体动态解密已启动。");
   }
   let activeDecryptHandler;
@@ -24175,7 +24917,7 @@ self.onmessage = function (e) {
   }
   async function decryptYktNow(doc) {
     await ensureYktFontDecrypt(doc);
-    const els = Array.from(doc.querySelectorAll(YKT_ENCRYPTED_SELECTOR));
+    const els = Array.from(doc.querySelectorAll(selectors.font.encrypted));
     if (els.length) {
       await enqueueYktDecrypt(els);
     }
@@ -24209,9 +24951,9 @@ self.onmessage = function (e) {
     }
     return void 0;
   }
-  function currentYktQuestionMarker(doc) {
+  function currentYktQuestionMarker(doc, taskType) {
     var _a, _b, _c;
-    return (_c = (_b = (_a = doc.querySelector(".container-problem .subject-item .item-type")) == null ? void 0 : _a.textContent) == null ? void 0 : _b.replace(/\s+/g, "")) != null ? _c : "";
+    return (_c = (_b = (_a = doc.querySelector(`${selectors[taskType].questionContainer} ${selectors.question.type}`)) == null ? void 0 : _a.textContent) == null ? void 0 : _b.replace(/\s+/g, "")) != null ? _c : "";
   }
   function fillYktUEditor(iframe, answer) {
     var _a, _b, _c;
@@ -24233,18 +24975,19 @@ self.onmessage = function (e) {
       body.dispatchEvent(new Event("input", { bubbles: true }));
     }
   }
-  async function submitYktCurrentQuestion(doc, order) {
+  async function submitYktCurrentQuestion(doc, order, taskType) {
     const hasStatusMark = () => {
       var _a, _b;
-      const item = doc.querySelector(`.problems-aside .subject-item.J_order[data-order="${order}"]`);
-      return !!(item == null ? void 0 : item.querySelector(".icon-status")) || !!((_b = (_a = item == null ? void 0 : item.querySelector(".text-status")) == null ? void 0 : _a.textContent) == null ? void 0 : _b.includes("未批改"));
+      const item = Array.from(doc.querySelectorAll(selectors[taskType].navItem)).find(
+        (el) => getYktNavOrder(el, taskType) === order
+      );
+      return !!(item == null ? void 0 : item.querySelector(selectors[taskType].statusIcon)) || !!((_b = (_a = item == null ? void 0 : item.querySelector(selectors[taskType].statusText)) == null ? void 0 : _a.textContent) == null ? void 0 : _b.includes("未批改"));
     };
     for (let attempt = 0; attempt < 2; attempt++) {
-      const submitBtn = Array.from(
-        doc.querySelectorAll(".problem-box button.el-button--primary")
-      ).find((b) => {
+      const submitBtn = Array.from(doc.querySelectorAll(selectors[taskType].submitButton)).find((b) => {
         var _a;
-        return ((_a = b.textContent) == null ? void 0 : _a.trim().includes("提交")) && !b.disabled && !b.classList.contains("is-disabled");
+        const disabled = Boolean(b.disabled) || b.classList.contains("is-disabled") || b.classList.contains("disabled") || b.getAttribute("aria-disabled") === "true";
+        return ((_a = b.textContent) == null ? void 0 : _a.trim().includes("提交")) && !disabled;
       });
       if (!submitBtn) {
         return attempt > 0 ? hasStatusMark() : false;
@@ -24262,23 +25005,24 @@ self.onmessage = function (e) {
     $console.error("未检测到完成状态。");
     return false;
   }
-  async function waitYktQuestionReady(prevMarker, doc, timeoutMs = 15e3) {
+  async function waitYktQuestionReady(prevMarker, doc, taskType, timeoutMs = 15e3) {
     var _a;
     const start2 = Date.now();
     while (Date.now() - start2 < timeoutMs) {
-      const marker = currentYktQuestionMarker(doc);
+      const marker = currentYktQuestionMarker(doc, taskType);
       if (marker && marker !== prevMarker) {
         break;
       }
       await lib.$.sleep(200);
     }
+    const scope = ".container-problem";
     let stable = 0;
     while (Date.now() - start2 < timeoutMs) {
       await decryptYktNow(doc);
-      const body = doc.querySelector(".container-problem .problem-body");
+      const body = doc.querySelector(selectors[taskType].body);
       const hasContent = !!((_a = body == null ? void 0 : body.textContent) == null ? void 0 : _a.trim()) || !!(body == null ? void 0 : body.querySelector("img"));
       const hasCipher = !!doc.querySelector(
-        `.container-problem ${YKT_ENCRYPTED_SELECTOR}, .container-problem .xuetangx-com-font-decrypting`
+        `${scope} ${selectors.font.encrypted}, ${scope} ${selectors.font.decrypting}`
       );
       if (hasContent && !hasCipher) {
         stable++;
@@ -24292,7 +25036,6 @@ self.onmessage = function (e) {
     }
     $console.warn(`[answer] 等待题目就绪超时（${timeoutMs}ms），将就绪状态降级继续。`);
   }
-  const YKT_BLANK_INPUT_SELECTOR = 'input.blank-item-dynamic, input[placeholder="输入答案"]';
   function cloneYktForTextExtract(el) {
     const clone2 = el.cloneNode(true);
     for (const img of Array.from(clone2.querySelectorAll("img.kfformula"))) {
@@ -24303,7 +25046,7 @@ self.onmessage = function (e) {
   }
   function extractYktTitleText(el) {
     const clone2 = cloneYktForTextExtract(el);
-    for (const input of Array.from(clone2.querySelectorAll(YKT_BLANK_INPUT_SELECTOR))) {
+    for (const input of Array.from(clone2.querySelectorAll(selectors.question.blank))) {
       input.replaceWith("____");
     }
     return extractTextWithImages(clone2).text;
@@ -24333,7 +25076,7 @@ self.onmessage = function (e) {
       if ((input == null ? void 0 : input.value) === "false") {
         return "错";
       }
-      const textEl = option.querySelector(".radioText, .checkboxText");
+      const textEl = option.querySelector(selectors.question.optionText);
       return extractTextWithImages(cloneYktForTextExtract(textEl != null ? textEl : option)).text;
     };
     const questionRootRef = [];
@@ -24347,21 +25090,21 @@ self.onmessage = function (e) {
       },
       elements: {
         title: (root2) => {
-          const pb = lib.$$el(".problem-body", root2);
-          return pb.length ? pb : lib.$$el(".item-body > div", root2).slice(0, 1);
+          const pb = lib.$qsa(root2, selectors.question.titleBody);
+          return pb.length ? pb : lib.$qsa(root2, selectors.question.titleBodyFallback).slice(0, 1);
         },
-        type: ".item-type",
+        type: selectors.question.type,
         options: (root2) => {
-          const labels = lib.$$el('ul[class*="list-unstyled"] li label', root2);
+          const labels = lib.$qsa(root2, selectors.question.optionLabel);
           if (labels.length) {
             return labels;
           }
-          const editors = lib.$$el('iframe[id^="ueditor_"]', root2);
+          const editors = lib.$qsa(root2, selectors.question.ueditor);
           if (editors.length) {
             return editors;
           }
-          const blanks = lib.$$el(YKT_BLANK_INPUT_SELECTOR, root2);
-          return blanks.length ? blanks : lib.$$el("textarea", root2);
+          const blanks = lib.$qsa(root2, selectors.question.blank);
+          return blanks.length ? blanks : lib.$qsa(root2, selectors.question.textarea);
         }
       },
       thread: thread != null ? thread : 1,
@@ -24392,7 +25135,7 @@ self.onmessage = function (e) {
           async (t2, answer, option) => {
             var _a2;
             if (t2 === "judgement" || t2 === "single" || t2 === "multiple") {
-              if (option && !option.classList.contains("is-checked") && ((_a2 = option.querySelector("input")) == null ? void 0 : _a2.checked) !== true) {
+              if (option && !option.classList.contains(selectors.question.checkedClass) && ((_a2 = option.querySelector("input")) == null ? void 0 : _a2.checked) !== true) {
                 option.click();
                 await lib.$.sleep(300);
               }
@@ -24422,11 +25165,11 @@ self.onmessage = function (e) {
     return { worker, questionRootRef };
   }
   async function waitYktCaptcha(doc) {
-    const getCaptcha = () => doc.querySelector("#homework-automation-risk-challenge");
+    const getCaptcha = () => doc.querySelector(selectors.captcha);
     if (!getCaptcha()) {
       return;
     }
-    $console.warn("[answer] 检测到平台风控验证码，等待手动完成...");
+    $msgwc.warn("[answer] 检测到平台风控验证码，等待手动完成...");
     const message2 = lib.$message.warn({
       content: "检测到平台风控验证码，请手动完成验证，完成后将自动继续答题。",
       duration: 0
@@ -24448,9 +25191,7 @@ self.onmessage = function (e) {
   }
   async function waitYktWorkConfirmDialog(doc) {
     const getDialog = () => {
-      const els = Array.from(
-        doc.querySelectorAll(".homework-problem-change-guard-dialog,.homework-problem-batch-submit-dialog")
-      );
+      const els = Array.from(doc.querySelectorAll(selectors.confirmDialog));
       if (els.some(
         (e) => {
           var _a;
@@ -24463,7 +25204,7 @@ self.onmessage = function (e) {
     if (!getDialog()) {
       return;
     }
-    $console.warn("[answer] 检测到作业存在未保存答案，等待手动确认...");
+    $msgwc.warn("[answer] 检测到作业存在未保存答案，等待手动确认...");
     const message2 = lib.$message.warn({
       content: "检测到作业存在未保存答案，请手动确认 。",
       duration: 0
@@ -24481,20 +25222,20 @@ self.onmessage = function (e) {
     });
     message2 == null ? void 0 : message2.remove();
   }
-  async function runYktAnswerLoop(worker, questionRootRef, doc) {
-    var _a, _b, _c;
+  async function runYktAnswerLoop(worker, questionRootRef, doc, taskType) {
+    var _a, _b;
     const allResults = [];
     try {
       await ensureYktFontDecrypt(doc);
     } catch (err) {
       $console.error("字体解密初始化失败：", String(err));
     }
-    const getUnfinishedNavItems = () => Array.from(doc.querySelectorAll(".problems-aside .subject-item.J_order")).filter((el) => {
+    const getUnfinishedNavItems = () => Array.from(doc.querySelectorAll(selectors[taskType].navItem)).filter((el) => {
       var _a2, _b2;
-      if (el.querySelector(".icon-status")) {
+      if (el.querySelector(selectors[taskType].statusIcon)) {
         return false;
       }
-      if ((_b2 = (_a2 = el.querySelector(".text-status")) == null ? void 0 : _a2.textContent) == null ? void 0 : _b2.includes("未批改")) {
+      if ((_b2 = (_a2 = el.querySelector(selectors[taskType].statusText)) == null ? void 0 : _a2.textContent) == null ? void 0 : _b2.includes("未批改")) {
         return false;
       }
       return true;
@@ -24508,12 +25249,7 @@ self.onmessage = function (e) {
       if (worker.isClose) {
         break;
       }
-      const unfinished = getUnfinishedNavItems().filter(
-        (el) => {
-          var _a2;
-          return !processedOrders.has((_a2 = el.getAttribute("data-order")) != null ? _a2 : "");
-        }
-      );
+      const unfinished = getUnfinishedNavItems().filter((el) => !processedOrders.has(getYktNavOrder(el, taskType)));
       if (unfinished.length === 0) {
         completedAll = true;
         break;
@@ -24521,13 +25257,13 @@ self.onmessage = function (e) {
       let target = unfinished.find((n) => n.classList.contains("active"));
       if (!target) {
         target = unfinished[0];
-        prevMarker = currentYktQuestionMarker(doc);
+        prevMarker = currentYktQuestionMarker(doc, taskType);
         target.click();
         await lib.$.sleep(1e3);
         await waitYktWorkConfirmDialog(doc);
       }
-      await waitYktQuestionReady(prevMarker, doc);
-      const marker = currentYktQuestionMarker(doc);
+      await waitYktQuestionReady(prevMarker, doc, taskType);
+      const marker = currentYktQuestionMarker(doc, taskType);
       if (marker && processedMarkers.has(marker)) {
         $console.warn(`[answer] 题目 "${marker}" 重复出现（切换失败或状态未刷新），终止作答以防死循环。`);
         break;
@@ -24535,12 +25271,12 @@ self.onmessage = function (e) {
       if (marker) {
         processedMarkers.add(marker);
       }
-      const order = (_a = target.getAttribute("data-order")) != null ? _a : "";
+      const order = getYktNavOrder(target, taskType);
       processedOrders.add(order);
       questionRootRef.splice(
         0,
         questionRootRef.length,
-        ...Array.from(doc.querySelectorAll(".container-problem .subject-item"))
+        ...Array.from(doc.querySelectorAll(selectors[taskType].questionContainer))
       );
       if (questionRootRef.length === 0) {
         break;
@@ -24548,9 +25284,9 @@ self.onmessage = function (e) {
       try {
         const results = await worker.doWork({ enable_debug: BackgroundProject.scripts.dev.cfg.enable_answerer_debug });
         allResults.push(...results);
-        const finished = !!((_c = (_b = results[0]) == null ? void 0 : _b.result) == null ? void 0 : _c.finish);
+        const finished = !!((_b = (_a = results[0]) == null ? void 0 : _a.result) == null ? void 0 : _b.finish);
         if (finished) {
-          const submitted = await submitYktCurrentQuestion(doc, order);
+          const submitted = await submitYktCurrentQuestion(doc, order, taskType);
           if (!submitted) {
             $console.warn(`[answer] 本题提交失败: ${marker}`);
           }
@@ -24558,18 +25294,18 @@ self.onmessage = function (e) {
         await lib.$.sleep(1e3);
         await waitYktWorkConfirmDialog(doc);
       } catch (err) {
-        $console.error("[answer] 答题异常，终止作答：", String(err));
+        $msgwc.error("[answer] 答题异常，终止作答：" + String(err));
         break;
       }
     }
     return { results: allResults, completedAll };
   }
-  function createYktEmbeddedWorkLoop(opts, doc, onDone) {
+  function createYktEmbeddedWorkLoop(opts, doc, onDone, taskType) {
     CommonProject.scripts.workResults.methods.init({ dynamic: true });
     const { worker, questionRootRef } = createYktAnswerWorker(opts);
     dynamicWorkTips(worker);
     (async () => {
-      const { results, completedAll } = await runYktAnswerLoop(worker, questionRootRef, doc);
+      const { results, completedAll } = await runYktAnswerLoop(worker, questionRootRef, doc, taskType);
       worker.emit("done");
       const finishCount = results.filter((r) => {
         var _a;
@@ -24591,20 +25327,25 @@ self.onmessage = function (e) {
     const set = async () => {
       var _a;
       await lib.$.sleep(1e3);
-      const video_vue_data = (_a = document.querySelector(".xtplayer")) == null ? void 0 : _a.__vue__;
+      const video_vue_data = (_a = lib.$qs(".xtplayer")) == null ? void 0 : _a.__vue__;
       if (video_vue_data) {
         video_vue_data.player.options.speed.value = parseFloat(options.playbackRate.toString());
         video_vue_data.player.options.volume.value = options.volume;
         video_vue_data.player.init();
       }
       const media = await waitForElement("video", {
-        timeout_seconds: 10 * 1e3,
+        timeout_seconds: 10,
         timeout_message: "视频元素加载超时"
       });
       console.log("media", media);
       await lib.$.sleep(1e3);
-      state.study.currentMedia = media;
-      media.currentTime = 1;
+      if (media) {
+        state.study.currentMedia = media;
+        const rate = Number(options.playbackRate);
+        if (media.playbackRate !== rate)
+          media.playbackRate = rate;
+        media.currentTime = 1;
+      }
       return media;
     };
     lib.$message.info("开始播放");
@@ -24668,7 +25409,7 @@ self.onmessage = function (e) {
     const set = async () => {
       await lib.$.sleep(1e3);
       const media = await waitForElement(".detail-container video", {
-        timeout_seconds: 10 * 1e3,
+        timeout_seconds: 10,
         timeout_message: "AI数字人视频元素加载超时"
       });
       console.log("media", media);
@@ -24720,21 +25461,17 @@ self.onmessage = function (e) {
       ) : ""
     ).join(",");
     const worker = new OCSWorker({
-      root: ".exam-main--content .subject-item",
+      root: selectors.exam.question,
       elements: {
-        title: ["h3", "h4", "h5", "h6"].map((h2) => `${h2.trim()}.clearfix.exam-font`).join(","),
-        options: [
-          "ul.list-unstyled li",
-          "ul.list-inline.list-unstyled-radio li",
-          "ul.list-unstyled.list-unstyled-checkbox li"
-        ].join(", "),
+        title: selectors.exam.title,
+        options: selectors.exam.option,
         textareas: (root2) => {
-          const editors = lib.$$el('iframe[id^="ueditor_"]', root2);
+          const editors = lib.$qsa(root2, selectors.question.ueditor);
           if (editors.length) {
             return editors;
           }
-          const blanks = lib.$$el(YKT_BLANK_INPUT_SELECTOR, root2);
-          return blanks.length ? blanks : lib.$$el("textarea", root2);
+          const blanks = lib.$qsa(root2, selectors.question.blank);
+          return blanks.length ? blanks : lib.$qsa(root2, selectors.question.textarea);
         }
       },
       thread: (_a = opts.thread) != null ? _a : 1,
@@ -24753,14 +25490,14 @@ self.onmessage = function (e) {
         const { elements: elements2, searchInfos } = ctx;
         const type = (() => {
           var _a2, _b, _c;
-          const cl = ((_c = (_b = (_a2 = ctx == null ? void 0 : ctx.root) == null ? void 0 : _a2.querySelector(".item-type")) == null ? void 0 : _b.textContent) == null ? void 0 : _c.trim()) || "";
+          const cl = ((_c = (_b = (_a2 = ctx == null ? void 0 : ctx.root) == null ? void 0 : _a2.querySelector(selectors.question.type)) == null ? void 0 : _b.textContent) == null ? void 0 : _c.trim()) || "";
           return cl.includes("单选题") ? "single" : cl.includes("多选题") ? "multiple" : cl.includes("判断题") ? "judgement" : cl.includes("填空题") ? "completion" : void 0;
         })();
         if (type && (type === "multiple" || type === "single")) {
           const resolver = createDefaultQuestionResolver(ctx, (o) => extractTextWithImages(o).text)[type];
           return await resolver(searchInfos, elements2.options, async (type2, answer, option) => {
             const label = option.querySelector("label");
-            if (!(label == null ? void 0 : label.classList.contains("is-checked")) && !option.querySelector(".el-icon-check")) {
+            if (!(label == null ? void 0 : label.classList.contains(selectors.question.checkedClass)) && !option.querySelector(selectors.question.checkIcon)) {
               label == null ? void 0 : label.click();
               await lib.$.sleep(500);
             }
@@ -24848,25 +25585,30 @@ self.onmessage = function (e) {
   exports2.answerNormalizedMatch = answerNormalizedMatch;
   exports2.answerSimilar = answerSimilar;
   exports2.answerSimilarWithGap = answerSimilarWithGap;
+  exports2.clearDeviceFlowTokens = clearDeviceFlowTokens;
   exports2.clearString = clearString;
   exports2.clearStringKeepSign = clearStringKeepSign;
   exports2.createDefaultQuestionResolver = createDefaultQuestionResolver;
   exports2.defaultAnswerWrapperHandler = defaultAnswerWrapperHandler;
   exports2.defaultWorkTypeResolver = defaultWorkTypeResolver;
   exports2.definedProjects = definedProjects;
+  exports2.disambiguateByPunctuation = disambiguateByPunctuation;
   exports2.disambiguateBySign = disambiguateBySign;
   exports2.disambiguateSimilarOptions = disambiguateSimilarOptions;
   exports2.domSearch = domSearch;
   exports2.domSearchAll = domSearchAll;
-  exports2.getAnswererConfigProvider = getAnswererConfigProvider;
+  exports2.getAnswererDeviceFlowProvider = getAnswererDeviceFlowProvider;
+  exports2.getOrderByChar = getOrderByChar;
+  exports2.getValidDeviceFlowAccessToken = getValidDeviceFlowAccessToken;
   exports2.isJudgementOptions = isJudgementOptions;
   exports2.isPlainAnswer = isPlainAnswer;
   exports2.isProgramAnswer = isProgramAnswer;
   exports2.linearizeLatex = linearizeLatex;
+  exports2.loadDeviceFlowTokens = loadDeviceFlowTokens;
   exports2.logoSvg = logoSvg;
   exports2.normalizeString = normalizeString;
   exports2.normalizeStringKeepSign = normalizeStringKeepSign;
-  exports2.openAnswererConnect = openAnswererConnect;
+  exports2.refreshDeviceFlowTokens = refreshDeviceFlowTokens;
   exports2.removeRedundant = removeRedundant;
   exports2.request = request;
   exports2.resolveCompletion = resolveCompletion;
@@ -24874,12 +25616,11 @@ self.onmessage = function (e) {
   exports2.resolveMultiple = resolveMultiple;
   exports2.resolvePlainAnswer = resolvePlainAnswer;
   exports2.resolveSingle = resolveSingle;
-  exports2.setAnswererConfigProvider = setAnswererConfigProvider;
+  exports2.setAnswererDeviceFlowProvider = setAnswererDeviceFlowProvider;
   exports2.splitAnswer = splitAnswer;
   exports2.splitAnswerBySpaceSafely = splitAnswerBySpaceSafely;
   exports2.start = lib.start;
   exports2.symbolFallback = symbolFallback;
-  exports2.waitForAnswererConfig = waitForAnswererConfig;
   Object.defineProperties(exports2, { __esModule: { value: true }, [Symbol.toStringTag]: { value: "Module" } });
 });
 
@@ -26296,6 +27037,15 @@ header-element .dropdown.active .dropdown-trigger-element {
 .configs .configs-body config-element .config-wrapper input[type='range'] {
   accent-color: #2b67ff;
 }
+.config-provider-container.reset-config {
+  width: 100%;
+}
+.config-provider-container.reset-config input {
+  flex: 1 1 auto;
+}
+.config-provider-container.reset-config button {
+  flex: 0 0 24px;
+}
 .message-container message-element.info {
   background-color: #d5e1ff;
   color: #002991;
@@ -27161,6 +27911,49 @@ modal-element .modal-cancel-button:hover {
   animation: ocs-spin 0.8s linear infinite;
   margin-right: 6px;
 }
+/** ===== OAuth 设备授权流（Device Authorization Grant）（一键获取题库配置-验证码区） ===== */
+.aw-deviceflow-panel {
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  border: 1px solid #c9d9ff;
+  border-radius: 8px;
+  background-color: #f5f8ff;
+  text-align: center;
+}
+.aw-deviceflow-title {
+  font-size: 13px;
+  color: #5a6b85;
+  margin-bottom: 8px;
+}
+.aw-deviceflow-code-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.aw-deviceflow-code {
+  font-family: Consolas, Monaco, monospace;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  color: #2b67ff;
+  background-color: #fff;
+  border: 1px dashed #c9d9ff;
+  border-radius: 6px;
+  padding: 4px 14px;
+  user-select: all;
+}
+.aw-deviceflow-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+.aw-deviceflow-countdown {
+  font-size: 12px;
+  color: #969696;
+}
 /** ===== 快捷菜单链接按钮（background.ts $menu 注册）淡入淡出动画 ===== */
 .script-panel-link {
   animation: ocs-menu-fade-in 0.3s ease both;
@@ -27244,6 +28037,14 @@ if (
 
 const { start, definedProjects, CommonProject, RenderScript, logoSvg } = OCS;
 
+// 预设题库配置设备授权流渠道（OAuth 2.0 Device Authorization Grant，配置经 GM 加密通道同步，全程不在当前页面暴露）
+// 对接方案：.codebuddy/plans/题库配置设备授权流-对接方案.md
+// 题库站生产环境设备流服务端就绪前保持注释停用；未注册时一键获取入口不显示，用户走代码配置弹窗手动填写
+// OCS.setAnswererDeviceFlowProvider({
+// 	name: '言溪题库',
+// 	issuer: 'https://tk.enncy.cn'
+// });
+
 const infos = GM_info;
 
 (function () {
@@ -27266,5 +28067,5 @@ const infos = GM_info;
 })();
 
 // XueBuTong runtime identity
-globalThis.__xbtOcsRuntime={"version":"5.6.8","upstreamSha256":"33c2b376afac9a157bfb45ddbcbb8c2ec0e4e1486819ae655fff6c014b02b6ae","enhanced":true,"revision":"2.6.0-ui-regression-1128-manual-r2"};
-try{const api=globalThis.OCS;const ok=!!(api?.BackgroundProject?.scripts?.appConfigSync&&api?.CommonProject?.scripts?.settings&&typeof api.OCSWorker?.prototype?.doWork==='function');(document.documentElement||document).dispatchEvent(new CustomEvent('xuebutong-ocs-contract',{detail:{ok,version:"5.6.8"}}));if(document.documentElement)document.documentElement.setAttribute('data-xuebutong-ocs-contract',ok?'passed':'failed');}catch{}
+globalThis.__xbtOcsRuntime={"version":"5.8.0","upstreamSha256":"d43e421732201e84ccbb06ffe625bde1118afcd9fbeee08506790e42a888d774","enhanced":true,"revision":"2.6.0-compat-runtime-1203-r8"};
+try{const api=globalThis.OCS;const ok=!!(api?.BackgroundProject?.scripts?.appConfigSync&&api?.CommonProject?.scripts?.settings&&typeof api.OCSWorker?.prototype?.doWork==='function');(document.documentElement||document).dispatchEvent(new CustomEvent('xuebutong-ocs-contract',{detail:{ok,version:"5.8.0"}}));if(document.documentElement)document.documentElement.setAttribute('data-xuebutong-ocs-contract',ok?'passed':'failed');}catch{}

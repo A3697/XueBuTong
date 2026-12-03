@@ -2331,7 +2331,7 @@ const FusionLoginVerification = defineComponent({
         const result=await window.xingchanBridge.verifyLogin({uid,login});if(!valid())return;
         const labels={success:'登录验证成功',invalid:'账号或密码不正确',challenge:'需要本人验证', 'network-error':'网络异常，本次未能验证',unverified:'本次未能确认登录结果'};
         feedback.state=Object.hasOwn(labels,result?.state)?result.state:'unverified';let message=typeof result?.message==='string'?result.message:labels[feedback.state];if(login.password)message=message.split(login.password).join('[已隐藏]');feedback.message=message.slice(0,400);
-        if(feedback.state==='success'){feedback.info={...(result.info||{}),name:result.info?.name||result.name||''};window.dispatchEvent(new Event('fusion-login-verified'));}
+        if(feedback.state==='success'){feedback.info={...(result.info||{}),name:result.info?.name||result.name||''};if(feedback.info.name)cacheFusionAccountName(uid,feedback.info.name);window.dispatchEvent(new Event('fusion-login-verified'));}
       }catch(error){if(valid()){feedback.state='unverified';feedback.message=/正在运行|活动任务|请先关闭|请先停止/.test(String(error?.message))?'请先停止本账号正在运行的任务，再验证登录。':'本次验证未完成，请稍后重试。';}}
       finally{login.password='';if(valid())feedback.busy=false;}
     }

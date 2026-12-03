@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "revision": "2.6.0-ui-regression-1128-manual-r2",
+  "revision": "2.6.1-compat-runtime-1203-r8",
   "baseVersion": "5.4.0",
   "baseUpstreamSha256": "3aa9cf73a557647302ba04ac4715969c464cba83d9f85294e1e1421e6bcbf810",
   "description": "Keep official source immutable. Apply only uniquely matched compatibility anchors to a generated runtime copy; reject conflicts instead of omitting existing features.",
@@ -321,5 +321,8 @@
         "after": "          const results = await worker.doWork({ enable_debug: BackgroundProject.scripts.dev.cfg.enable_answerer_debug });\n          if (fusionStopForManual(results)) return;\n          lib.$message.info({ content: \"已完成，即将下一题\", duration: 0 });"
       }
     ]
+  },
+  "versionAliases": {
+    "5.8.0": "5.6.8"
   }
 }

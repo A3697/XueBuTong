@@ -1,7 +1,8 @@
 """Observe public Chaoxing player permission metadata without additional I/O.
 
-Contract: official modules/video/index.js 2026-1012-05 and
-videojs-ext.min.js 2026-1012-06. Fast-forward is unrelated to playback speed.
+Video contract: modules/video/index.js 2026-1012-05.
+Audio contract: modules/audio/index_new.html and videojs-ext.min.js
+2026-1113-2201. Fast-forward is unrelated to playback speed.
 """
 from functools import wraps
 from html.parser import HTMLParser
@@ -50,7 +51,8 @@ class _Frames(HTMLParser):
             return
         attrs = dict(pairs)
         path = urlsplit(attrs.get('src') or '').path
-        if attrs.get('module') not in ('insertvideo', 'video') and not path.endswith('/ananas/modules/video/index.html'):
+        audio = attrs.get('module') in ('insertaudio', 'audio') or '/ananas/modules/audio/' in path
+        if not audio and attrs.get('module') not in ('insertvideo', 'video') and not path.endswith('/ananas/modules/video/index.html'):
             return
         if len(self.rows) >= 500:
             raise ValueError('too_many_video_frames')
@@ -78,6 +80,14 @@ class _Frames(HTMLParser):
         row = {'objectid': object_id, 'jobid': identity('jobid', '_jobid', 'jobid'),
                'doublespeed': _flag(data['doublespeed']) if data is not None and 'doublespeed' in data
                               else 'missing' if data is not None else 'invalid'}
+        if audio:
+            # The old AudioJs player has no rate menu. AudioJsNew has a fixed
+            # 0.5..2 menu and disables it when doublespeed is false.
+            row['audio_player'] = ('new' if path.endswith('/audio/index_new.html') else
+                                   'legacy' if path.endswith('/audio/index.html') else 'unknown')
+            attr = attrs.get('doublespeed')
+            row['audio_attribute'] = _audio_flag(attr) if attr is not None else 'missing'
+            row['doublespeed'] = _audio_flag(data['doublespeed']) if data and 'doublespeed' in data else 'missing'
         self.rows.append(row)
 
 
@@ -104,7 +114,7 @@ def _metadata(data, point):
     object_id = _identity(prop.get('objectid'))
     job_id = _identity(extra.get('job_id'))
     captured = data.get(CARD_KEY)
-    frame_value, valid = 'missing', bool(prop_known and object_id)
+    frame_value, valid, matched = 'missing', bool(prop_known and object_id), None
     if captured is not None:
         if not isinstance(captured, dict) or captured.get('source') != SOURCE or captured.get('valid') is not True:
             valid = False
@@ -118,16 +128,58 @@ def _metadata(data, point):
                 if len(matches) > 1:
                     frame_value = 'conflict'
                 elif matches:
+                    matched = matches[0]
                     frame_value = matches[0].get('doublespeed', 'invalid')
                     if frame_value not in (0, 1, 'missing', 'invalid'):
                         frame_value = 'invalid'
-    return {'source': SOURCE, 'valid': valid, 'defaults_known': default_known,
+    result = {'source': SOURCE, 'valid': valid, 'defaults_known': default_known,
             'cFid': _institution(defaults.get('cFid')),
             'is_job': extra.get('is_job') if type(extra.get('is_job')) is bool else None,
             'schooldoublespeed': _flag(defaults['schooldoublespeed'], (0, 1, 2))
                                 if 'schooldoublespeed' in defaults else 'missing',
             'property_doublespeed': _flag(prop['doublespeed']) if 'doublespeed' in prop else 'missing',
             'iframe_doublespeed': frame_value}
+    attachments = [a for a in data.get('attachments', []) if isinstance(a, dict)
+                   and _identity(a.get('objectId') or (a.get('property') or {}).get('objectid')) == object_id
+                   and _identity(a.get('jobid') or (a.get('property') or {}).get('jobid')) == job_id]
+    audio = (matched and 'audio_player' in matched or
+             len(attachments) == 1 and attachments[0].get('type') == 'audio' or
+             str(prop.get('name', '')).lower().endswith('.mp3'))
+    if audio:
+        result.update(media_kind='audio', audio_player=(matched or {}).get('audio_player', 'unknown'),
+                      audio_attribute=(matched or {}).get('audio_attribute', 'missing'),
+                      audio_frame=(matched or {}).get('doublespeed', 'missing'),
+                      audio_property=_audio_flag(prop['doublespeed']) if 'doublespeed' in prop else 'missing',
+                      audio_defaults=_audio_flag(defaults['doublespeed']) if 'doublespeed' in defaults else 'missing',
+                      control=data.get('control') if type(data.get('control')) is bool else None)
+    return result
+
+
+def _audio_flag(value):
+    if value == 'true':
+        return 1
+    if value == 'false':
+        return 0
+    return _flag(value)
+
+
+def _audio_permission(meta):
+    if meta.get('audio_player') == 'legacy':
+        return 'disallowed', 'legacy_audio_has_no_rate_menu'
+    if meta.get('audio_player') != 'new':
+        return 'unknown', 'audio_player_unknown'
+    if meta.get('control') is False or meta.get('is_job') is False:
+        return 'allowed', 'audio_unrestricted'
+    if meta.get('control') is not True:
+        return 'unknown', 'audio_control_unknown'
+    values = [meta.get(key) for key in ('audio_attribute', 'audio_frame', 'audio_property', 'audio_defaults')]
+    if any(v not in (0, 1, 'missing') for v in values):
+        return 'unknown', 'audio_metadata_ambiguous'
+    if 0 in values:
+        return 'disallowed', 'audio_disallowed'
+    # AudioJsNew defaults to enabled when its doublespeed attribute is absent.
+    # The public rate menu ends at 2x; school video flags do not apply to audio.
+    return 'allowed', 'audio_maximum_2x'
 
 
 def install(taskpoint_module=None):
@@ -158,6 +210,10 @@ def install(taskpoint_module=None):
             except Exception:
                 metadata = {'source': SOURCE, 'valid': False}
             point.extra = {**(point.extra if isinstance(point.extra, dict) else {}), POLICY_KEY: metadata}
+            if metadata.get('media_kind') == 'audio':
+                # The upstream parser maps audio to VideoExecutor and drops the
+                # attachment type. Its protocol selects dtype from this field.
+                point.extra['property'] = {**(point.extra.get('property') or {}), 'module': 'audio'}
         return points
 
     module.parse_cards_js, module.parse_task_points = parse_cards_js, parse_task_points
@@ -171,6 +227,8 @@ def permission(task):
     if (not isinstance(meta, dict) or meta.get('source') != SOURCE or meta.get('valid') is not True
             or meta.get('defaults_known') is not True):
         return 'unknown', 'metadata_unavailable'
+    if meta.get('media_kind') == 'audio':
+        return _audio_permission(meta)
     institution = _institution(meta.get('cFid'))
     if institution is None:
         return 'unknown', 'institution_unknown'
@@ -222,10 +280,17 @@ def select_speed(task, manual_speed, preferences_path):
                 'decision_reason': 'auto_disabled', 'policy_source': None}
     decision, reason = permission(task)
     return {'beisu': 2 if decision == 'allowed' else 1, 'auto_enabled': True,
-            'decision': decision, 'decision_reason': reason, 'policy_source': SOURCE}
+            'decision': decision, 'decision_reason': reason, 'policy_source': SOURCE,
+            'media_kind': (getattr(task, 'extra', {}) or {}).get(POLICY_KEY, {}).get('media_kind', 'video')}
 
 
 def log_message(selection):
+    if selection.get('media_kind') == 'audio':
+        if selection['decision'] == 'allowed':
+            return '自动倍速：本音频使用平台允许的最高倍速 2x。'
+        if selection['decision'] == 'disallowed':
+            return '自动倍速：本音频不支持或不允许倍速，使用 1x。'
+        return '自动倍速：无法确认音频播放器的倍速许可，使用 1x。'
     if not selection['auto_enabled']:
         return '自动倍速已关闭，本视频使用账号保存的手动倍速。'
     if selection['decision'] == 'allowed':

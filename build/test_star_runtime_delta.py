@@ -129,7 +129,7 @@ class StarDeltaTests(unittest.TestCase):
     def prepare_fixture(self, component=True):
         (self.source / "build").mkdir()
         here = Path(__file__).parent
-        for name in ["installer.iss", "installer-file-checks.iss", "installer-uninstall.iss", "release-privacy-check.iss", "release_privacy.py"]:
+        for name in ["installer.iss", "installer-file-checks.iss", "installer-uninstall.iss", "installer-processes.iss", "release-privacy-check.iss", "release_privacy.py"]:
             shutil.copy2(here / name, self.source / "build" / name)
         (self.source / "LICENSES").mkdir()
         (self.source / "LICENSE").write_text(self.new_data["LICENSE"])
@@ -184,7 +184,7 @@ class StarDeltaTests(unittest.TestCase):
         self.assertFalse(plan["compiled"])
         iss = (self.root / "work/installer.iss").read_text("utf-8-sig")
         deletes = iss.split("[InstallDelete]\n", 1)[1].split("[Icons]", 1)[0]
-        self.assertEqual(deletes.strip(), 'Type: files; Name: "{app}\\assets\\star-native\\assets\\old.js"')
+        self.assertEqual(deletes.strip(), 'Type: files; Name: "{app}\\assets\\star-native\\assets\\old.js"; Check: CheckInstallProcessesStopped')
         self.assertNotIn("filesandordirs", deletes)
         self.assertIn("CheckRemovedUpdateFile('assets\\star-native\\assets\\old.js'", iss)
         self.assertIn("BackupUpdateFile('assets\\star-native\\assets\\old.js'", iss)

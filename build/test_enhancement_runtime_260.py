@@ -36,13 +36,14 @@ from integration_state import IntegrationState,TaskEvidence,QUEUE_KEY
 import video_speed_policy as policy
 policy.install(taskpoint)
 
-def video_task(job=True,school=0,frame=1,fid='2644'):
+def video_task(job=True,school=0,frame=1,fid='2644',audio=False):
     prop={'objectid':'1'*32,'name':'Synthetic video','doublespeed':0}
-    attachment={'type':'video','jobid':'synthetic-video','property':prop}
+    attachment={'type':'audio' if audio else 'video','jobid':'synthetic-video','property':prop}
+    if audio:prop['doublespeed']=frame;prop['name']='fixture.mp3'
     if job:attachment['job']=True
     else:attachment['isPassed']=True
-    card={'defaults':{'schooldoublespeed':school,'cFid':fid},'attachments':[attachment]}
-    markup='<script>try { mArg = '+json.dumps(card)+'; } catch(e) {}</script><iframe module="insertvideo" data="'+html.escape(json.dumps({'objectid':'1'*32,'_jobid':'synthetic-video','doublespeed':frame}),quote=True)+'"></iframe>'
+    card={'control':True,'defaults':{'schooldoublespeed':school,'cFid':fid},'attachments':[attachment]}
+    markup='<script>try { mArg = '+json.dumps(card)+'; } catch(e) {}</script><iframe '+('module="insertaudio" src="/ananas/modules/audio/index_new.html"' if audio else 'module="insertvideo"')+' data="'+html.escape(json.dumps({'objectid':'1'*32,'_jobid':'synthetic-video','doublespeed':frame}),quote=True)+'"></iframe>'
     return taskpoint.parse_task_points(taskpoint.parse_cards_js(markup),'c')[0]
 
 class RuntimeTests(unittest.TestCase):
@@ -105,6 +106,31 @@ class RuntimeTests(unittest.TestCase):
         self.assertEqual(self.run_scan(restored_engine),list(map(str,range(39,46))))
         self.assertEqual(restored_engine.queue[0].todo_chapters(),[])
         self.assertFalse(restored.persistence_error)
+
+    def test_restored_lazy_queue_loads_missing_catalogues_and_runs_pending_tail(self):
+        adapter=self.scan_fixture(complete=2,remaining=0)
+        self.item.status='done'
+        for n in ('2','3'):
+            item=QueueItem(course=Course(course_id=n,clazz_id=n,name='Pending '+n),chapter_id='0',lazy=True)
+            item.status='ready';self.engine.queue.append(item)
+        adapter.save_queue()
+        restored_engine=AppEngine(store=self.store,emit=lambda e:None,base_dir=self.folder)
+        restored=IntegrationState(restored_engine,self.store,instrument_video=False)
+        self.assertEqual([x.course.course_id for x in restored._needs_load],['2','3'])
+        self.assertFalse(restored.monitor_progress()['queue']['restore_ready'])
+        loaded=[]
+        def load(item):
+            loaded.append(item.course.course_id)
+            item.chapters=[Chapter(chapter_id=item.course.course_id,name='Pending',jobcount=1,unfinishcount=1)]
+            item.chapter_state={item.course.course_id:'pending'};item.status='ready'
+        restored_engine.request_load=load
+        restored_engine.session=NS();restored_engine.user=NS(uid='fixture',name='Synthetic')
+        restored._after_login();restored._after_login()
+        self.assertEqual(loaded,['2','3'])
+        self.assertTrue(restored.monitor_progress()['queue']['restore_ready'])
+        self.assertEqual(self.run_scan(restored_engine),['2','3'])
+        self.assertEqual(restored_engine.queue[0].status,'done')
+        self.assertTrue(all(not x.todo_chapters() for x in restored_engine.queue))
 
     def test_ignore_progress_can_start_an_entirely_completed_course(self):
         self.scan_fixture(complete=2,remaining=0)
@@ -270,12 +296,14 @@ class RuntimeTests(unittest.TestCase):
         executor=video.VideoExecutor(session=Session(),sleeper=lambda seconds:None,
                                     report_interval=0,retry_times=0,retry_interval=0)
         def info(*a,**k):return video.VideoInfo(status='success',object_id='1'*32,duration=120,dtoken='fixture')
-        def urls(*a,**k):calls.append(k['beisu']);return []
+        def urls(*a,**k):calls.append((k['beisu'],k['dtype']));return []
         with patch.object(video,'get_video_info',info),patch.object(video,'build_progress_urls',urls):
             cases=[(video_task(job=False),True,2,'non_job_video_allowed'),
                    (video_task(job=True),True,1,'school_disallowed'),
                    (video_task(job=False,fid='259036'),True,1,'institution_below_2x'),
                    (video_task(job=False,fid=''),True,1,'institution_unknown'),
+                     (video_task(audio=True,frame=1,fid='259036'),True,2,'audio_maximum_2x'),
+                     (video_task(audio=True,frame=0),True,1,'audio_disallowed'),
                    (video_task(job=False),False,3.5,'auto_disabled')]
             for task,enabled,speed,reason in cases:
                 with self.subTest(enabled=enabled,speed=speed,reason=reason):
@@ -284,10 +312,71 @@ class RuntimeTests(unittest.TestCase):
                     runner._integration_state_adapter=state
                     calls.clear();executor.execute(task,runner)
                     self.assertTrue(calls)
-                    self.assertEqual(set(calls),{speed})
+                    kind='Audio' if (task.extra.get(policy.POLICY_KEY) or {}).get('media_kind')=='audio' else 'Video'
+                    self.assertEqual(set(calls),{(speed,kind)})
                     observed=state.monitor_progress()['video']
                     self.assertEqual((observed['beisu'],observed['decision_reason']),(speed,reason))
                     self.assertFalse(observed['active'])
         self.assertEqual(self.store.get('config.beisu'),3.5)
+
+    def test_closed_course_stops_before_execution_and_next_course_runs(self):
+        import engine.app as app_module
+        from course_metadata import install_card_status
+        install_card_status(taskpoint)
+        for lazy in (True,False):
+            for field in ('state','isFiled'):
+                with self.subTest(lazy=lazy,field=field):
+                    folder=Path(tempfile.mkdtemp(dir=self.folder))
+                    store=KeyValueStore(folder/'state.json');events=[];executed=[]
+                    engine=AppEngine(store=store,emit=events.append,base_dir=folder)
+                    engine.session=NS();engine.user=NS(uid='fixture',fid='2644',name='Synthetic')
+                    points={}
+                    for n in ('1','2'):
+                        item=QueueItem(course=Course(course_id=n,clazz_id=n,name='Course '+n),chapter_id='0',lazy=lazy)
+                        item.chapters=[Chapter(chapter_id=n,name='Chapter',jobcount=1,unfinishcount=1)]
+                        item.status='ready'
+                        data={'defaults':{'courseid':n,'clazzId':n,field:1 if n=='1' else 0},
+                              'attachments':[{'type':'video','job':True,'jobid':'job'+n,
+                                              'property':{'objectid':n*32,'name':'Video '+n}}]}
+                        points[n]=taskpoint.parse_task_points(data,n)
+                        if not lazy:item.tasks=points[n]
+                        engine.queue.append(item)
+                    state=IntegrationState(engine,store,instrument_video=False)
+                    def acquire(item,chapter):
+                        rows=points[item.course.course_id];item.chapter_points[chapter.chapter_id]=rows
+                        engine.cache_chapter_points(item,chapter.chapter_id,rows)
+                        return rows
+                    engine.ensure_chapter_points=acquire
+                    engine._check_job_consistency=lambda *a,**k:None
+                    engine._visit_empty_chapters_after_run=lambda *a,**k:None
+                    def execute(task,runner):
+                        executed.append(task.name)
+                        return TaskResult(success=True,finished=True)
+                    with patch.object(app_module,'extract_defaults',return_value={}), \
+                         patch.object(app_module,'default_executors',return_value={'video':NS(execute=execute)}):
+                        engine.start_run({'auto_submit':True})
+                        if engine._run_worker:engine._run_worker.join(5)
+                    self.assertFalse(engine._run_worker and engine._run_worker.is_alive())
+                    self.assertEqual(executed,['Video 2'],str(events)[-4000:])
+                    self.assertEqual(engine.queue[0].status,'course_ended')
+                    self.assertEqual(engine.queue[0].chapter_state['1'],'course_ended')
+                    self.assertTrue(engine.queue[0].course_ended)
+                    self.assertEqual(engine.queue[1].status,'done')
+                    self.assertFalse(engine.snapshot()['run']['paused'])
+                    self.assertTrue(any(e['type']=='task.event' and e.get('payload',{}).get('status')=='course_ended' for e in events))
+
+    def test_card_restriction_is_explicit_and_bound_to_course_identity(self):
+        from course_metadata import CARD_STATUS_KEY,install_card_status
+        install_card_status(taskpoint)
+        for state in (None,0,2,'unknown'):
+            data={'defaults':{'state':state},'attachments':[{'type':'video','job':True,
+                   'property':{'objectid':'1'*32,'name':'Video'}}]}
+            self.assertNotIn(CARD_STATUS_KEY,taskpoint.parse_task_points(data,'c')[0].extra)
+        IntegrationState(self.engine,self.store,instrument_video=False)
+        point=TaskPoint(chapter_id='c',name='Video',task_type='video',extra={
+            CARD_STATUS_KEY:{'course_id':'other','clazz_id':'2','reason':'Closed'}})
+        # An unrelated card's state must never suppress this course.
+        runner=self.engine._make_runner(self.item,0,[point],'fixture',{}, {})
+        self.assertIsInstance(runner,TaskRunner)
 
 if __name__=='__main__':unittest.main()

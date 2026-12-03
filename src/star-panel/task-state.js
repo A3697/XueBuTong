@@ -83,10 +83,10 @@
  function queue(value){return Array.isArray(value)?value:Array.isArray(value?.items)?value.items:null;}
  function playbackHint(video,autoEnabled){
   if(!video||!Number.isFinite(video.beisu)||video.beisu<1)return autoEnabled?'自动 1× / 2× · 等待视频开始':'手动倍速 · 下一视频生效';
-  const reasons={school_allowed:'学校允许倍速',video_allowed:'视频允许倍速',non_job_video_allowed:'非任务点视频允许倍速',school_disallowed:'学校未开放倍速',video_disallowed:'该视频未开放倍速',institution_below_2x:'平台倍率上限不足 2×'};
+  const reasons={school_allowed:'学校允许倍速',video_allowed:'视频允许倍速',non_job_video_allowed:'非任务点视频允许倍速',school_disallowed:'学校未开放倍速',video_disallowed:'该视频未开放倍速',institution_below_2x:'平台倍率上限不足 2×',audio_maximum_2x:'音频允许的最高倍速',audio_unrestricted:'音频允许的最高倍速',audio_disallowed:'该音频未开放倍速',legacy_audio_has_no_rate_menu:'音频播放器不支持倍速'};
   const mode=video.auto_enabled?'自动：'+(reasons[video.decision_reason]||'许可未确认，使用 1×'):'手动';
   const pending=typeof autoEnabled==='boolean'&&video.auto_enabled!==autoEnabled?'；下一视频'+(autoEnabled?'自动 1× / 2×':'使用手动倍速'):'';
-  return (video.active?'本视频':'上一视频')+' '+video.beisu+'× · '+mode+pending;
+  return (video.active?'本':'上一')+(video.media_kind==='audio'?'音频':'视频')+' '+video.beisu+'× · '+mode+pending;
  }
  return {done,status,displayStatus,chapter,active,course,fold,queue,playbackHint};
 });

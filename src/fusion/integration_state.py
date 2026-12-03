@@ -222,6 +222,9 @@ class IntegrationState:
         self._wrap_make_runner()
         self._wrap_chapter_cache()
         self._wrap_chapter_scan()
+        if callable(getattr(engine, '_run_one', None)) and callable(getattr(engine, '_make_runner', None)):
+            from course_metadata import install_execution_guard
+            install_execution_guard(engine)
         self._wrap_login()
         if instrument_video:
             self._install_video(video_module or importlib.import_module('core.video'),
@@ -759,7 +762,12 @@ class IntegrationState:
                                            'completion_verified': r.get('completion_verified') is True} for r in rows]
                     if cache:
                         self.store.set('engine.chapter_cache.' + key[0] + '.' + key[1], cache)
-                    if key[3] != 'task' or not item.lazy and item.status != 'done':
+                    # A lazy item still needs its chapter catalogue. Restoring
+                    # an empty catalogue as ready makes the original run loop
+                    # skip the course, then finish with pending items left.
+                    # Keep populated catalogues to avoid rescanning completed
+                    # chapters; only acquire missing catalogues after login.
+                    if key[3] != 'task' or item.status != 'done' and (not item.lazy or not item.chapters):
                         self._needs_load.append(item)
                 self.persistence_error = ''
             except Exception as exc:

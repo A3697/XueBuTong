@@ -4,7 +4,7 @@ const {createGateway}=require('../src/fusion/gateway/index.cjs'),banks=require('
 const filter=require('../src/star-panel/course-filter.js');
 test('course filter and pending blacklist removals are retained by config transfer',()=>{
  const {normalize}=require('../src/fusion/ui-preferences.cjs'),{customKey}=require('../src/fusion/config-transfer.cjs');
- const value={start:'2025-1',end:'2026-2',blackStart:'2025-2',blackEnd:'2025-2',showEnded:false,blacklist:['course:clazz']};assert.deepEqual(normalize({courseFilter:value}).courseFilter,value);assert.equal(customKey('integration.pending_queue_removals'),true);
+ const value={start:'2025-1',end:'2026-2',blackStart:'2025-2',blackEnd:'2025-2',showEnded:false,showCompleted:true,blacklist:['course:clazz']};assert.deepEqual(normalize({courseFilter:value}).courseFilter,value);assert.equal(customKey('integration.pending_queue_removals'),true);
 });
 test('saving answer settings updates a running backend without claiming unrelated pending changes applied',async()=>{
  const vm=require('node:vm'),source=fs.readFileSync(path.join(__dirname,'../src/fusion/electron-bootstrap.cjs'),'utf8'),start=source.indexOf('saveSettings:async input=>{')+'saveSettings:'.length,end=source.indexOf('\n verifyLogin:',start),code=source.slice(start,end).replace(/,\s*$/,'');

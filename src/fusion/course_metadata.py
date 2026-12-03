@@ -6,6 +6,77 @@ Missing dates stay unknown, never inferred from course names or completion flags
 from datetime import datetime, date, timezone, timedelta
 from functools import wraps
 from copy import copy
+import logging
+
+CARD_STATUS_KEY = '_fusion_course_status'
+
+
+class CourseUnavailable(Exception):
+    """An explicit course restriction ends this course, not the account queue."""
+    def __init__(self, reason, points):
+        super().__init__(reason)
+        self.points = points
+
+
+def install_card_status(taskpoint):
+    original = taskpoint.parse_task_points
+    if getattr(original, '_fusion_course_status', False):
+        return
+
+    @wraps(original)
+    def parse(data, chapter_id=''):
+        points = original(data, chapter_id)
+        defaults = data.get('defaults', {}) if isinstance(data, dict) else {}
+        if isinstance(defaults, dict):
+            # The official player's sendLog returns immediately for either flag.
+            # Course date fields and the older GAS status helper can miss this.
+            reason = ('课程已归档，平台不再接受任务进度' if defaults.get('isFiled') in (1, '1') else
+                      '课程已结课，平台不再接受任务进度' if defaults.get('state') in (1, '1') else '')
+            if reason:
+                status = {'course_id': str(defaults.get('courseid', '')),
+                          'clazz_id': str(defaults.get('clazzId', '')), 'reason': reason}
+                for point in points:
+                    point.extra = {**(point.extra or {}), CARD_STATUS_KEY: status}
+        return points
+    parse._fusion_course_status = True
+    taskpoint.parse_task_points = parse
+
+
+def install_execution_guard(engine):
+    if getattr(engine, '_fusion_course_guard', False):
+        return
+    original_run, original_runner = engine._run_one, engine._make_runner
+
+    @wraps(original_runner)
+    def make_runner(item, index, points, *args, **kwargs):
+        for point in points:
+            status = (getattr(point, 'extra', {}) or {}).get(CARD_STATUS_KEY, {})
+            if (isinstance(status, dict) and status.get('reason') and status.get('course_id') == str(item.course.course_id)
+                    and status.get('clazz_id') == str(item.course.clazz_id)):
+                raise CourseUnavailable(status['reason'], points)
+        return original_runner(item, index, points, *args, **kwargs)
+
+    @wraps(original_run)
+    def run_one(item, index, args):
+        try:
+            return original_run(item, index, args)
+        except CourseUnavailable as unavailable:
+            item.course_ended = True
+            item.status = 'course_ended'
+            item.course_note = str(unavailable) + '；已跳过本轮，继续后续课程'
+            item.error = ''
+            for position, point in enumerate(unavailable.points):
+                cid = str(getattr(point, 'chapter_id', ''))
+                item.chapter_state[cid] = 'course_ended'
+                if not point.finished:
+                    engine.emit({'type': 'task.event', 'payload': {
+                        'queue_index': index, 'chapter_id': cid, 'index': position,
+                        'name': point.name, 'status': 'course_ended', 'message': item.course_note}})
+            logging.getLogger(__name__).warning('「%s」%s', item.label, item.course_note)
+            engine._emit_item(item)
+    engine._make_runner = make_runner
+    engine._run_one = run_one
+    engine._fusion_course_guard = True
 
 
 def course_date(value):
@@ -36,7 +107,9 @@ def dates(raw):
 
 def install():
     import core.course as courses
+    import core.taskpoint as taskpoint
     import engine.app as app
+    install_card_status(taskpoint)
     if getattr(app.AppEngine.course_payload, '_fusion_dates', False):
         return
     original_fetch, original_payload = app.fetch_courses, app.AppEngine.course_payload

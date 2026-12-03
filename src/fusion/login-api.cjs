@@ -58,7 +58,7 @@ const json=response=>{try{return JSON.parse(response.text.replace(/^\uFEFF/,''))
 const aes=(text,key,iv=key)=>{const cipher=crypto.createCipheriv('aes-128-cbc',Buffer.from(key),Buffer.from(iv));return Buffer.concat([cipher.update(text,'utf8'),cipher.final()]).toString('base64');};
 const decode=value=>String(value||'').replace(/&(?:amp|lt|gt|quot|apos|#39|#x[\da-f]+|#\d+);/gi,item=>{const key=item.slice(1,-1);return{amp:'&',lt:'<',gt:'>',quot:'"',apos:"'",'#39':"'"}[key]||(key.startsWith('#x')?String.fromCodePoint(parseInt(key.slice(2),16)):key.startsWith('#')?String.fromCodePoint(Number(key.slice(1))):item);});
 function hidden(html,id){for(const input of String(html).match(/<input\b[^>]*>/gi)||[]){const attrs={};for(const match of input.matchAll(/([\w-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/g))attrs[match[1].toLowerCase()]=decode(match[2]??match[3]??match[4]);if(attrs.id===id||attrs.name===id)return attrs.value||'';}return '';}
-function htmlName(html){for(const pattern of [/<[^>]+id=["']userName["'][^>]*>([\s\S]*?)<\//i,/<[^>]+class=["'][^"']*personalName[^"']*["'][^>]*>([\s\S]*?)<\//i]){const value=clean(decode(String(html).match(pattern)?.[1]?.replace(/<[^>]+>/g,'')));if(value&&value.length<=80)return value;}return '';}
+function htmlName(html){for(const pattern of [/<[^>]+id=["']userName["'][^>]*>([\s\S]*?)<\//i,/<[^>]+class=["'](?:[^"']*\s)?(?:personalName|user-name)(?:\s[^"']*)?["'][^>]*>([\s\S]*?)<\//i,/<h3\b[^>]*aria-label=["']账号[：:][^"']*["'][^>]*>([\s\S]*?)<\/h3>/i]){const value=clean(decode(String(html).match(pattern)?.[1]?.replace(/<[^>]+>/g,'')));if(value&&value.length<=80)return value;}return '';}
 function exactSchool(items,unit,idKey){const key=String(unit).replace(/\s+/g,'');const matches=(Array.isArray(items)?items:[]).filter(item=>String(item.name||item.schoolName||'').replace(/\s+/g,'')===key&&/^\d{1,16}$/.test(String(item[idKey])));if(matches.length>1)throw Object.assign(Error('存在同名学校，请本人选择'),{code:'SCHOOL_AMBIGUOUS',schoolIds:matches.map(item=>String(item[idKey]))});if(matches.length!==1)throw Object.assign(Error('未找到唯一匹配的学校'),{code:'SCHOOL_NOT_FOUND'});return String(matches[0][idKey]);}
 async function resolveSchool(login,session){
  if(login.kind==='cx-unit'){
@@ -75,7 +75,7 @@ async function enrich(login,auth,session){
  try{
   if(login.platform==='chaoxing'){
    if(auth.url){let target;try{target=new URL(decodeURIComponent(auth.url),'https://passport2.chaoxing.com');}catch{}if(target){if(target.protocol==='http:')target.protocol='https:';await session.request(allowedUrl(login.platform,target.href).href);}}
-   const page=await session.request('https://i.chaoxing.com/base');const name=htmlName(page.text);if(name)info.name=name;
+   const page=await session.request('https://i.chaoxing.com/base');const name=htmlName(page.text);if(name&&name!==login.username)info.name=name;
   }else if(login.platform==='zhihuishu'){
    const id=auth.rt?.cacheId||auth.rt?.uuid;if(id&&/^[A-Za-z0-9_-]{1,160}$/.test(String(id))){const endpoint=auth.rt?.cacheId?'user/cache/':'accountV2/getUserInfo/';const body=json(await session.request('https://user.zhihuishu.com/zhsuser/'+endpoint+encodeURIComponent(id)));if(body.status===200&&body.rt)info={...info,...Object.fromEntries(Object.entries(information(body.rt,login)).filter(([,value])=>value))};}
   }else if(auth.data?.token){

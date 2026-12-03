@@ -4,9 +4,9 @@ const root=path.resolve(__dirname,'..'),runtime=process.env.XBT_RUNTIME_ROOT,rec
 if(!runtime||!record)throw Error('Set XBT_RUNTIME_ROOT and XBT_QA_ROOT');
 const {chromium}=require(path.join(runtime,'ocs-lab/resources/app/node_modules/playwright-core'));
 const adapter=require('../src/fusion/ocs-enhancement.cjs');
-const version=process.env.XBT_OCS_UI_VERSION||'5.6.8';
-assert(['5.4.2','5.6.5','5.6.8'].includes(version));
-const bytes=fs.readFileSync(path.join(__dirname,'fixtures/ocs-'+version+'.upstream.user.js'));
+const version=process.env.XBT_OCS_UI_VERSION||'5.8.0';
+assert(['5.4.2','5.6.5','5.6.8','5.8.0'].includes(version));
+const bytes=fs.readFileSync(version==='5.8.0'?path.join(root,'assets/defaults/ocs.upstream.user.js'):path.join(__dirname,'fixtures/ocs-'+version+'.upstream.user.js'));
 assert.equal(adapter.metadata(bytes).version,version);
 const result={version,checks:[],errors:[],consoleErrors:[],network:[]};
 (async()=>{let browser,lastPage;try{

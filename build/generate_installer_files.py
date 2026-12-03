@@ -20,7 +20,7 @@ for index, entry in enumerate(entries):
     parent = str(Path(entry['path']).parent).replace('/', '\\')
     dest = '{app}' + ('\\' + parent if parent != '.' else '')
     flags = 'ignoreversion uninsneveruninstall' if rel == 'fusion-install.json' else 'ignoreversion'
-    lines.append(f'Source: "candidate\\{rel}"; DestDir: "{dest}"; Hash: "{entry["sha256"]}"; Flags: {flags}; Check: NeedProgramFile({index}, \'{rel.replace(chr(39), chr(39)*2)}\', {entry["size"]}, \'{entry["sha256"]}\')')
+    lines.append(f'Source: "candidate\\{rel}"; DestDir: "{dest}"; Hash: "{entry["sha256"]}"; Flags: {flags}; BeforeInstall: BeforeProgramInstall; Check: NeedProgramFile({index}, \'{rel.replace(chr(39), chr(39)*2)}\', {entry["size"]}, \'{entry["sha256"]}\')')
 lines += ['', '[Dirs]']
 for directory in sorted(path.relative_to(HERE / 'candidate') for path in (HERE / 'candidate').rglob('*') if path.is_dir() and not any(path.iterdir())):
     lines.append('Name: "{app}\\' + str(directory) + '"')

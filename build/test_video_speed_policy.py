@@ -6,6 +6,38 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'src/fusion'))
 import video_speed_policy as policy
 
 class RawCardPermissionTests(unittest.TestCase):
+    def audio(self, flag='missing', player='index_new.html', control=True, job=True):
+        prop={'objectid':'synthetic-object','name':'fixture.mp3'}
+        attrs='' if flag=='missing' else ' doublespeed="'+str(flag)+'"'
+        markup='<iframe module="insertaudio" src="/ananas/modules/audio/'+player+'" objectid="synthetic-object" jobid="synthetic-job"'+attrs+'></iframe>'
+        point=SimpleNamespace(extra={'property':prop,'is_job':job,'job_id':'synthetic-job'})
+        data={'defaults':{'cFid':'259036','schooldoublespeed':0},'control':control,policy.CARD_KEY:policy._frames(markup)}
+        point.extra[policy.POLICY_KEY]=policy._metadata(data,point)
+        return point
+
+    def test_audio_uses_its_own_menu_and_permissions_not_video_school_flags(self):
+        for flag in ('missing','true','1'):
+            self.assertEqual(policy.permission(self.audio(flag))[0],'allowed')
+        for flag in ('false','0'):
+            self.assertEqual(policy.permission(self.audio(flag))[0],'disallowed')
+        self.assertEqual(policy.permission(self.audio('invalid'))[0],'unknown')
+        self.assertEqual(policy.permission(self.audio(control=None))[0],'unknown')
+        self.assertEqual(policy.permission(self.audio('false',control=False))[0],'allowed')
+        self.assertEqual(policy.permission(self.audio('false',job=False))[0],'allowed')
+        self.assertEqual(policy.permission(self.audio(player='index.html'))[0],'disallowed')
+        self.assertEqual(policy.permission(self.audio(player='future.html'))[0],'unknown')
+
+    def test_audio_highest_permitted_rate_is_used_without_rewriting_manual_preference(self):
+        with tempfile.TemporaryDirectory(dir=Path(__file__).resolve().parent) as directory:
+            prefs=Path(directory)/'preferences.json';prefs.write_text('{"autoVideo2x":true}')
+            selected=policy.select_speed(self.audio(),8,prefs)
+            self.assertEqual(selected['beisu'],2)
+            self.assertEqual(selected['media_kind'],'audio')
+            self.assertIn('最高倍速',policy.log_message(selected))
+            self.assertEqual(policy.select_speed(self.audio('false'),8,prefs)['beisu'],1)
+            prefs.write_text('{"autoVideo2x":false}')
+            self.assertEqual(policy.select_speed(self.audio(),1.5,prefs)['beisu'],1.5)
+
     def test_official_non_job_override_is_applied_after_school_and_video_prohibition(self):
         task=self.task({'objectid':'synthetic-object','jobid':'synthetic-job','doublespeed':1},
                        defaults={'cFid':'2644','schooldoublespeed':0})

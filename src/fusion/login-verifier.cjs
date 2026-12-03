@@ -28,7 +28,7 @@ async function pageState(page) {
   const texts=selector=>Array.from(document.querySelectorAll(selector)).filter(visible).map(el=>(el.textContent||'').trim()).filter(Boolean);
   const markers=texts(authenticated);
   return {error:texts(errors).join('\n'),challenge:Array.from(document.querySelectorAll(challenges)).some(visible),authenticated:markers.length>0,
-   name:texts('#userName,.personalName,.zl_profile_info strong')[0]||'',
+   name:texts('#userName,.personalName,.user-name,h3[aria-label^="账号："],.zl_profile_info strong')[0]||'',
    hasLoginForm:Array.from(document.querySelectorAll('input[type="password"]')).some(visible)};
  },{errors:errorSelectors,challenges:challengeSelectors,authenticated:authenticatedSelectors});
 }

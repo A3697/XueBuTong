@@ -59,7 +59,7 @@ def build_update(args):
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(candidate / row['path'], target)
         assert digest(target) == row['sha256']
-    for file in ('installer-file-checks.iss', 'installer-uninstall.iss', 'release-privacy-check.iss', 'release_privacy.py'):
+    for file in ('installer-file-checks.iss', 'installer-uninstall.iss', 'installer-processes.iss', 'release-privacy-check.iss', 'release_privacy.py'):
         shutil.copy2(source / 'build' / file, work / file)
     # The partial payload intentionally omits Python. Run the same privacy gate
     # with the verified build-time interpreter; it is never added to [Files].
@@ -96,7 +96,7 @@ def build_update(args):
         relative = row['path'].replace('/', '\\')
         parent = str(Path(relative).parent)
         flags = 'ignoreversion uninsneveruninstall' if relative == 'fusion-install.json' else 'ignoreversion'
-        files.append(f'Source: "candidate\\{relative}"; DestDir: "{{app}}\\{parent}"; Hash: "{row["sha256"]}"; Flags: {flags}')
+        files.append(f'Source: "candidate\\{relative}"; DestDir: "{{app}}\\{parent}"; Hash: "{row["sha256"]}"; Flags: {flags}; BeforeInstall: BeforeProgramInstall')
         # Different existing modified code is not silently overwritten.
         old_hash = old.get(row['path'], {}).get('sha256', '')
         guards.append(f"  if not CheckUpdateFile('{quote(relative)}', '{old_hash}', '{row['sha256']}') then begin Result := '程序文件与兼容版本不符，请使用完整安装包更新。'; Exit; end;")
@@ -105,7 +105,7 @@ def build_update(args):
         relative = deleted.replace('/', '\\')
         guards.append(f"  if not CheckRemovedUpdateFile('{quote(relative)}', '{old[deleted]['sha256']}') then begin Result := '失效程序文件与兼容版本不符，请使用完整安装包更新。'; Exit; end;")
         backups.append(f"  BackupUpdateFile('{quote(relative)}');")
-        deletes.append(f'Type: files; Name: "{{app}}\\{relative}"')
+        deletes.append(f'Type: files; Name: "{{app}}\\{relative}"; Check: CheckInstallProcessesStopped')
     if component:
         # Check every retained Star component file as well as the changed ones.
         # A prepared-manifest hash alone does not prove its files are intact.
@@ -145,26 +145,6 @@ begin
     Filename := Parent;
   until False;
   Result := True;
-end;
-function UpdateProcessesStopped: Boolean;
-var Service, Processes, Process: Variant; I: Integer; Filename, Prefix: String;
-begin
-  Result := False;
-  Prefix := Lowercase(AddBackslash(ExpandFileName(WizardDirValue)));
-  try
-    Service := CreateOleObject('WbemScripting.SWbemLocator');
-    Service := Service.ConnectServer('', 'root\CIMV2');
-    Processes := Service.ExecQuery('SELECT ExecutablePath FROM Win32_Process WHERE Name = ''XueBuTong.exe'' OR Name = ''学不通.exe'' OR Name = ''python.exe'' OR Name = ''chrome.exe''');
-    for I := 0 to Processes.Count - 1 do begin
-      Process := Processes.ItemIndex(I);
-      if not VarIsNull(Process.ExecutablePath) then begin
-        Filename := Process.ExecutablePath;
-        Filename := Lowercase(Filename);
-        if Pos(Prefix, Filename) = 1 then Exit;
-      end;
-    end;
-    Result := True;
-  except Result := False; end;
 end;
 function UpdateOpenProcess(Access: Cardinal; Inherit: Boolean; Pid: Cardinal): THandle;
   external 'OpenProcess@kernel32.dll stdcall';
@@ -232,7 +212,8 @@ end;
     new_backend_hash = current[BACKEND_MANIFEST]['sha256'] if component else backend_hash
     gate = f"""  Result := '';
   if not IsOwnedProgramDirectory(WizardDirValue) then begin Result := '此更新需要已经安装的学不通。'; Exit; end;
-  if not UpdateProcessesStopped then begin Result := '请先退出此目录中的学不通及账号任务，再重试更新。'; Exit; end;
+  Result := SilentProcessGuard;
+  if Result <> '' then Exit;
   if not CheckUpdateFile('fusion-install.json', '{baseline_hash}', '{current['fusion-install.json']['sha256']}') or
      not CheckUpdateFile('star-runtime\\_backend-prepared-manifest.json', '{backend_hash}', '{new_backend_hash}') then begin Result := '当前安装不属于此增量包支持的版本。'; Exit; end;
 {chr(10).join(guards)}

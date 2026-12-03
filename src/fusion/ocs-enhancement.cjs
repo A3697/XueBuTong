@@ -37,7 +37,8 @@ function compose(bytes,{root,enhanced=true}={}){
  if(enhanced){
   const adapter=JSON.parse(fs.readFileSync(path.join(root,'assets/defaults/ocs-adapter.json'),'utf8'));
   code=code.replace(/\r\n/g,'\n');
-  for(const patch of adapter.versions?.[info.version] || adapter.patches){
+  const adaptedVersion=adapter.versionAliases?.[info.version]||info.version;
+  for(const patch of adapter.versions?.[adaptedVersion] || adapter.patches){
    const start=code.indexOf(patch.before);
    if(start<0||code.indexOf(patch.before,start+1)>=0)throw Object.assign(Error('增强插件与 OCS '+info.version+' 不兼容（'+patch.id+'）'),{code:'OCS_ADAPTER_CONFLICT',patch:patch.id});
    code=code.slice(0,start)+patch.after+code.slice(start+patch.before.length);

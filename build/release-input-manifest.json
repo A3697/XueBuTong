@@ -1,6 +1,6 @@
 {
-  "version": "2.6.0",
-  "build": "20261130-state-ui-r5",
+  "version": "2.6.1",
+  "build": "20261203-release-r12",
   "files": [
     {
       "path": "LICENSE",
@@ -20,7 +20,7 @@
     {
       "path": "assets/about/index.html",
       "size": 4104,
-      "sha256": "c80c7e37654f47b2e366008e9480fd5ecd8bf5f603434e6cd0f9b7fb4a22a80e"
+      "sha256": "04cc4a2816418367237b18ca92ce9a655d2b7eeaad1f62c8d9963f0053fb1f43"
     },
     {
       "path": "assets/about/main.js",
@@ -49,23 +49,23 @@
     },
     {
       "path": "assets/defaults/ocs-adapter.json",
-      "size": 96148,
-      "sha256": "967deaf840abbd144568332bfc42cc9d3232bdf27f11ed6e10b8eb8b6891e120"
+      "size": 96518,
+      "sha256": "3a29e2725276bae161ccf92c72df558c90f1fb55c5a3c9f03f8f6d87f2755475"
     },
     {
       "path": "assets/defaults/ocs-script.json",
-      "size": 1107,
-      "sha256": "ff79f45d1330bb51289f6fecbe31865ebcee6737cf16240037cdc1a15a396f66"
+      "size": 1024,
+      "sha256": "37aaf7a1cadec3633f69a48ee98db55a2d09ddbe52e1c97e2d32d2fb6d8e4eba"
     },
     {
       "path": "assets/defaults/ocs.upstream.user.js",
-      "size": 1024092,
-      "sha256": "33c2b376afac9a157bfb45ddbcbb8c2ec0e4e1486819ae655fff6c014b02b6ae"
+      "size": 1081838,
+      "sha256": "d43e421732201e84ccbb06ffe625bde1118afcd9fbeee08506790e42a888d774"
     },
     {
       "path": "assets/defaults/ocs.user.js",
-      "size": 1052627,
-      "sha256": "dba9ea819bc38d0f9aeb91216ff61570bcc28abe13b310c2cde8e1583ca846c8"
+      "size": 1082604,
+      "sha256": "26583e16a3661e3e983a3e866ce5cc15cd41dd82c901d1e4579b10f29549e2e4"
     },
     {
       "path": "assets/feature-code.jpg",
@@ -145,7 +145,7 @@
     {
       "path": "fusion-install.json",
       "size": 329,
-      "sha256": "ab4af1fec4c2e131e6ad950350e62e58d1144fa04e22e93628916e3ad400c32f"
+      "sha256": "c860407f31d5859846aca6e2d9d2e386da1eb5b9af8f9ccd82c88454e00169ba"
     },
     {
       "path": "ocs-lab/LICENSE.electron.txt",
@@ -160,7 +160,7 @@
     {
       "path": "ocs-lab/XueBuTong.exe",
       "size": 199155200,
-      "sha256": "a9c3255acc0ce7357410bc0354b0f6ff02d7ff528ae738724b3dd4cce8f5f0f0"
+      "sha256": "c39015d159e41b23bccac484d479569d172cda3fa8bb32f86f6d93d6f54a14e7"
     },
     {
       "path": "ocs-lab/chrome_100_percent.pak",
@@ -17140,7 +17140,7 @@
     {
       "path": "ocs-lab/resources/app/package.json",
       "size": 1060,
-      "sha256": "38706ec919897413115a099b59b48ae2e4a4db71d2c255779b5bc838dd081e4a"
+      "sha256": "187192d1c950edd84aea72a9c6a0aa759ede432c7043a297e61b89bb6a5e8e4e"
     },
     {
       "path": "ocs-lab/resources/app/public/application-catalog.json",
@@ -17264,8 +17264,8 @@
     },
     {
       "path": "ocs-lab/resources/app/public/assets/index.610119b9.js",
-      "size": 42462,
-      "sha256": "eff714f9052e1375051287fafd4ebde312bd48eaf26c66a05c7448e1ef7021ac"
+      "size": 42504,
+      "sha256": "c0ca5e8678409557e5bbcb79a705b826cd14207f10b673e85aeabf44f7c03219"
     },
     {
       "path": "ocs-lab/resources/app/public/assets/index.70088a0a.css",
@@ -17299,8 +17299,8 @@
     },
     {
       "path": "ocs-lab/resources/app/public/assets/index.c87a5b08.js",
-      "size": 205384,
-      "sha256": "f361d95302e9e2d406ceaf74c8c939e29cf82a89bb12f2baf0aa47602056f6fa"
+      "size": 205453,
+      "sha256": "d9622a23e6015ff94455c4b50ccb1e661959a876d7de596c66f9b2a5e4d2254a"
     },
     {
       "path": "ocs-lab/resources/app/public/assets/index.ce0090a0.js",
@@ -18535,7 +18535,7 @@
     {
       "path": "src/application-settings.cjs",
       "size": 12843,
-      "sha256": "9fdd851520d61b53624d4f18e1d11ec2c45f36676eb0a269cf584183821f9c0d"
+      "sha256": "0ce20d09aa6f65ccae81cce117e3340f9e3dbf47e77f2db9e5900ec7fa416221"
     },
     {
       "path": "src/application-ui.css",
@@ -18624,8 +18624,8 @@
     },
     {
       "path": "src/course_metadata.py",
-      "size": 6520,
-      "sha256": "1afd001f33cb02ef27e8b4e52c824e6f8183b968de1cc3f29abe5ab5a10a3feb"
+      "size": 9926,
+      "sha256": "9ba23b551a2562cd7e57ed34148d95d19a5beb6918d5ae15196bcfe7359604a2"
     },
     {
       "path": "src/course_watch.py",
@@ -18640,7 +18640,7 @@
     {
       "path": "src/default-components.cjs",
       "size": 9027,
-      "sha256": "32d60b3cfff4f84cc3393651c81bd412a6c40dcc36f5790415ad8ae51dda12c8"
+      "sha256": "c810f4fbb7b09c37c0dfcf0f968ad5eea40e6154955368c9f725dc721f40ce4c"
     },
     {
       "path": "src/device-profile-import.cjs",
@@ -18729,18 +18729,18 @@
     },
     {
       "path": "src/integration_controls.py",
-      "size": 9624,
-      "sha256": "ee276139959173210b2b7130e6cdbbb1746420c786ffabb340a78fdadc7fe564"
+      "size": 10092,
+      "sha256": "af553503877284229bee3b722d78c32bf56192e71e98b1c472886446d3f2c12f"
     },
     {
       "path": "src/integration_state.py",
-      "size": 63089,
-      "sha256": "7d6d45f00830ae8d5d1833cbc978242618a600fd70722dcb417322e86e2673a9"
+      "size": 63724,
+      "sha256": "fa70bde9512fe755f9c41382ffeb9ffb50a048375c8a8307b055ecd238acc29a"
     },
     {
       "path": "src/launch-plans-ui.js",
-      "size": 8205,
-      "sha256": "451e2871b7f58c6557ebd96d392057f81b9f5c7e150299f53e1f4b4711b624f5"
+      "size": 8211,
+      "sha256": "84ca855fa52f12a7d71b54c779b29ee708937e6a41ab983630189086752da6cc"
     },
     {
       "path": "src/live-controller.cjs",
@@ -18749,8 +18749,8 @@
     },
     {
       "path": "src/login-api.cjs",
-      "size": 17976,
-      "sha256": "257ffc27fb51e3e1fabf579e0be7519dbc56d1daf412d92797319961edd69062"
+      "size": 18100,
+      "sha256": "7cb686e083b52440c3c5b2939548b782f95d4476046812a27c207a21257a38ff"
     },
     {
       "path": "src/login-profiles.js",
@@ -18764,8 +18764,8 @@
     },
     {
       "path": "src/login-verifier.cjs",
-      "size": 20115,
-      "sha256": "bb8cd9d8805e46f4ba6453c3bc68406075c44ca49052ebb9c5446b4189d1a97c"
+      "size": 20154,
+      "sha256": "bc85ad5b971f2eb1fdbf551bab42dc3bfc8dd21ca6e46a955432e2eba559ce0c"
     },
     {
       "path": "src/manual-materials.js",
@@ -18814,13 +18814,13 @@
     },
     {
       "path": "src/ocs-enhancement.cjs",
-      "size": 5411,
-      "sha256": "5b11e775b972b83654abc2fce61b475ba9eb6a0a4f2efeba41031ca92634ca8b"
+      "size": 5490,
+      "sha256": "df0b31f3c7a701a778c10df576fec9cd394d3d0286c51b4416bd70f00ece93c1"
     },
     {
       "path": "src/ocs-plugin-manager.cjs",
-      "size": 11880,
-      "sha256": "d74efbe9be88fcd984b02e2e42d3a3fa216900433a10e79fe2392b45087af62f"
+      "size": 12492,
+      "sha256": "bf0eb9cb44e0cfa3e16694bc3ad4863c27b94b6758cbe2d442f7cb5c94fdd0cb"
     },
     {
       "path": "src/ocs-plugins-ui.js",
@@ -18869,8 +18869,8 @@
     },
     {
       "path": "src/queue_prune.py",
-      "size": 3677,
-      "sha256": "74f79d7a838a8c419d84cb66916d55bc5b3ea3d0aece4ddf8b4170473bbfca92"
+      "size": 4323,
+      "sha256": "26b35f83e8d59ab2ef73ca460a42f58fc6ef42683c0565f6db6fc019ac5d1f56"
     },
     {
       "path": "src/quiz_extraction.py",
@@ -18974,8 +18974,8 @@
     },
     {
       "path": "src/soutijiang.cjs",
-      "size": 48847,
-      "sha256": "df97934e27a54ebb2b5bcf7a14b0845e8ea72d59231c1ada847bdf4ef034d7ca"
+      "size": 50115,
+      "sha256": "ab980941fe409e9670ff2d50dae80a02ad03e1abe1ccdc6dec83b4108f4c17b2"
     },
     {
       "path": "src/star-monitor-ui.js",
@@ -19039,13 +19039,13 @@
     },
     {
       "path": "src/video_speed_policy.py",
-      "size": 10287,
-      "sha256": "208391533643ac434382bf071f1123ca90cf4b25cbdd924603b508ed92428052"
+      "size": 14195,
+      "sha256": "bf8b8dc55c8580dda219e033fe6003250bd3f6f8f53a0250dece696532a45cf8"
     },
     {
       "path": "src/window-sizes.cjs",
-      "size": 4542,
-      "sha256": "1754c83552dfab089257b77560b356972315b3c3b496233e18d9c87ccd3b7b42"
+      "size": 5511,
+      "sha256": "1d89620308ab49620c17e7d8742a8ff3b66ab0a5a71a15537ead1404e80126b6"
     },
     {
       "path": "src/workspace-preferences.cjs",
@@ -19059,8 +19059,8 @@
     },
     {
       "path": "src/workspace-ui.js",
-      "size": 41233,
-      "sha256": "622f7d0634976de77d28a9929edc4775d8d929d4ed24e1198be46ac0286e9bfb"
+      "size": 41242,
+      "sha256": "db58ad47f69332e193baf4dba5f34b0564a0363cc25e5092f4a60515f4309e0d"
     },
     {
       "path": "src/yanxi-config.js",
@@ -19544,8 +19544,8 @@
     },
     {
       "path": "star-runtime/_backend-prepared-manifest.json",
-      "size": 754377,
-      "sha256": "37c1ad17d362ded7f9a67eb2d5c775639a6f148b2d66129016085c16bb0928b6"
+      "size": 780324,
+      "sha256": "eefb395fa89377fde4184f34a1c36059a95af48478afe84ecbdeffa15dd75e63"
     },
     {
       "path": "star-runtime/_brotli.cp314-win_amd64.pyd",
@@ -34439,8 +34439,8 @@
     },
     {
       "path": "star-runtime/web/dist/app.js",
-      "size": 98325,
-      "sha256": "467b1acb73d0f12eb0df91ab6e3b6005bb41b1631838e7ce740771cf73a9f669"
+      "size": 106922,
+      "sha256": "335c4e365bb2fce0754a2f90654fe24bc545d0e6a80f1ca8016e95438c641169"
     },
     {
       "path": "star-runtime/web/dist/assets/HomeView-BAgp7oMc.js",
@@ -34479,8 +34479,8 @@
     },
     {
       "path": "star-runtime/web/dist/course-filter.js",
-      "size": 6538,
-      "sha256": "0088fb5c466bd60ba59dfa3c5dbd4c1de4c32ee633445ed08b7f2e4d81891587"
+      "size": 7308,
+      "sha256": "d7782ba2255d7a2fea7726247ce28e7dd26080fb1c73cecf7ba461515251216e"
     },
     {
       "path": "star-runtime/web/dist/course-watch.js",
@@ -34494,8 +34494,8 @@
     },
     {
       "path": "star-runtime/web/dist/index.html",
-      "size": 17056,
-      "sha256": "297d0b7a52fa898b4f9f458547030410d1e29ff079e5418c1b47678d5a4dac8e"
+      "size": 17429,
+      "sha256": "1e60ddf2509508e60da1fa8368c4faefdd615bb46a1b41607d3c93bf615d70ef"
     },
     {
       "path": "star-runtime/web/dist/panel-layout.js",
@@ -34509,13 +34509,13 @@
     },
     {
       "path": "star-runtime/web/dist/styles.css",
-      "size": 27514,
-      "sha256": "4d7eadec545be20fa262037f5ebf78ff48a4751aaa4b171b87399700e14d705b"
+      "size": 28092,
+      "sha256": "4339171b39a760f517baca6fae96ddf4585ba830f3e16dba490149de760963a4"
     },
     {
       "path": "star-runtime/web/dist/task-state.js",
-      "size": 6464,
-      "sha256": "797365a81964a63f0de3d121b206ba2357082aca12e50e14b399d7c1df2fc546"
+      "size": 6702,
+      "sha256": "74a0048ca2f193b645bdc74785dedfe551c76bbb418b92850bb5544294a4427c"
     },
     {
       "path": "star-runtime/webbrowser.pyc",
@@ -35369,12 +35369,12 @@
     },
     {
       "path": "学不通.exe",
-      "size": 119296,
-      "sha256": "bdb8028ca2160728a9e88467419b9dee53772d215115d770e6a8aa66244e2b25"
+      "size": 118784,
+      "sha256": "52e7425021b90b25502140eee8af031a3d47f65bc9326b350519cea602a68847"
     }
   ],
   "fileCount": 7074,
-  "totalBytes": 1123698031,
+  "totalBytes": 1123834312,
   "privacy": {
     "policyVersion": 1,
     "fileCount": 7062,
@@ -35415,15 +35415,15 @@
     "学不通.exe": {
       "FileDescription": "学不通",
       "ProductName": "学不通",
-      "FileVersion": "2.6.0.0",
-      "ProductVersion": "2.6.0.0",
+      "FileVersion": "2.6.1.0",
+      "ProductVersion": "2.6.1.0",
       "OriginalFilename": "学不通.exe"
     },
     "ocs-lab/XueBuTong.exe": {
       "FileDescription": "学不通",
       "ProductName": "学不通",
-      "FileVersion": "2.6.0.0",
-      "ProductVersion": "2.6.0.0",
+      "FileVersion": "2.6.1.0",
+      "ProductVersion": "2.6.1.0",
       "OriginalFilename": "XueBuTong.exe"
     }
   },
