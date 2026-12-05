@@ -13,7 +13,7 @@ spec.loader.exec_module(builder)
 
 class PanelVersionTests(unittest.TestCase):
     def test_current_source_and_each_stale_or_missing_label(self):
-        version = json.loads((SOURCE/'fusion-install.json').read_text(encoding='utf-8-sig'))['version']
+        version = builder.display_version(json.loads((SOURCE/'fusion-install.json').read_text(encoding='utf-8-sig')))
         builder.verify_panel_version(SOURCE, version)
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

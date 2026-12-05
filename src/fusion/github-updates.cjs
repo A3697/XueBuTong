@@ -3,8 +3,7 @@ const https=require('node:https'),fs=require('node:fs'),path=require('node:path'
 const {pipeline}=require('node:stream/promises'),{Transform}=require('node:stream');
 const REPO='A3697/XueBuTong',PROJECT_URL=`https://github.com/${REPO}`;
 const MAX_PACKAGE=2*1024*1024*1024;
-function versionParts(value){if(typeof value!=='string'||!/^\d{1,6}\.\d{1,6}\.\d{1,6}$/.test(value))throw Error('更新版本格式无效');return value.split('.').map(Number);}
-function newer(a,b){const x=versionParts(a),y=versionParts(b);for(let i=0;i<3;i++){if(x[i]!==y[i])return x[i]>y[i];}return false;}
+const {parts:versionParts,newer,display:displayVersion}=require('./product-version.cjs');
 function trustedUrl(value,asset=false){
  const u=new URL(value);if(u.protocol!=='https:'||u.username||u.password||u.port&&u.port!=='443')throw Error('更新下载地址不受信任');
  const allowed=asset?['github.com','release-assets.githubusercontent.com','objects.githubusercontent.com']:['api.github.com'];
@@ -73,7 +72,7 @@ class GitHubUpdates{
  async check(){
   if(this.busy)throw Error('正在处理更新，请稍候');
   this.state={status:'checking',message:'正在连接 GitHub…'};
-  this.busy=(async()=>{try{const file=path.join(this.root,'fusion-install.json'),current=JSON.parse(fs.readFileSync(file,'utf8')).version;const hash=name=>{try{return crypto.createHash('sha256').update(fs.readFileSync(name)).digest('hex');}catch{return '';}};const baseline={metadataSha256:hash(file),backendManifestSha256:hash(path.join(this.root,'star-runtime/_backend-prepared-manifest.json'))};this.state=await selectRelease(await releaseInfo(this.fetchResponse),current,baseline,this.fetchResponse);this.package=null;return this.snapshot();}catch(e){this.state={status:'error',message:e.message};throw e;}finally{this.busy=null;}})();return this.busy;
+  this.busy=(async()=>{try{const file=path.join(this.root,'fusion-install.json'),current=displayVersion(JSON.parse(fs.readFileSync(file,'utf8')));const hash=name=>{try{return crypto.createHash('sha256').update(fs.readFileSync(name)).digest('hex');}catch{return '';}};const baseline={metadataSha256:hash(file),backendManifestSha256:hash(path.join(this.root,'star-runtime/_backend-prepared-manifest.json'))};this.state=await selectRelease(await releaseInfo(this.fetchResponse),current,baseline,this.fetchResponse);this.package=null;return this.snapshot();}catch(e){this.state={status:'error',message:e.message};throw e;}finally{this.busy=null;}})();return this.busy;
  }
  async download(){
   if(this.busy)throw Error('正在处理更新，请稍候');

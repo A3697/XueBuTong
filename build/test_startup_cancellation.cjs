@@ -25,6 +25,31 @@ test('browser launch uses only this account runtime, never the global plugin row
 test('another account runtime is rejected before a browser can launch',async()=>{
  const f=fixture(async()=>({uid:'other-account',enhanced:true,scripts:[]}));await f.p.init();await assert.rejects(f.p.launch(),/账号运行配置不匹配/);assert(!f.sent.includes('launch'));await f.p.close();
 });
+test('Soutijiang login sharing reaches the browser worker in normal and browser-only launches',async()=>{
+ for(const withoutAutomation of [false,true]){
+  const share={token:'ab'.repeat(32)},selection={selected:'soutijiang'};
+  const f=fixture(async uid=>({uid,enhanced:false,scriptSelection:selection,soutijiangShare:share,runtime:null,scripts:[]}));
+  f.p.launchOptions.withoutAutomation=withoutAutomation;await f.p.init();const start=f.p.launch();start.catch(()=>{});
+  try{
+   await new Promise(resolve=>setImmediate(resolve));const launch=f.messages.find(item=>item.event==='launch').args;
+   assert.equal(launch.ocsAccountRuntime.soutijiangShare,share);
+   assert.equal(launch.ocsAccountRuntime.scriptSelection,selection);
+   assert.equal(launch.ocsAccountRuntime.uid,'fixture');
+   assert.equal(launch.ocsAccountRuntime.runtime,null);
+   f.shells[0].emit('message',{event:'launched',args:[]});await start;
+  }finally{await f.p.close();}
+ }
+});
+test('missing Soutijiang sharing fails before Chrome starts instead of silently skipping sync',async()=>{
+ const source=fs.readFileSync(path.join(__dirname,'../src/ocs-app/lib/src/worker/index.js'),'utf8');
+ const launch=source.slice(source.indexOf('function launchBrowser('),source.indexOf('exports.launchBrowser = launchBrowser;'));
+ let created=false;
+ const context={playwright_core_1:{chromium:{launchPersistentContext(){created=true;throw Error('unexpected launch');}}},
+  __awaiter:(_this,_args,_Promise,generator)=>{const iterator=generator();const next=(fn,value)=>{try{const step=fn.call(iterator,value);return step.done?Promise.resolve(step.value):Promise.resolve(step.value).then(value=>next(iterator.next,value),error=>next(iterator.throw,error));}catch(error){return Promise.reject(error);}};return next(iterator.next);}};
+ vm.createContext(context);vm.runInContext(launch+';this.launch=launchBrowser;',context);
+ await assert.rejects(context.launch({config:{browserScript:'soutijiang'},ocsAccountRuntime:{uid:'fixture'}}),/登录共享配置缺失/);
+ assert.equal(created,false);
+});
 test('preparation rejection propagates and cleanup returns the account to stopped',async()=>{
  const f=fixture(async()=>{throw Error('prepare failed')});await f.p.init();await assert.rejects(f.p.waitForStartup(()=>f.p.launch()),/prepare failed/);await f.p.close();assert.equal(f.processes.length,0);assert.equal(f.released.length,1);
 });

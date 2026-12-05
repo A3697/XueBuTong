@@ -33,9 +33,9 @@ def main():
             import core.paths
             core.paths.user_data_dir = lambda: Path(temporary)
             try:
-                from original_search_bridge import OriginalSearchService, install_short_answer_prompt
+                from original_search_bridge import OriginalSearchService, install_short_answer_prompt, MAX_BODY
                 install_short_answer_prompt()
-                request = json.loads(sys.stdin.buffer.read(1024 * 1024 + 1))
+                request = json.loads(sys.stdin.buffer.read(MAX_BODY + 1))
                 result = OriginalSearchService().query(request['source'], request['payload'])
             finally:
                 # Upstream loggers may open files while importing a provider.

@@ -11050,28 +11050,28 @@ ${content}</tr>
   const QUESTION_CACHE_TAB_KEY = "background.data.question-caches";
   function mergeQuestionCaches(caches2, items) {
     for (const item of items) {
-      if (caches2.find((c) => c.title === item.title && c.answer === item.answer) === void 0) {
+      if (caches2.find((c) => c.title === item.title && c.answer === item.answer && c.fusionContext === item.fusionContext) === void 0) {
         caches2.unshift(item);
       }
     }
     caches2.splice(200);
     let totalBytes = 0;
     for (let i = 0; i < caches2.length; i++) {
-      totalBytes += byteLengthOf(caches2[i].title) + byteLengthOf(caches2[i].answer);
+      totalBytes += byteLengthOf(caches2[i].title) + byteLengthOf(caches2[i].answer) + byteLengthOf(caches2[i].fusionContext || "");
       if (totalBytes > QUESTION_CACHE_TOTAL_MAX_BYTES) {
         caches2.splice(i);
         break;
       }
     }
   }
-  function findInQuestionCaches(caches2, title) {
+  function findInQuestionCaches(caches2, title, fusionContext) {
     const results = [];
     for (const cache of caches2) {
-      if (cache.title.trim() === title.trim()) {
+      if (cache.title.trim() === title.trim() && (!fusionContext || cache.fusionContext === fusionContext)) {
         results.push({
           name: cache.from,
           homepage: cache.homepage,
-          results: [{ answer: cache.answer, question: cache.title, extra_data: { ai: cache.ai, cache: true } }]
+          results: [{ answer: cache.answer, question: cache.title, extra_data: { ai: cache.ai, cache: true, fusionContext: cache.fusionContext } }]
         });
       }
     }
@@ -11207,7 +11207,7 @@ ${content}</tr>
           return {
             addQuestionCache: async (...questionCacheItems) => {
               const items = questionCacheItems.filter(
-                (item) => byteLengthOf(item.title) + byteLengthOf(item.answer) <= QUESTION_CACHE_ITEM_MAX_BYTES
+                (item) => byteLengthOf(item.title) + byteLengthOf(item.answer) + byteLengthOf(item.fusionContext || "") <= QUESTION_CACHE_ITEM_MAX_BYTES
               );
               if (items.length === 0) {
                 return;
@@ -11223,6 +11223,7 @@ ${content}</tr>
                     (i) => i.results.filter((res) => res[1]).map((res) => ({
                       title: r.question,
                       answer: res[1],
+                      fusionContext: res[2]?.fusionContext,
                       from: i.name.replace(/【题库缓存】/g, ""),
                       homepage: i.homepage || ""
                     })).flat()
@@ -11230,12 +11231,12 @@ ${content}</tr>
                 ).flat()
               );
             },
-            searchAnswerInCaches: async (title, whenSearchEmpty) => {
+            searchAnswerInCaches: async (title, whenSearchEmpty, fusionContext) => {
               if (CommonProject.scripts.settings.cfg.enableQuestionCaches === false) {
                 return await whenSearchEmpty();
               }
               const caches2 = await lib.$store.getTab(QUESTION_CACHE_TAB_KEY) || [];
-              const results = findInQuestionCaches(caches2, title);
+              const results = findInQuestionCaches(caches2, title, fusionContext);
               if (results.length === 0) {
                 return await whenSearchEmpty();
               }
@@ -13451,7 +13452,13 @@ ${content}</tr>
         throw new Error("待人工处理：" + manualReason);
       }
       const titleImages = titleResult.images;
-      return await BackgroundProject.scripts.data.methods.searchAnswerInCaches(title, async () => {
+      const fusionContext=lib.$store.get("fusion.managedAnswers")===true?JSON.stringify({type:ctx.type,options:(elements2.options||[]).filter(Boolean).map(option=>extractTextWithImages(option).text),courseName:globalThis.XBTExtraTasks?.courseName?.()||"",wrappers:CommonProject.scripts.settings.cfg.answererWrappers}):undefined;
+      const contextSearch=async search=>{
+        const infos=await search();
+        if(fusionContext)for(const info of infos)for(const result of info.results)result.extra_data={...result.extra_data,fusionContext};
+        return infos;
+      };
+      return await BackgroundProject.scripts.data.methods.searchAnswerInCaches(title, () => contextSearch(async () => {
         var _a, _b, _c, _d, _e;
         await $.sleep(((_a = options.period) != null ? _a : 3) * 1e3);
         const optResult = normalize(
@@ -13498,7 +13505,7 @@ ${content}</tr>
           }
         }
         return searchInfos;
-      });
+      }), fusionContext);
     };
   }
   function workPreCheckMessage(options) {
@@ -28067,5 +28074,5 @@ const infos = GM_info;
 })();
 
 // XueBuTong runtime identity
-globalThis.__xbtOcsRuntime={"version":"5.8.0","upstreamSha256":"d43e421732201e84ccbb06ffe625bde1118afcd9fbeee08506790e42a888d774","enhanced":true,"revision":"2.6.0-compat-runtime-1203-r8"};
+globalThis.__xbtOcsRuntime={"version":"5.8.0","upstreamSha256":"d43e421732201e84ccbb06ffe625bde1118afcd9fbeee08506790e42a888d774","enhanced":true,"revision":"2.6.2-search-context-1205-r19"};
 try{const api=globalThis.OCS;const ok=!!(api?.BackgroundProject?.scripts?.appConfigSync&&api?.CommonProject?.scripts?.settings&&typeof api.OCSWorker?.prototype?.doWork==='function');(document.documentElement||document).dispatchEvent(new CustomEvent('xuebutong-ocs-contract',{detail:{ok,version:"5.8.0"}}));if(document.documentElement)document.documentElement.setAttribute('data-xuebutong-ocs-contract',ok?'passed':'failed');}catch{}

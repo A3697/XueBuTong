@@ -1,6 +1,6 @@
 {
-  "version": "2.6.1",
-  "build": "20261203-release-r12",
+  "version": "2.6.2",
+  "build": "20261205-search-params-r19",
   "files": [
     {
       "path": "LICENSE",
@@ -19,8 +19,8 @@
     },
     {
       "path": "assets/about/index.html",
-      "size": 4104,
-      "sha256": "04cc4a2816418367237b18ca92ce9a655d2b7eeaad1f62c8d9963f0053fb1f43"
+      "size": 4093,
+      "sha256": "aae7f5f9021aa2ebd23a807d7c7f4f8f689633ed366c86435646704310a0c00c"
     },
     {
       "path": "assets/about/main.js",
@@ -49,13 +49,13 @@
     },
     {
       "path": "assets/defaults/ocs-adapter.json",
-      "size": 96518,
-      "sha256": "3a29e2725276bae161ccf92c72df558c90f1fb55c5a3c9f03f8f6d87f2755475"
+      "size": 106244,
+      "sha256": "e5c1602b49231916a50c808aafc629ed7486fbfd5e0473890db9fddafea8661c"
     },
     {
       "path": "assets/defaults/ocs-script.json",
-      "size": 1024,
-      "sha256": "37aaf7a1cadec3633f69a48ee98db55a2d09ddbe52e1c97e2d32d2fb6d8e4eba"
+      "size": 1005,
+      "sha256": "fcdfb3f722b8472936ff134e4edfe3ba71371cf294e418b076ec6fcb33b25988"
     },
     {
       "path": "assets/defaults/ocs.upstream.user.js",
@@ -64,8 +64,8 @@
     },
     {
       "path": "assets/defaults/ocs.user.js",
-      "size": 1082604,
-      "sha256": "26583e16a3661e3e983a3e866ce5cc15cd41dd82c901d1e4579b10f29549e2e4"
+      "size": 1083549,
+      "sha256": "24085b2e358d9e0a56358e35f50b36f779f5cc73f755e79d61e112d6ccb33894"
     },
     {
       "path": "assets/feature-code.jpg",
@@ -144,8 +144,8 @@
     },
     {
       "path": "fusion-install.json",
-      "size": 329,
-      "sha256": "c860407f31d5859846aca6e2d9d2e386da1eb5b9af8f9ccd82c88454e00169ba"
+      "size": 359,
+      "sha256": "9f4ea65314c2d4c925c61b16573b92aadba006d6df033a67dc606b42cd1a0275"
     },
     {
       "path": "ocs-lab/LICENSE.electron.txt",
@@ -160,7 +160,7 @@
     {
       "path": "ocs-lab/XueBuTong.exe",
       "size": 199155200,
-      "sha256": "c39015d159e41b23bccac484d479569d172cda3fa8bb32f86f6d93d6f54a14e7"
+      "sha256": "6014f66310b62bb01696cfadb33564e6ab1e31635e559d4af409de7bc2667be9"
     },
     {
       "path": "ocs-lab/chrome_100_percent.pak",
@@ -544,8 +544,8 @@
     },
     {
       "path": "ocs-lab/resources/app/lib/src/scripts/automation/wk/cx.js",
-      "size": 9776,
-      "sha256": "d7211dbe2ed841785c8d460a712f21cd4c3c4cad90f1ee8edbc9e6236927c6fa"
+      "size": 9794,
+      "sha256": "0aecbba30792397d0beeb2e312f21b5809f6708829c4d55f2d96e5fd7247c13b"
     },
     {
       "path": "ocs-lab/resources/app/lib/src/scripts/automation/wk/icourse.js",
@@ -669,8 +669,8 @@
     },
     {
       "path": "ocs-lab/resources/app/lib/src/worker/index.js",
-      "size": 59206,
-      "sha256": "470473938920cb6eed992fbcb8037ef14033ebe10f4fa02945a774b7c8737022"
+      "size": 58681,
+      "sha256": "f72a373bab74a587c16fabb73f2fd0bc5f2f140b4ccead3170029ffd92031acc"
     },
     {
       "path": "ocs-lab/resources/app/lib/types.js",
@@ -17140,7 +17140,7 @@
     {
       "path": "ocs-lab/resources/app/package.json",
       "size": 1060,
-      "sha256": "187192d1c950edd84aea72a9c6a0aa759ede432c7043a297e61b89bb6a5e8e4e"
+      "sha256": "af788636c4e7ff095b7db55477a2b2d54ef113f42e95003419c28468131ef9f8"
     },
     {
       "path": "ocs-lab/resources/app/public/application-catalog.json",
@@ -17299,8 +17299,8 @@
     },
     {
       "path": "ocs-lab/resources/app/public/assets/index.c87a5b08.js",
-      "size": 205453,
-      "sha256": "d9622a23e6015ff94455c4b50ccb1e661959a876d7de596c66f9b2a5e4d2254a"
+      "size": 205496,
+      "sha256": "1bf895a641412878a26e04499c405145352abf61bb808f120f26a615b9dd50cf"
     },
     {
       "path": "ocs-lab/resources/app/public/assets/index.ce0090a0.js",
@@ -17524,8 +17524,8 @@
     },
     {
       "path": "ocs-lab/resources/app/xingchan-lab-bootstrap.cjs",
-      "size": 42858,
-      "sha256": "b5a2cfa5b0665cec7436140368d4d309af96c778551e225070a7e1f9284ca883"
+      "size": 42597,
+      "sha256": "6609e01adc64b6511be7fb00cafa44e830da3d3ed5f552ab55156d72313cc7f3"
     },
     {
       "path": "ocs-lab/resources/bin/chrome/chrome/137.0.7151.55.manifest",
@@ -18459,18 +18459,18 @@
     },
     {
       "path": "src/about-window.cjs",
-      "size": 4679,
-      "sha256": "6daecb0753bccbf58329603183e423fd24a2b865ac0b59788e53a4da3c841468"
+      "size": 4726,
+      "sha256": "8063d23bc83babe993f96ad1b6692265a17533dcd87c65afacc6ba8feea5e40d"
     },
     {
       "path": "src/account-checks-ui.css",
-      "size": 8753,
-      "sha256": "029ae67ac04ff3539d491b478f96cbe88753840f88f14ce429c4f7393d1813e6"
+      "size": 9679,
+      "sha256": "206b66045ad1f2799924406f9fdeb8c288e7c4105f910efd9754365e486ed742"
     },
     {
       "path": "src/account-form.js",
-      "size": 40024,
-      "sha256": "e5ca89d1a710a38acf27a9ed655b08acc04f9761c6b8906c351740f8cabf1390"
+      "size": 40038,
+      "sha256": "36766889980946f5eb9fa301e5ffd9101fa7848d482b4ac58d07735030f3becc"
     },
     {
       "path": "src/account-order.js",
@@ -18524,8 +18524,8 @@
     },
     {
       "path": "src/answer_policy.py",
-      "size": 19806,
-      "sha256": "76ccd0a4176912b430b54609225b4dd1889ba25162cc57fac59d6531b1bfbb39"
+      "size": 20003,
+      "sha256": "456e0c57214cabdd8403f3563a5743665a5233409c5959858034dfdea1ad4457"
     },
     {
       "path": "src/antispider_recovery.py",
@@ -18535,7 +18535,7 @@
     {
       "path": "src/application-settings.cjs",
       "size": 12843,
-      "sha256": "0ce20d09aa6f65ccae81cce117e3340f9e3dbf47e77f2db9e5900ec7fa416221"
+      "sha256": "2da2b793c42faa3d37cc8808549ed2ed31fed9b58e8f432e079d433ccee354cb"
     },
     {
       "path": "src/application-ui.css",
@@ -18564,8 +18564,13 @@
     },
     {
       "path": "src/browser-answer-settings.cjs",
-      "size": 4240,
-      "sha256": "a2a39f04d215450dec1c16d20ab348ed588f6c231b9fb24443c3f993aaf4c6f9"
+      "size": 4382,
+      "sha256": "a89d157ffc580e16f2cce242ad4c6793c744dc66874c837e6a98f9eda7fc8fbb"
+    },
+    {
+      "path": "src/browser-background-mode.cjs",
+      "size": 1688,
+      "sha256": "117a174d05b4cebbdb2e492ce09eb4058e7db20bf3266eab5f653c46910be2d3"
     },
     {
       "path": "src/browser-cache-removal.cjs",
@@ -18574,8 +18579,8 @@
     },
     {
       "path": "src/browser-profile-isolation.cjs",
-      "size": 4676,
-      "sha256": "cae918c4d5d3efaf449d8ab8191a1c998bfa1d2fea04e2ee2a7e5c5f371a331b"
+      "size": 4850,
+      "sha256": "d6f7fcfaa42806cc1f4c69974b14335e6b7f5a66fdd168f80d938f07a247c8ee"
     },
     {
       "path": "src/browser-script-selection.cjs",
@@ -18584,8 +18589,8 @@
     },
     {
       "path": "src/browser-search.cjs",
-      "size": 3713,
-      "sha256": "4cb9bc96476dced7648ab7610c59c5207ef218ae62b26bb8ed4a6c7422379e8f"
+      "size": 3706,
+      "sha256": "cd457f8df78cbf7c11966a1affb5da0091b7a96915eb3fdc4b54f0a90094dca3"
     },
     {
       "path": "src/bundled-script.cjs",
@@ -18609,8 +18614,8 @@
     },
     {
       "path": "src/connection-checks.cjs",
-      "size": 12398,
-      "sha256": "dd04086fdd261381ae49c75f71d3957039f9de04f69eac202b5f578af5a343df"
+      "size": 12507,
+      "sha256": "6710d6d5a38042996ac2f13af0d16b399e4b5b540977038228355aec9b63f97d"
     },
     {
       "path": "src/controller.cjs",
@@ -18640,7 +18645,7 @@
     {
       "path": "src/default-components.cjs",
       "size": 9027,
-      "sha256": "c810f4fbb7b09c37c0dfcf0f968ad5eea40e6154955368c9f725dc721f40ce4c"
+      "sha256": "fb3c861accf0143eb4a031347f85322de1277f427cc24a58dcde5874cdbced20"
     },
     {
       "path": "src/device-profile-import.cjs",
@@ -18659,8 +18664,8 @@
     },
     {
       "path": "src/electron-bootstrap.cjs",
-      "size": 42858,
-      "sha256": "b5a2cfa5b0665cec7436140368d4d309af96c778551e225070a7e1f9284ca883"
+      "size": 42597,
+      "sha256": "6609e01adc64b6511be7fb00cafa44e830da3d3ed5f552ab55156d72313cc7f3"
     },
     {
       "path": "src/enrollment-year.js",
@@ -18684,8 +18689,8 @@
     },
     {
       "path": "src/gateway/index.cjs",
-      "size": 34936,
-      "sha256": "4b48a6e70ac941f33bd460e170e55a3689215b68ce6e4e986495bba10ebb0b26"
+      "size": 34601,
+      "sha256": "6928435147bae7d643f621523db9e7f1dca22c91b7b043ed7bc51e2923143bbc"
     },
     {
       "path": "src/getting-started.css",
@@ -18699,8 +18704,8 @@
     },
     {
       "path": "src/github-updates.cjs",
-      "size": 9771,
-      "sha256": "65e3df636ce546927653314d47cf35e4badadf42bf86a47b239d8bce7049ad61"
+      "size": 9460,
+      "sha256": "b5a31ddeeb9c1650308652de577c8f42f9b5eb69d5a2f4c8fb4de345c1d537c4"
     },
     {
       "path": "src/homework_catalog.py",
@@ -18734,8 +18739,8 @@
     },
     {
       "path": "src/integration_state.py",
-      "size": 63724,
-      "sha256": "fa70bde9512fe755f9c41382ffeb9ffb50a048375c8a8307b055ecd238acc29a"
+      "size": 63741,
+      "sha256": "f9e2b4c383335de4d5d9ab7c8374564f3933e9700e590a49cef7d62ce3fe0a8b"
     },
     {
       "path": "src/launch-plans-ui.js",
@@ -18783,6 +18788,11 @@
       "sha256": "fa4b87444a2a65810474ef7754b910a2500084a7659b4bc5f3808053f3f373c2"
     },
     {
+      "path": "src/mobile_quiz_forms.py",
+      "size": 7877,
+      "sha256": "810e781d59f6c02035c2010ddc78266706ed938224513bc32d8fc6519792a80c"
+    },
+    {
       "path": "src/mode-coordinator.cjs",
       "size": 4645,
       "sha256": "245ec6e682ec15afedda86dacb93a4c5f9e65b3c1aa328b78365866a584611bd"
@@ -18820,7 +18830,7 @@
     {
       "path": "src/ocs-plugin-manager.cjs",
       "size": 12492,
-      "sha256": "bf0eb9cb44e0cfa3e16694bc3ad4863c27b94b6758cbe2d442f7cb5c94fdd0cb"
+      "sha256": "8dcdcdbe28500ba40582a7ce910ba595a788a1c73ed9d866d7329bc0e0c1969d"
     },
     {
       "path": "src/ocs-plugins-ui.js",
@@ -18839,8 +18849,8 @@
     },
     {
       "path": "src/ocs-wrapper-adapter.cjs",
-      "size": 6381,
-      "sha256": "b59832291b190ce8eba23afcd9d997eca7be7f807b9586fc44f4776b51e842ea"
+      "size": 6489,
+      "sha256": "d780a12b01def9f39b31c7328c439ace8e607863189cfeb8066c4f3e1b7f41a0"
     },
     {
       "path": "src/ocs-wrapper-worker.cjs",
@@ -18849,13 +18859,18 @@
     },
     {
       "path": "src/original_search_bridge.py",
-      "size": 25034,
-      "sha256": "89d64e88389d07c7741b1e940ec32e93334f2f2ca72be6ff5b5df9a19e0f49cd"
+      "size": 29744,
+      "sha256": "324ecf1965436b81cdba63c975a5383f3f70c3fd2d1cec2b0d473cc0f89d9cf4"
+    },
+    {
+      "path": "src/product-version.cjs",
+      "size": 734,
+      "sha256": "946b9150f4e811b4a17f031d9d4427c55d844295319c9e75072cf9e99e712deb"
     },
     {
       "path": "src/provider-config-ui.js",
-      "size": 14491,
-      "sha256": "7f667b965e7783eb02d02ef328bb8e224151392733983d3d3e97217299726835"
+      "size": 14443,
+      "sha256": "cfcc59f2275d25037c8bfeca4c3e9bfb7adc2991ae5dc15748d08a1574fa3f30"
     },
     {
       "path": "src/question-bank-config.js",
@@ -18864,8 +18879,8 @@
     },
     {
       "path": "src/question-images.cjs",
-      "size": 3546,
-      "sha256": "1e036354a0c5144c29d7263f9de299e3f1cbdee2aa7f210a2ce0978227609d79"
+      "size": 3763,
+      "sha256": "33a90496e327e588698eaa67cd2b9133847efd1cb4a03505e88527356f478759"
     },
     {
       "path": "src/queue_prune.py",
@@ -18874,8 +18889,8 @@
     },
     {
       "path": "src/quiz_extraction.py",
-      "size": 10936,
-      "sha256": "bf6f1db788465a0d268589d4b9fa2f17e05703d959db8371ff4855f70ba1a11a"
+      "size": 11088,
+      "sha256": "fd3db94fe068a4ef403e8b3ceea23ca1ce86153af84d3d7c2d4fd73958d290a8"
     },
     {
       "path": "src/restart-policy.cjs",
@@ -18924,8 +18939,8 @@
     },
     {
       "path": "src/soutijiang-accounts.cjs",
-      "size": 1530,
-      "sha256": "879c704acf80b6bf708047a52e26fe5a55c16fd6fc8556d9ef2deb7011eee94f"
+      "size": 1595,
+      "sha256": "d4ee752225f3aa810a6d95522a6a9d9b8c94f5fe8df5e6301aad878bc17eaa16"
     },
     {
       "path": "src/soutijiang-attention-ui.js",
@@ -18964,18 +18979,18 @@
     },
     {
       "path": "src/soutijiang-pool.cjs",
-      "size": 28670,
-      "sha256": "276a5eab436ea128f5e0b73c5190a8600555061dea173c3827beafa269a7f628"
+      "size": 31695,
+      "sha256": "28271db6b82fd0c0b1123ee958a7c8657f5f0a73c6426519e07d377e87c479eb"
     },
     {
       "path": "src/soutijiang-ui.js",
-      "size": 14136,
-      "sha256": "0500a3393ee57a1f014af3d6a12de6a31dcc5d53d6bc0fd53d33a7b43ec6e8ec"
+      "size": 15783,
+      "sha256": "70fb18248ad6ad5534c0f1a806d9b5f103a196db8c04f8b49720104133004fa2"
     },
     {
       "path": "src/soutijiang.cjs",
-      "size": 50115,
-      "sha256": "ab980941fe409e9670ff2d50dae80a02ad03e1abe1ccdc6dec83b4108f4c17b2"
+      "size": 52396,
+      "sha256": "624dbc1134d453f852f63025b8fd46124e765dc4d7c0072f71b04c1a8cdbeff1"
     },
     {
       "path": "src/star-monitor-ui.js",
@@ -18999,8 +19014,8 @@
     },
     {
       "path": "src/supplemental_tasks.py",
-      "size": 15994,
-      "sha256": "d5dd717501ba2e68c359a98dabdd7c9fd403bc3f0f34a41ad32d9513963c4e68"
+      "size": 16867,
+      "sha256": "abbe1decac28a66cbac467735631d5fbeaba0892f44da6549026868b35c50a8a"
     },
     {
       "path": "src/task-watchdog.cjs",
@@ -19039,8 +19054,8 @@
     },
     {
       "path": "src/video_speed_policy.py",
-      "size": 14195,
-      "sha256": "bf8b8dc55c8580dda219e033fe6003250bd3f6f8f53a0250dece696532a45cf8"
+      "size": 14561,
+      "sha256": "10bf35d42233307b3c62b93fd0e30c9783c713e1290a5069a00386381161b808"
     },
     {
       "path": "src/window-sizes.cjs",
@@ -19059,8 +19074,8 @@
     },
     {
       "path": "src/workspace-ui.js",
-      "size": 41242,
-      "sha256": "db58ad47f69332e193baf4dba5f34b0564a0363cc25e5092f4a60515f4309e0d"
+      "size": 41337,
+      "sha256": "1b6c1c80362e484703e497bb9098da03eee51e616e531292fbccc2823236a40a"
     },
     {
       "path": "src/yanxi-config.js",
@@ -19545,7 +19560,7 @@
     {
       "path": "star-runtime/_backend-prepared-manifest.json",
       "size": 780324,
-      "sha256": "eefb395fa89377fde4184f34a1c36059a95af48478afe84ecbdeffa15dd75e63"
+      "sha256": "62a70a3adb878e2a12afd67cf348b33e29de7eaeb6c40ca4dda176d6c112efe3"
     },
     {
       "path": "star-runtime/_brotli.cp314-win_amd64.pyd",
@@ -34494,8 +34509,8 @@
     },
     {
       "path": "star-runtime/web/dist/index.html",
-      "size": 17429,
-      "sha256": "1e60ddf2509508e60da1fa8368c4faefdd615bb46a1b41607d3c93bf615d70ef"
+      "size": 17152,
+      "sha256": "7cb409043f276451005942003e0e4745bc67386079d6f9d66da36ee22ea17a44"
     },
     {
       "path": "star-runtime/web/dist/panel-layout.js",
@@ -34504,8 +34519,8 @@
     },
     {
       "path": "star-runtime/web/dist/scroll-follow.js",
-      "size": 2498,
-      "sha256": "eec0c95285f6203c8c22741ac39f4a606cd1b99c8f378d55eb1df2037c85ea1c"
+      "size": 3175,
+      "sha256": "abfad9a49d7dd36be0e7bad3b2cc30d9a88479597808bfe9de0dfe52c7efdbc4"
     },
     {
       "path": "star-runtime/web/dist/styles.css",
@@ -34514,8 +34529,8 @@
     },
     {
       "path": "star-runtime/web/dist/task-state.js",
-      "size": 6702,
-      "sha256": "74a0048ca2f193b645bdc74785dedfe551c76bbb418b92850bb5544294a4427c"
+      "size": 6765,
+      "sha256": "b7cda4dc04c8a26009b85b253e9e913acd5e91550308710dd6c3db260c79a346"
     },
     {
       "path": "star-runtime/webbrowser.pyc",
@@ -35319,8 +35334,8 @@
     },
     {
       "path": "tools/browser_search.py",
-      "size": 2249,
-      "sha256": "e1f83cd62f2a3d462c975fd2f30f44bdfdae207255adf81165e577d033bfff00"
+      "size": 2256,
+      "sha256": "5e31cd0d067ef3ec0f82a423f23976d6573726b9399b6a7a943e098724543232"
     },
     {
       "path": "tools/launch_fusion.py",
@@ -35344,8 +35359,8 @@
     },
     {
       "path": "tools/run_integrated_backend.py",
-      "size": 30066,
-      "sha256": "e913aac78c109ae8d83d9baa98d33ddbf009e6e0a135526230fffbd6c6357f3e"
+      "size": 30622,
+      "sha256": "f830297bc2f3e7de2d50ab78fbf8e42f7b13cd5156044d795cd1f974c59e0545"
     },
     {
       "path": "tools/session_guard.py",
@@ -35369,16 +35384,16 @@
     },
     {
       "path": "学不通.exe",
-      "size": 118784,
-      "sha256": "52e7425021b90b25502140eee8af031a3d47f65bc9326b350519cea602a68847"
+      "size": 119296,
+      "sha256": "8a23db5ab0b47b6289380a2541edc4dc453b265e7d25ddb4f4e72a8e98106aab"
     }
   ],
-  "fileCount": 7074,
-  "totalBytes": 1123834312,
+  "fileCount": 7077,
+  "totalBytes": 1123870298,
   "privacy": {
     "policyVersion": 1,
-    "fileCount": 7062,
-    "bytesScanned": 1123428755,
+    "fileCount": 7075,
+    "bytesScanned": 1123853428,
     "archiveMembersScanned": 2051,
     "archiveExpandedBytes": 39828858,
     "knownValuesSupplied": 0,
@@ -35396,8 +35411,11 @@
     "homework_catalog.py",
     "integration_controls.py",
     "integration_state.py",
+    "manual_materials.py",
+    "mobile_quiz_forms.py",
     "original_search_bridge.py",
     "queue_prune.py",
+    "quiz_extraction.py",
     "supplemental_tasks.py",
     "upstream_updates.py",
     "video_speed_policy.py",
@@ -35415,19 +35433,21 @@
     "学不通.exe": {
       "FileDescription": "学不通",
       "ProductName": "学不通",
-      "FileVersion": "2.6.1.0",
-      "ProductVersion": "2.6.1.0",
+      "FileVersion": "2.6.2.0",
+      "ProductVersion": "2.6.2.0",
       "OriginalFilename": "学不通.exe"
     },
     "ocs-lab/XueBuTong.exe": {
       "FileDescription": "学不通",
       "ProductName": "学不通",
-      "FileVersion": "2.6.1.0",
-      "ProductVersion": "2.6.1.0",
+      "FileVersion": "2.6.2.0",
+      "ProductVersion": "2.6.2.0",
       "OriginalFilename": "XueBuTong.exe"
     }
   },
-  "userscriptVersion": "5.6.8",
+  "userscriptVersion": "5.8.0",
   "passed": true,
-  "privacyRecordScope": "Historical full-release privacy scan retained; this reviewed local-only update creates no installer."
+  "privacyRecordScope": "Local-only search context and image transport fixes. Private acceptance data remains outside source; no installer.",
+  "updateRevision": 7,
+  "displayVersion": "2.6.2(7)"
 }

@@ -50,7 +50,7 @@ class _Frames(HTMLParser):
         if tag.lower() != 'iframe':
             return
         attrs = dict(pairs)
-        path = urlsplit(attrs.get('src') or '').path
+        path = urlsplit(attrs.get('src') or attrs.get('_src') or '').path
         audio = attrs.get('module') in ('insertaudio', 'audio') or '/ananas/modules/audio/' in path
         if not audio and attrs.get('module') not in ('insertvideo', 'video') and not path.endswith('/ananas/modules/video/index.html'):
             return
@@ -83,7 +83,11 @@ class _Frames(HTMLParser):
         if audio:
             # The old AudioJs player has no rate menu. AudioJsNew has a fixed
             # 0.5..2 menu and disables it when doublespeed is false.
-            row['audio_player'] = ('new' if path.endswith('/audio/index_new.html') else
+            # ueditor.parse.js hydrates raw insertaudio cards with the desktop
+            # insertaudio-online template (AudioJsNew). Raw cards have no src.
+            # Explicit/unknown player URLs retain their own permission result.
+            raw_audio = not path and attrs.get('module') == 'insertaudio' and data is not None
+            row['audio_player'] = ('new' if path.endswith('/audio/index_new.html') or raw_audio else
                                    'legacy' if path.endswith('/audio/index.html') else 'unknown')
             attr = attrs.get('doublespeed')
             row['audio_attribute'] = _audio_flag(attr) if attr is not None else 'missing'

@@ -1,7 +1,7 @@
 {
   "product": "ocs-xingchan-fusion",
-  "version": "2.6.1",
-  "build": "20261203-release-r12",
+  "version": "2.6.2",
+  "build": "20261205-search-params-r19",
   "includesPersonalData": false,
   "dependencies": {
     "ocs": "2.9.24",
@@ -10,5 +10,6 @@
   },
   "distribution": "sanitized",
   "privacyPolicyVersion": 1,
-  "productName": "学不通"
+  "productName": "学不通",
+  "updateRevision": 7
 }

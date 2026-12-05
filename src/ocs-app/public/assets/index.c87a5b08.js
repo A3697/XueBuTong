@@ -976,7 +976,7 @@ class Process extends events.exports {
       const aborted=()=>failed(Object.assign(Error("浏览器启动已取消"),{code:"BROWSER_START_CANCELLED"}));
       const cleanup=()=>{this.removeListener("launched",done);this.removeListener("startup-error",failed);this.removeListener("startup-exit",failed);this.removeListener("startup-failed",failed);this.removeListener("browser-closed",failed);this.startupController.signal.removeEventListener("abort",aborted);};
       this.once("launched",done);this.once("startup-error",failed);this.once("startup-exit",failed);this.once("startup-failed",failed);this.once("browser-closed",failed);this.startupController.signal.addEventListener("abort",aborted,{once:true});
-      try{this.worker("launch",{userDataDir:this.browser.cachePath,userscripts:(this.launchOptions.withoutAutomation?[]:enabledUserScripts).map(s=>(s.isLocalScript?"file://":"")+(s.info?.code_url||s.url)),...this.launchOptions,ocsAccountRuntime:accountOcs?{uid:this.uid,enhanced:accountOcs.enhanced,scriptSelection:accountOcs.scriptSelection,runtime:this.launchOptions.withoutAutomation?null:accountOcs.runtime}:null});}catch(error){failed(error);}
+      try{this.worker("launch",{userDataDir:this.browser.cachePath,userscripts:(this.launchOptions.withoutAutomation?[]:enabledUserScripts).map(s=>(s.isLocalScript?"file://":"")+(s.info?.code_url||s.url)),...this.launchOptions,ocsAccountRuntime:accountOcs?{uid:this.uid,enhanced:accountOcs.enhanced,scriptSelection:accountOcs.scriptSelection,soutijiangShare:accountOcs.soutijiangShare,runtime:this.launchOptions.withoutAutomation?null:accountOcs.runtime}:null});}catch(error){failed(error);}
     });
   }
   async close() {

@@ -1,6 +1,6 @@
 {
   "source": "https://cdn.ocsjs.com/ocs.user.js",
-  "sha256": "26583e16a3661e3e983a3e866ce5cc15cd41dd82c901d1e4579b10f29549e2e4",
+  "sha256": "24085b2e358d9e0a56358e35f50b36f779f5cc73f755e79d61e112d6ccb33894",
   "metadata": {
     "name": "OCS 网课助手",
     "version": "5.8.0",
@@ -16,5 +16,5 @@
   "upstreamVersion": "5.8.0",
   "upstreamSource": "https://cdn.ocsjs.com/ocs.user.js",
   "upstreamSha256": "d43e421732201e84ccbb06ffe625bde1118afcd9fbeee08506790e42a888d774",
-  "fusionRevision": "2.6.1-compat-runtime-1203-r8"
+  "fusionRevision": "2.6.2-search-context-1205-r19"
 }

@@ -222,6 +222,10 @@ def install(store):
     if getattr(work.WorkExecutor.execute, '_fusion_answer_policy', False):
         return
     from quiz_extraction import compatible_parse, ExtractionRequired
+    from mobile_quiz_forms import install as install_composite_answers
+    install_composite_answers(work)
+    if hasattr(homework, 'apply_answers'):
+        install_composite_answers(homework)
     native_work_parse = work.parse_work_page
     for module, cls in ((work, work.WorkExecutor), (homework, homework.HomeworkExecutor)):
         original_execute = cls.execute
@@ -289,7 +293,7 @@ def install(store):
 
             def manual_result():
                 task.extra.update(manual_required=True, manual_reason=state['manual_reason'])
-                return TaskResult(success=False, finished=False,
+                return TaskResult(success=True, finished=False,
                                   message='待人工处理：' + state['manual_reason'])
             previous = getattr(LOCAL, 'state', None)
             old_auto, old_threshold = self.auto_submit, self.threshold

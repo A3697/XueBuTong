@@ -30,6 +30,12 @@ test('concurrent accounts keep their own keys/models and latest saved order',asy
  assert.deepEqual(f.calls.map(x=>[x.key,x.model]).sort(),[['first-aiKey','model-A'],['second-aiKey','model-B']]);
  f.calls.length=0;f.owner.getSettings=()=>({searchMethods:methods([b])});await query(f.owner,'first',question,{provider:f.provider});assert.deepEqual(f.calls.map(x=>x.id),[b]);
 });
+test('browser native-provider handoff preserves question context including images',async t=>{
+ const f=await fixture(t);f.owner.getSettings=()=>({searchMethods:methods(['xingchan-ai'])});let received;
+ const q={...question,courseName:'数学',taskKind:'question',images:['data:image/png;base64,aGVsbG8=']};
+ await query(f.owner,'first',q,{provider:async(_root,_source,payload)=>{received=payload;return {kind:'hit',answer:'B'};}});
+ for(const key of ['title','type','options','courseName','taskKind','blankCount','images'])assert.deepEqual(received[key],q[key]);
+});
 test('shipped generated wrapper preserves blanks/images and rejects ambiguous provider errors',async t=>{
  const f=await fixture(t);Shared.install(f.owner);const wrapper=Shared.read({uid:'first',configKey:Shared.capability('test','first')},'test',{}).store['common.settings.answererWrappers'][0];
  const payload=Function(wrapper.data.question.handler)()({type:'completion',title:'Fill',options:'',blankCount:3,images:['data:image/png;base64,fixture']});
@@ -40,10 +46,14 @@ test('shipped generated wrapper preserves blanks/images and rejects ambiguous pr
  await assert.rejects(Shared.answer({uid:'second',configKey:Shared.capability('test','first')},'test',{question}),/授权/);
 });
 test('protected original AI provider runs stateless against a local fixture',{skip:!process.env.XBT_PROVIDER_FIXTURE},async t=>{
+ const fs=require('node:fs'),path=require('node:path'),log=path.join(process.env.XBT_PROVIDER_FIXTURE,'star-runtime/logs/ai.log'),before=fs.existsSync(log)?fs.readFileSync(log):null;
  const requests=[];const server=http.createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;requests.push({url:req.url,body:JSON.parse(body)});res.setHeader('Content-Type','application/json');res.end(JSON.stringify({choices:[{message:{content:'{"answer":"B"}'}}]}));});
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));t.after(()=>new Promise(resolve=>server.close(resolve)));
  const result=await originalQuery(process.env.XBT_PROVIDER_FIXTURE,'ai',{...question,key:'fixture-no-real-key',ai:{baseUrl:'http://127.0.0.1:'+server.address().port+'/v1',model:'fixture-model',type:'openai'}},15000);
  assert.equal(result.kind,'hit');assert.equal(result.answer,'B');assert.equal(requests.length,1);assert.equal(requests[0].body.model,'fixture-model');
- const fs=require('node:fs'),path=require('node:path');
- assert.equal(fs.existsSync(path.join(process.env.XBT_PROVIDER_FIXTURE,'star-runtime/logs/ai.log')),false,'stateless queries must not write shared runtime logs');
+ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l9sAAAAASUVORK5CYII=','base64');
+ const image='data:image/png;base64,'+Buffer.concat([png,Buffer.alloc(80000)]).toString('base64');
+ const withImage=await originalQuery(process.env.XBT_PROVIDER_FIXTURE,'ai',{...question,images:[image],key:'fixture-no-real-key',ai:{baseUrl:'http://127.0.0.1:'+server.address().port+'/v1',model:'fixture-model',type:'openai'}},15000);
+ assert.equal(withImage.answer,'B');assert.equal(requests.length,2);assert.equal(requests[1].body.messages.at(-1).content.at(-1).image_url.url,image);
+ assert.deepEqual(fs.existsSync(log)?fs.readFileSync(log):null,before,'stateless queries must not alter shared runtime logs');
 });

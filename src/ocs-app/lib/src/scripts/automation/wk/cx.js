@@ -61,13 +61,13 @@ exports.CXPhoneLoginScript = new script_1.PlaywrightScript({
     }
 }, {
     name: '超星-手机密码登录',
-    run(page, configs) {
+    run(page, configs, options) {
         return __awaiter(this, void 0, void 0, function* () {
             try {
                 if (yield isNotLogin(page)) {
                     yield page.fill('#phone', configs.phone);
                     yield page.fill('#pwd', configs.password);
-                    yield login(page);
+                    yield login(page, options);
                 }
             }
             catch (err) {

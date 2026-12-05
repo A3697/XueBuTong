@@ -26,7 +26,10 @@ def safe_file(root, name):
     file = root.joinpath(*p.parts)
     for part in (file, *file.parents):
         info = part.lstat()
-        if info.st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+        # WOF is lossless file storage, not a path redirect. Allow it on the
+        # leaf so a journal can restore files this tool just compressed.
+        wof_leaf = part == file and getattr(info, 'st_reparse_tag', 0) == 0x80000017
+        if info.st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT and not wof_leaf:
             raise ValueError('Link/reparse path is not allowed: ' + str(part))
     if not file.is_file() or file.stat().st_nlink != 1:
         raise ValueError('Not an independent regular file: ' + name)

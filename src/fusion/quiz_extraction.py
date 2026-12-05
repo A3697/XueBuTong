@@ -220,9 +220,11 @@ def compatible_parse(source, original, *, fallback=None, state, decoder=decode_w
             fields = [*form.fields, *((key, value) for key, value in other.fields if key not in present)]
             form = replace(form, action=form.action or other.action,
                 fields=fields, questions=list(existing.values()))
-    if any(n.has('TiMu') for n in roots):
+    from mobile_quiz_forms import augment_mobile
+    form, composite_parents = augment_mobile(form, roots)
+    if any(n.has('TiMu') or n.has('singleQuesId') for n in roots):
         expected = _expected_questions(roots)
-        parsed = {_question_identity(q.question_id) for q in form.questions}
+        parsed = {_question_identity(q.question_id) for q in form.questions} | composite_parents
         blocks = [n for n in roots if n.has('TiMu') and not any(child is not n and child.has('TiMu') for child in n.walk())]
         if not form.questions or not expected.issubset(parsed) or len(form.questions) < len(blocks):
             raise ExtractionRequired('检测到章节测试题目，但题干或选项未完整解析；未按空白或部分测试提交')

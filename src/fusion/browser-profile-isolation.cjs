@@ -57,6 +57,7 @@ function prepareBrowserProfile({uid,cacheRoot,profilePath,userDataRoot,protected
   try{fs.writeFileSync(marker,JSON.stringify(record)+'\n',{encoding:'utf8',flag:'wx'});}
   catch(error){if(error.code!=='EEXIST')throw fail('无法保存浏览器缓存归属标记。',marker);verify(readOwner(marker));}
  }
+ try{require('./browser-background-mode.cjs').disableBackgroundMode(expected);}catch{throw fail('无法关闭浏览器后台模式；配置原文件已保留。',expected);}
  return expected;
 }
 module.exports={prepareBrowserProfile,MARKER};

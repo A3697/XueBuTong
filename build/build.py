@@ -1,4 +1,4 @@
-"""Reconstruct the reviewed 2.6.1 baseline and compile its offline installer.
+"""Reconstruct the reviewed 2.6.2 baseline and compile its offline installer.
 
 Never launches the application or installer, downloads dependencies, edits the
 source/dependency trees, or accepts an unreviewed payload by refreshing hashes.
@@ -113,6 +113,48 @@ def verify_panel_version(source, version):
         raise ValueError('星蝉控制面板的网页标题或版本标记与 fusion-install.json 不一致。')
 
 
+def display_version(metadata):
+    version, revision = metadata['version'], metadata.get('updateRevision', 0)
+    if not re.fullmatch(r'\d{1,5}\.\d{1,5}\.\d{1,5}', version) or any(int(n) > 65535 for n in version.split('.')):
+        raise ValueError('主版本号无效')
+    if type(revision) is not int or not 0 <= revision <= 65535:
+        raise ValueError('版本内更新编号无效')
+    return version + (f'({revision})' if revision else '')
+
+
+def stamp_installer_version(file, metadata, *, incremental=False):
+    """Retain the reviewed local revision; packaging never allocates a new one."""
+    version = display_version(metadata)
+    numeric = metadata['version'] + '.' + str(metadata.get('updateRevision', 0))
+    filename = f'XueBuTong-Update-{version}-win-x64' if incremental else f'XueBuTong-{version}-win-x64-setup'
+    values = {'AppVersion': version, 'AppVerName': '{#ProductName} ' + version,
+              'OutputBaseFilename': filename, 'VersionInfoVersion': numeric,
+              'VersionInfoProductVersion': numeric, 'VersionInfoProductTextVersion': version,
+              'VersionInfoTextVersion': version, 'VersionInfoOriginalFileName': filename + '.exe'}
+    content = file.read_text(encoding='utf-8-sig')
+    for key, value in values.items():
+        content, count = re.subn(r'^' + key + r'=[^\r\n]*', lambda _: key + '=' + value, content, flags=re.MULTILINE)
+        if count != 1:
+            raise ValueError('安装器缺少唯一版本字段：' + key)
+    content, count = re.subn(r'^#define ProductUpdateRevision \d+', '#define ProductUpdateRevision ' + str(metadata.get('updateRevision', 0)), content, flags=re.MULTILINE)
+    if count != 1:
+        raise ValueError('安装器缺少版本内更新编号')
+    file.write_text(content, encoding='utf-8')
+    return filename
+
+
+def refresh_panel_manifest(manifest_file, panel_root):
+    """Update only reviewed frontend overlays, retaining all backend hashes."""
+    manifest = json.loads(manifest_file.read_text(encoding='utf-8-sig'))
+    rows = {row['path']: row for row in manifest['files']}
+    for name, file in files_under(panel_root).items():
+        key = 'web/dist/' + name
+        if key not in rows:
+            raise ValueError('新增星蝉前端文件需先审核运行清单：' + key)
+        rows[key].update(size=file.stat().st_size, sha256=digest(file))
+    manifest_file.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+
+
 def build(args):
     source, deps, work, output = map(absolute, (args.source_root, args.dependency_root, args.work_root, args.output_root))
     roots = (source, deps, work, output)
@@ -127,7 +169,7 @@ def build(args):
     if sys.version_info[:3] != (3, 14, 4):
         raise ValueError('必须使用离线依赖内的 Python 3.14.4，请通过 build.ps1 构建。')
     claim_empty(work)
-    report = {'schema': 1, 'version': '2.6.1', 'status': 'running', 'stages': [],
+    report = {'schema': 1, 'version': '2.6.2', 'status': 'running', 'stages': [],
               'sourceRoot': str(source), 'dependencyRoot': str(deps), 'workRoot': str(work),
               'outputRoot': str(output), 'applicationStarted': False, 'installerExecuted': False,
               'networkUsed': False, 'startedAt': time.strftime('%Y-%m-%dT%H:%M:%S%z')}
@@ -149,11 +191,12 @@ def build(args):
         if digest(source/'build/Launcher.cs') != provenance['launcherSourceSha256'] or digest(deps/'runtime/学不通.exe') != provenance['launcherBinarySha256']:
             raise ValueError('启动器源代码与预编译文件的来源摘要不匹配。')
         metadata = json.loads((source/'fusion-install.json').read_text(encoding='utf-8-sig'))
-        if (metadata['version'] != '2.6.1' or provenance['pythonVersion'] != '3.14.4'
+        if (metadata['version'] != '2.6.2' or provenance['pythonVersion'] != '3.14.4'
                 or metadata['dependencies']['ocs'] != provenance['ocsVersion']
                 or metadata['dependencies']['xingchan'] != provenance['xingchanVersion']):
             raise ValueError('组件版本与发布基线不匹配。')
-        verify_panel_version(source, metadata['version'])
+        report.update(displayVersion=display_version(metadata), updateRevision=metadata.get('updateRevision', 0))
+        verify_panel_version(source, display_version(metadata))
         record('component-provenance', python='3.14.4', ocs=provenance['ocsVersion'], xingchan=provenance['xingchanVersion'])
 
         candidate = work/'candidate'
@@ -168,8 +211,10 @@ def build(args):
         shutil.copy2(source/'LICENSE', candidate/'LICENSE')
         shutil.copytree(source/'LICENSES', candidate/'LICENSES', dirs_exist_ok=True)
         shutil.copy2(source/'src/fusion/electron-bootstrap.cjs', candidate/'ocs-lab/resources/app/xingchan-lab-bootstrap.cjs')
+        refresh_panel_manifest(candidate/'star-runtime/_backend-prepared-manifest.json', source/'src/star-panel')
         for name in BUILD_FILES:
             shutil.copy2(source/'build'/name, work/name)
+        stamp_installer_version(work/'installer.iss', metadata)
         shutil.copy2(source/'build/release-input-manifest.json', work/'release-manifest.json')
         shutil.copytree(source/'docs', work/'release-docs')
         shutil.copytree(deps/'tools', work/'build-tools')
@@ -187,7 +232,7 @@ def build(args):
             record(name, passed=True)
         verify_tree(candidate, source/'build/release-input-manifest.json')
         installer_source = (work/'installer.iss').read_text(encoding='utf-8-sig')
-        match = re.search(r'^OutputBaseFilename=([A-Za-z0-9._-]+)\s*$', installer_source, re.MULTILINE)
+        match = re.search(r'^OutputBaseFilename=([A-Za-z0-9._()\-]+)\s*$', installer_source, re.MULTILINE)
         if not match:
             raise ValueError('无法确认安装包文件名。')
         output.mkdir(parents=True, exist_ok=True)

@@ -455,14 +455,16 @@ function createGateway(options = {}) {
     const ai=account.aiProviders?.find(item=>item.id===id)||(id==='xingchan-ai'?account.ai:null),aiUrl=ai?.url||(id==='xingchan-ai'?account.aiUrl:null);
     if(!ai||!aiUrl)throw new GatewayError('account_ai_configuration_required',503);
     if(ai.driver==='xingchan-original-ai'){
-      const data=await upstreamJson(new URL(aiUrl),{method:'POST',source:'ai',timeoutMs:Math.min(ai.timeoutMs,question.timeoutMs||Infinity),headers:{'X-Token':ai.sessionToken},body:{title:question.title,type:question.type,options:question.options,courseName:question.courseName||'',taskKind:question.taskKind||'question',blankCount:question.blankCount??(question.type==='completion'?1:0),key:ai.apiKey,enrollmentYear:account.enrollmentYear,ai:{baseUrl:ai.baseUrl,model:ai.model,type:ai.type}}});
+      const data=await upstreamJson(new URL(aiUrl),{method:'POST',source:'ai',timeoutMs:Math.min(ai.timeoutMs,question.timeoutMs||Infinity),headers:{'X-Token':ai.sessionToken},body:{title:question.title,type:question.type,options:question.options,courseName:question.courseName||'',taskKind:question.taskKind||'question',blankCount:question.blankCount??(question.type==='completion'?1:0),images:question.images||[],key:ai.apiKey,enrollmentYear:account.enrollmentYear,ai:{baseUrl:ai.baseUrl,model:ai.model,type:ai.type}}});
       if(data?.kind==='miss'&&data.explicitMiss===true){emit({event:'miss',account:account.id,source:id});return null;}
       if(data?.kind!=='hit')throw new GatewayError('ai_protocol_error');
       const answer=normalizeBankAnswer(question,data.answer);
       emit({event:'answer',account:account.id,source:id,status:200});
       return completion(answer,ai.model,id,mode,'original-xingchan-module');
     }
-    const requestBody={model:ai.model,messages:[{role:'user',content:require('../ai-study-prompt.cjs').buildPrompt(question,account.enrollmentYear)}],stream:false};
+    const prompt=require('../ai-study-prompt.cjs').buildPrompt(question,account.enrollmentYear);
+    const requestContent=question.images?.length?[{type:'text',text:prompt},...question.images.map(url=>({type:'image_url',image_url:{url}}))]:prompt;
+    const requestBody={model:ai.model,messages:[{role:'user',content:requestContent}],stream:false};
     if(ai.temperature!==undefined)requestBody.temperature=ai.temperature;
     if(ai.maxTokens!==undefined)requestBody.max_tokens=ai.maxTokens;
     const data=await upstreamJson(new URL(aiUrl),{method:'POST',source:'ai',timeoutMs:Math.min(ai.timeoutMs,question.timeoutMs||Infinity),headers:{Authorization:'Bearer '+ai.apiKey},body:requestBody});
@@ -509,7 +511,8 @@ function createGateway(options = {}) {
       if(!Array.isArray(body.images)||body.images.length>64||body.images.some(v=>typeof v!=='string'||v.length>6*1048576))throw new GatewayError('invalid_question_images',400);
       if(settings.imageOptimize)question.images=body.images;
       for(const key of ['suggestion_title','suggestion_options'])question[key]=typeof body[key]==='string'?body[key].slice(0,24000):'';
-    }else if(settings.imageOptimize&&account.searchMethods.some(m=>m.enabled&&account.wrapperAdapters.has(m.id)))Object.assign(question,await require('../question-images.cjs').prepare(question,{deadline}));
+    }
+    if(settings.imageOptimize&&!question.images.length&&account.searchMethods.some(m=>m.enabled&&(account.wrapperAdapters.has(m.id)||require('../ai-config.js').isId(m.id))))Object.assign(question,await require('../question-images.cjs').prepare(question,{deadline}));
     const prompt='题目类型：'+types[question.type]+'\n题干：'+question.title+(body.type==='completion'?'\n填空数量：'+body.blankCount+' 个':'')+(question.options.length?'\n选项：\n'+question.options.map(o=>o.label+'. '+o.text).join('\n'):'')+'\n作答要点：返回答案 JSON';
     const request={messages:[{role:'user',content:prompt}]};
     const result=await orderedQuery(account,request,question,deadline);if(result)return {kind:'hit',answer:JSON.parse(result.choices[0].message.content).answer};

@@ -305,6 +305,7 @@ function loggerPrefix() {
  */
 function launchBrowser({ executablePath, headless, args, userDataDir, userscripts, playwrightScripts, closeableExtensionHomepages, bookmarksPageUrl, serverPort, authToken, browserInfo, uid, config, ocsAccountRuntime, onLaunch, onCreated }) {
     return __awaiter(this, void 0, void 0, function* () {
+        if(config?.browserScript==='soutijiang'&&!ocsAccountRuntime?.soutijiangShare)throw Error('搜题酱登录共享配置缺失，请重新启动该账号浏览器；仍未恢复时请检查程序文件是否完整。');
         return new Promise((resolve, reject) => {
             playwright_core_1.chromium
                 .launchPersistentContext(userDataDir, {
@@ -392,7 +393,10 @@ function launchBrowser({ executablePath, headless, args, userDataDir, userscript
                         const extensionPrefs=require('../extension-runtime').preferences(config.fusionRoot);
                         if(extensionPrefs['extensions:daxuesoutijiang']!==false){const result=yield require('../extension-runtime').setEnabled(browser,{root:config.fusionRoot,id:'daxuesoutijiang',enabled:true,selectedScript:'soutijiang'});if(!result.applied)throw Error('大学搜题酱未能启用，请重启该账号浏览器');}
                     }
-                    if(config.browserScript==='soutijiang'&&ocsAccountRuntime?.soutijiangShare){browser.__fusionSoutijiang=yield require(path_1.default.join(config.fusionRoot,'src/soutijiang-browser.cjs')).attach(browser,{port:serverPort,token:ocsAccountRuntime.soutijiangShare.token,onError:message=>console.warn(message)});}
+                    if(config.browserScript==='soutijiang'){
+                        browser.__fusionSoutijiang=yield require(path_1.default.join(config.fusionRoot,'src/soutijiang-browser.cjs')).attach(browser,{port:serverPort,token:ocsAccountRuntime.soutijiangShare.token,onError:message=>console.warn(message)});
+                        console.log('搜题酱登录共享已连接，后续登录变更将自动同步。');
+                    }
                     // 监听网络请求
                     browserNetworkRoute(authToken, browser, { accountUid: uid });
                     // 运行自动化脚本
@@ -605,7 +609,7 @@ function setupUserScripts(opts) {
                 // await html('脚本载入失败，请手动更新，或者忽略。' + e.message);
             }
         }
-        else {
+        else if(opts.config?.browserScript!=='soutijiang') {
             warn.push('检测到您的软件中并未安装任何用户脚本，或者全部脚本处于不加载状态，可能会导致预期脚本不运行。');
         }
         return warn;

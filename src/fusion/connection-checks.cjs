@@ -64,9 +64,9 @@ class ConnectionChecks{
      }
     }else if(item.id==='soutijiang'){
      const overview=c.soutijiang?.view(uid),noneEnabled=Array.isArray(overview?.accounts)&&!overview.accounts.some(account=>account.enabled!==false);
-     const methods=require('./soutijiang-accounts.cjs').methods(p.soutijiangMethods),noneMethods=!methods.screenshot&&!methods.solve;
+     const fallback=require('./soutijiang-accounts.cjs').methods(p.soutijiangMethods),noneMethods=overview?.accounts?.length?overview.accounts.filter(account=>account.enabled!==false).every(account=>!Object.values(account.methods||fallback).some(Boolean)):!Object.values(fallback).some(Boolean);
      const state=noneEnabled||noneMethods?overview:await c.soutijiang?.state(uid,{refresh:true,connect:true,forBank:true});
-     const unavailable=method=>state?.methodRestrictions?.[method]||state?.[method+'Exhausted'];
+     const methods=state?.methods||fallback,unavailable=method=>state?.methodRestrictions?.[method]||state?.[method+'Exhausted'];
      result=!state?.installed?{state:'unconfigured',message:'请先安装大学搜题酱官方扩展'}:!state.compatible?{state:'waiting',message:'此扩展版本尚未验证，接管已停止'}:noneEnabled?{state:'unconfigured',message:'请在题库配置中启用至少一个搜题酱账号'}:noneMethods?{state:'unconfigured',message:'截图搜题和自动答题均已关闭'}:state.blocked?{state:'limited',message:'请在官方应用中处理验证后重新登录'}:!state.loggedIn?{state:'waiting',message:'请在题库配置中扫码登录搜题酱'}:Object.keys(methods).every(method=>!methods[method]||unavailable(method))?{state:'limited',message:'已启用方式的额度耗尽或权益受限，请查看各方式状态'}:{state:'connected',message:'官方登录状态有效；'+(Object.keys(methods).some(method=>methods[method]&&unavailable(method))?'部分方式额度耗尽或权益受限，可继续尝试其他已启用方式；':'')+'此检查不消耗搜题额度，不代表已验证搜题权限'};
     }else if(item.id==='xingchan-bank'){
      const token=c.plainSecret(uid,'xingchanBankKey'),runtime=c.runtimes.get(uid);

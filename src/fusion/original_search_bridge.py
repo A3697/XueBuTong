@@ -11,6 +11,8 @@ Importing this module has no target imports or network activity. Every query
 gets a new bank and session; empty keys never reach original default settings.
 """
 import asyncio
+import base64
+import copy
 import hmac
 import json
 import re
@@ -19,7 +21,7 @@ from datetime import date
 from pathlib import Path
 from urllib.parse import urlsplit
 
-MAX_BODY = 65536
+MAX_BODY = 16 * 1024 * 1024
 UPSTREAM_TIMEOUT = 25
 _UNSET = object()
 _STUDY_PROMPTS = json.loads(Path(__file__).with_name('ai-study-prompts.json').read_text(encoding='utf-8'))
@@ -86,12 +88,26 @@ def _configuration(payload, source):
     if kind == 'judgement' and len(mapped) not in (0, 2):
         raise BridgeError('options_invalid', 400)
     blanks = payload.get('blankCount', 1 if kind == 'completion' else 0)
-    if type(blanks) is not int or not 0 <= blanks <= 64 or (kind == 'completion' and blanks == 0):
+    if type(blanks) is not int or not 0 <= blanks <= 100 or (kind == 'completion' and blanks == 0):
         raise BridgeError('blank_count_invalid', 400)
     result = {'title': title, 'type': kind, 'taskKind': task_kind, 'options': mapped, 'blankCount': blanks, 'key': key,
               'courseName': _text(payload.get('courseName', ''), 500, empty=True),
               'enrollmentYear': _enrollment_year(payload.get('enrollmentYear'))}
     if source == 'ai':
+        images = payload.get('images', [])
+        if not isinstance(images, list) or len(images) > 64:
+            raise BridgeError('question_images_invalid', 400)
+        total = 0
+        for image in images:
+            if not isinstance(image, str) or len(image) > 6 * 1024 * 1024 or not re.fullmatch(r'data:image/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+={0,2}', image):
+                raise BridgeError('question_images_invalid', 400)
+            try:
+                total += len(base64.b64decode(image.split(',', 1)[1], validate=True))
+            except ValueError:
+                raise BridgeError('question_images_invalid', 400) from None
+        if total > 8 * 1024 * 1024:
+            raise BridgeError('question_images_too_large', 400)
+        result['images'] = images
         ai = payload.get('ai')
         if not isinstance(ai, dict):
             raise BridgeError('ai_configuration_required', 400)
@@ -112,15 +128,42 @@ def _configuration(payload, source):
     return result
 
 
+def _with_images(payload, images, style, headers):
+    """Attach images to the native provider's user message, preserving its schema."""
+    if not images:
+        return payload
+    body = copy.deepcopy(payload)
+    try:
+        if 'contents' in body:  # The native Gemini adapter selects this shape.
+            parts = body['contents'][-1]['parts']
+            parts.extend({'inline_data': {'mime_type': image[5:image.index(';')], 'data': image.split(',', 1)[1]}} for image in images)
+        else:
+            user = next(message for message in reversed(body['messages']) if message['role'] == 'user')
+            if style == 'ollama':
+                user['images'] = [image.split(',', 1)[1] for image in images]
+            else:
+                text = user['content']
+                user['content'] = [{'type': 'text', 'text': text}] if isinstance(text, str) else list(text)
+                anthropic = style == 'anthropic' or any(str(k).lower() == 'anthropic-version' for k in headers)
+                for image in images:
+                    user['content'].append({'type': 'image', 'source': {'type': 'base64', 'media_type': image[5:image.index(';')], 'data': image.split(',', 1)[1]}} if anthropic else {'type': 'image_url', 'image_url': {'url': image}})
+    except (KeyError, TypeError, StopIteration, AttributeError):
+        raise BridgeError('ai_image_request_unsupported') from None
+    return body
+
+
 class _ObservedSession:
-    """Pass original requests through unchanged; retain status/JSON to disambiguate failures.
+    """Retain status/JSON and give multi-blank AI replies enough output budget.
 
     Tests inject a fake Session via OriginalSearchService(session_factory=...).
-    Production uses requests.Session and the original banks' endpoints/payloads.
+    Production uses requests.Session and the original banks' endpoints and
+    answer schemas; only the bounded multi-blank output budget may increase.
     """
-    def __init__(self, underlying, *, judgement=False):
+    def __init__(self, underlying, *, judgement=False, output_token_floor=0, images=(), style='auto'):
         self.underlying = underlying
         self.judgement = judgement
+        self.output_token_floor = output_token_floor
+        self.images, self.style = images, style
         self.judgement_response = None
         self.responses = []
         self.failure = None
@@ -131,6 +174,15 @@ class _ObservedSession:
     def request(self, method, url, **kwargs):
         if self.judgement_response is not None:
             return self.judgement_response
+        payload = kwargs.get('json')
+        if self.images:
+            payload = kwargs['json'] = _with_images(payload, self.images, self.style, kwargs.get('headers') or {})
+        if (self.output_token_floor and isinstance(payload, dict)
+                and type(payload.get('max_tokens')) is int and payload['max_tokens'] > 0):
+            # The native 1024-token cap includes reasoning on compatible AI
+            # endpoints. A real ten-blank response exhausted it before producing
+            # any answer. Preserve larger upstream budgets and all other fields.
+            kwargs['json'] = {**payload, 'max_tokens': max(payload['max_tokens'], self.output_token_floor)}
         try:
             response = self.underlying.request(method, url, **kwargs)
         except Exception as exc:
@@ -199,8 +251,19 @@ def _ai_answer_value(body):
         texts.append(message['content'])
     if len(texts) != 1:
         return _UNSET
+    text = texts[0].strip()
+    # Reasoning must be explicitly closed before the final JSON. Never salvage
+    # a quoted example or unfinished thought as if it were the answer.
+    if text.startswith('<think>'):
+        end = text.find('</think>')
+        if end < 0:
+            return _UNSET
+        text = text[end + len('</think>'):].strip()
+    fenced = re.fullmatch(r'```(?:json)?\s*([\s\S]*?)\s*```', text)
+    if fenced:
+        text = fenced[1]
     try:
-        value = json.loads(texts[0])
+        value = json.loads(text)
     except (ValueError, TypeError):
         return _UNSET
     return value.get('answer', _UNSET) if isinstance(value, dict) else _UNSET
@@ -291,7 +354,10 @@ class OriginalSearchService:
                             extra={'fusion_study_prompt': source == 'ai', 'fusion_enrollment_year': config['enrollmentYear'],
                                    'fusion_task_kind': config['taskKind'], 'fusion_question_type': config['type']})
         context = QueryContext(token=config['key'])
-        session = _ObservedSession((self.session_factory or Session)(), judgement=source == 'ai' and config['type'] == 'judgement')
+        session = _ObservedSession((self.session_factory or Session)(),
+            judgement=source == 'ai' and config['type'] == 'judgement',
+            images=config.get('images', ()), style=config.get('ai', {}).get('type', 'auto'),
+            output_token_floor=4096 if source == 'ai' and config['type'] == 'completion' and config['blankCount'] > 1 else 0)
         try:
             if source == 'ai':
                 ai = config['ai']
@@ -332,6 +398,9 @@ class OriginalSearchService:
                 # Never let a vendor's error-shaped response become answer:null fallback.
                 if ('code' in body and body['code'] is not None) or body.get('success') is False or body.get('type') == 'error':
                     raise BridgeError('upstream_reported_error')
+                answer_value = _ai_answer_value(body)
+                if answer_value is _UNSET:
+                    raise BridgeError('upstream_answer_invalid')
             # The original AI parser can turn a literal null into a generic Answer;
             # honor the explicit upstream null before interpreting that fallback.
             if ((source == 'original-bank' and _explicit_bank_miss(body))
@@ -343,6 +412,14 @@ class OriginalSearchService:
                 value = _ai_judgement_value(body)
                 if value is not _UNSET:
                     return {'kind': 'hit', 'answer': value}
+            if source == 'ai' and config['type'] in ('completion', 'short'):
+                if config['type'] == 'completion':
+                    if (not isinstance(answer_value, list) or len(answer_value) != config['blankCount']
+                            or any(not isinstance(v, str) or not v.strip() or len(v) > 24000 for v in answer_value)):
+                        raise BridgeError('upstream_answer_invalid')
+                elif not isinstance(answer_value, str) or not answer_value.strip() or len(answer_value) > 24000:
+                    raise BridgeError('upstream_answer_invalid')
+                return {'kind': 'hit', 'answer': answer_value}
             if getattr(result, 'success', None) is True and getattr(result, 'answer', None) is not None:
                 if source == 'ai' and explicit_refusal(getattr(result.answer, 'normalized', '') or getattr(result.answer, 'raw', '')):
                     return {'kind': 'miss', 'explicitMiss': True}

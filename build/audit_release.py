@@ -41,7 +41,7 @@ def audit():
                 for name in ('学不通.exe', 'ocs-lab/XueBuTong.exe')}
     if (ROOT / 'ocs-lab/OCS Desktop.exe').exists():
         raise ValueError('旧内部主程序仍在安装载荷中；打包已停止。')
-    report = {'version': metadata['version'], 'build': metadata['build'], 'files': scanner.files,
+    report = {'version': metadata['version'], 'updateRevision': metadata.get('updateRevision', 0), 'build': metadata['build'], 'files': scanner.files,
               'fileCount': len(scanner.files), 'totalBytes': sum(entry['size'] for entry in scanner.files),
               'privacy': privacy, 'runtimeFilesVerified': len(backend['files']),
               'pythonSourceParsed': python_sources, 'executableIdentity': identity, 'userscriptVersion': script_version, 'passed': True}

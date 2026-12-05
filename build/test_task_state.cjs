@@ -98,7 +98,7 @@ test('task evidence separates quiz confirmation from valid video local skips',()
 });
 
 test('partial and failure override old flags and cannot complete chapters or courses',()=>{
- for(const state of ['partial','failed']){
+ for(const state of ['partial','failed','manual']){
   const task={task_type:'work',done:true,finished:true,server_done:true,completion_verified:true};
   assert.equal(State.status(task,{status:state}),state);
   const chapter={id:'c',state:'done',catalog_state:'done',finished:true,has_points:true,tasks:[task]};

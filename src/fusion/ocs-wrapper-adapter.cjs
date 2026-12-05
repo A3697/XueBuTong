@@ -29,7 +29,7 @@ function request(url,{method,headers,body,timeoutMs,responseType}){return new Pr
  const timer=setTimeout(()=>{done(failure('ocs_bank_timeout'));req.destroy();},timeoutMs);req.on('error',()=>done(failure('ocs_bank_network_error')));req.end(body);
 });}
 function createWrapperAdapter({wrapper,timeoutMs=15000,answerSeparators}){return async question=>{
- const env={title:question.title,type:question.type==='short'?'completion':question.type,options:typeof question.options==='string'?question.options:(question.options||[]).map(o=>typeof o==='string'?o:o.text).join('\n'),images:question.images||[],suggestion_title:question.suggestion_title||'',suggestion_options:question.suggestion_options||''};
+ const env={title:question.title,type:question.type==='short'?'completion':question.type,options:typeof question.options==='string'?question.options:(question.options||[]).map(o=>typeof o==='string'?o:o.text).join('\n'),blankCount:question.blankCount||0,courseName:question.courseName||'',taskKind:question.taskKind||'question',images:question.images||[],suggestion_title:question.suggestion_title||'',suggestion_options:question.suggestion_options||''};
  const data=await interpolate(wrapper.data||{},env),url=new URL(wrapper.url.replace(/\$\{([a-zA-Z_][\w]*)\}/g,(_,key)=>encodeURIComponent(String(env[key]??'')))),method=(wrapper.method||'get').toUpperCase(),headers={...(wrapper.headers||{}),'Accept-Encoding':'identity'};let body;
  const contentType=Object.entries(headers).find(([key])=>key.toLowerCase()==='content-type')?.[1]||'application/json';
  if(method==='GET'){for(const [k,v]of Object.entries(data))url.searchParams.set(k,typeof v==='object'?JSON.stringify(v):String(v));}

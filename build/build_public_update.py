@@ -14,7 +14,7 @@ import subprocess
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from build import files_under, digest, no_links, claim_empty
+from build import files_under, digest, no_links, claim_empty, display_version, stamp_installer_version
 from public_scope import public_payload
 from release_privacy import require_clean
 from star_runtime_delta import entries, validate_review, allowed_path, BACKEND_MANIFEST
@@ -50,8 +50,7 @@ def build_update(args):
     if denied:
         raise ValueError('Non-public changes require an explicit reviewed Star delta: ' + repr(denied))
     metadata = json.loads((candidate / 'fusion-install.json').read_bytes())
-    version = metadata['version']
-    assert re.fullmatch(r'\d+\.\d+\.\d+', version)
+    version = display_version(metadata)
     name = f'XueBuTong-Update-{version}-win-x64'
     # Copy only the explicit changed allowlist into the compiler's input tree.
     for row in changed:
@@ -228,6 +227,7 @@ end;
     if not HasProductDirectoryName"""
     text = text.replace(marker, gate)
     (work / 'installer.iss').write_text(text, encoding='utf-8-sig')
+    stamp_installer_version(work / 'installer.iss', metadata, incremental=True)
     output.mkdir(parents=True, exist_ok=True)
     package = output / (name + '.exe')
     if package.exists():
@@ -247,7 +247,7 @@ end;
               'requiresExistingInstall': True, 'package': package.name, 'sha256': digest(package),
               'size': package.stat().st_size, 'files': changed,
               'removedFiles': [old[name] for name in sorted(removed)],
-              'compatibleBase': {'version': json.loads(baseline.read_text('utf-8-sig'))['version'],
+              'compatibleBase': {'version': display_version(json.loads(baseline.read_text('utf-8-sig'))),
                                  'metadataSha256': old['fusion-install.json']['sha256'],
                                  'backendManifestSha256': old[BACKEND_MANIFEST]['sha256']}}
     if component:

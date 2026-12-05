@@ -12,8 +12,8 @@ function installAbout({root,app,BrowserWindow,ipcMain,shell,dialog,directNetwork
   const metadata=JSON.parse(fs.readFileSync(path.join(root,'fusion-install.json'),'utf8'));
   const links=JSON.parse(fs.readFileSync(path.join(root,'assets/product-links.json'),'utf8'));
   let provenance;try{provenance=JSON.parse(fs.readFileSync(path.join(root,'installation-provenance.json'),'utf8'));}catch{}
-  const sha=provenance?.version===metadata.version&&/^[a-f0-9]{64}$/i.test(provenance.installerSha256)?provenance.installerSha256:null;
-  return{version:metadata.version,dependencies:metadata.dependencies,installerSha256:sha,xingchanLinkStatus:links.xingchanLinkStatus||'',projectUrl:PROJECT_URL};
+  const sha=provenance?.version===metadata.version&&(provenance.updateRevision||0)===(metadata.updateRevision||0)&&/^[a-f0-9]{64}$/i.test(provenance.installerSha256)?provenance.installerSha256:null;
+  return{version:require('./product-version.cjs').display(metadata),dependencies:metadata.dependencies,installerSha256:sha,xingchanLinkStatus:links.xingchanLinkStatus||'',projectUrl:PROJECT_URL};
  });
  ipcMain.handle('xuebutong-about:open',async(event,kind)=>{
   if(!allowed(event)||!['ocs','xingchan','product','github','releases','quark-download',...Object.keys(CHANNEL_LINKS)].includes(kind))throw Error('页面入口未授权');

@@ -48,7 +48,7 @@ test('browser helper matches Node helper and contains the same shared rules',()=
 for(const version of ['5.4.0','5.4.2','5.6.5','5.6.8'])test('manual guards compose against immutable OCS '+version,()=>{
  const bytes=fs.readFileSync(path.join(__dirname,'fixtures/ocs-'+version+'.upstream.user.js'));
  const original=adapter.hash(bytes),on=adapter.compose(bytes,{root,enhanced:true}),off=adapter.compose(bytes,{root,enhanced:false});
- assert.equal(adapter.hash(bytes),original);assert.equal(on.revision,'2.6.0-ui-regression-1128-manual-r2');
+ assert.equal(adapter.hash(bytes),original);assert.equal(on.revision,JSON.parse(fs.readFileSync(path.join(root,'assets/defaults/ocs-adapter.json'),'utf8')).revision);
  assert(on.code.includes('ctx.fusionManualRequired = manualReason'));assert(on.code.includes('!curr.ctx?.fusionManualRequired'));
  assert(!off.code.includes('XBTManualMaterials'));assert(!off.code.includes('fusionManualRequired'));
 });

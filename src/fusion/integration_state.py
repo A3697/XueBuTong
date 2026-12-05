@@ -368,10 +368,10 @@ class IntegrationState:
                     groups.setdefault(cid, []).append(row)
         reasons = {}
         for task_key, status in states.items():
-            if status in ('partial', 'failed'):
+            if status in ('partial', 'failed', 'manual'):
                 cid = task_key.rsplit(':', 1)[0]
                 if cid != 'homework':
-                    reasons[cid] = 'failed' if status == 'failed' else reasons.get(cid, 'partial')
+                    reasons[cid] = 'failed' if status == 'failed' else reasons.get(cid, status)
         if self._force_optional_quizzes():
             for cid, points in (getattr(item, 'chapter_points', {}) or {}).items():
                 rows = []
@@ -496,7 +496,7 @@ class IntegrationState:
                 chapter_states[cid] = status
         with self.lock:
             states = dict(self._task_states.get(_item_key(item), {}))
-        negative = any(status in ('partial', 'failed') for status in states.values())
+        negative = any(status in ('partial', 'failed', 'manual') for status in states.values())
         if item.status == 'done' and (negative or retry):
             item.status = 'partial' if negative else 'ready'
 

@@ -3,7 +3,7 @@
  const done=new Set(['done','ok','server_done','local_done']);
  const quiz=new Set(['work','workid','quiz','homework','discussion','survey']);
  const incomplete=new Set(['running','paused','stopping','partial','failed','cancelled','stopped','waiting_face','face_required','unsupported','course_ended','unverified','manual']);
- const chapterPriority=['running','paused','stopping','failed','partial','unverified'];
+ const chapterPriority=['running','paused','stopping','failed','manual','partial','unverified'];
  function status(task={},live){
   const raw=live?.status||task.status||'',observed=['pending','ready','loading'].includes(raw)?'':raw;
   if(incomplete.has(observed))return observed;
@@ -45,6 +45,7 @@
   if(item.state==='running')return {status:'running'};
   if(item.state==='failed')return {status:'failed'};
   if(item.state==='partial')return {status:'partial'};
+  if(item.state==='manual')return {status:'manual'};
   if(item.catalog_state==='done'||item.finished)return {status:'done',remaining:0};
   if(item.catalog_state==='empty'||!item.has_points)return {status:'empty',remaining:0};
   const value=item.catalog_unfinished??(Number(item.jobcount)-Number(item.finishcount));

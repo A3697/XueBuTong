@@ -4,6 +4,7 @@
  const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
  const errorText=error=>String(error?.message||'操作未完成，请重试。').replace(/^Error invoking remote method '[^']*': Error: /,'');
  function mount({container,uid,options,bridge,model}){
+  container.classList.add('fusion-account-settings');
   let alive=true,snapshot=null,methods=[],checks=new Map(),write=Promise.resolve(),dirty=0,saved=0,writing=false,checking=false,drag=null,providerOpen=false,providerAbort=new AbortController(),checksVersion=0,soutiState=null;
   const active=()=>alive&&(!options?.isCurrent||options.isCurrent()),fields={},answerFields={},labels={},starOnly=[],environmentFields={},environmentTouched=new Set(),methodChecks=new Map();let environmentRevision=0,mouseRevision=0,mouseTouched=false,enrollmentRevision=0,enrollmentTouched=false,starRevision=0,starTouched=false,ocsRevision=0,ocsTouched=false,scriptRevision=0,scriptTouched=false;
   const node=el('section','xc-poc-root xc-poc-account');node.id='bp-xingchan';node.dataset.xcUid=uid;node.dataset.label='题库与答题设置';
@@ -150,12 +151,12 @@
 
   function renderMethods(){
    methods=[...methods.filter(method=>method.enabled),...methods.filter(method=>!method.enabled)];
-   methodList.replaceChildren();methodChecks.clear();const shown=methods.filter(method=>method.id==='soutijiang'?snapshot.soutijiangEnabled:!A.isId(method.id)||configured(method.id));
+   methodList.replaceChildren();methodChecks.clear();const shown=methods.filter(method=>method.id==='soutijiang'?snapshot.soutijiangEnabled:method.id==='xingchan-bank'||A.isId(method.id)?configured(method.id):true);
    shown.forEach((method,index)=>{
     const ready=configured(method.id),row=el('li','xc-poc-method');row.dataset.xcMethod=method.id;row.dataset.enabled=String(ready&&method.enabled);row.dataset.configured=String(ready);row.draggable=true;
     const handle=el('span','xc-poc-drag','⋮⋮'),identity=el('div','xc-poc-method-identity'),name=el('strong','xc-poc-method-name',(index+1)+'. '+methodName(method.id));handle.title='拖动调整搜题顺序';identity.append(name);if(method.id==='soutijiang')identity.append(el('div','xc-souti-usage'));
     if(A.isId(method.id)){const ai=snapshot.aiConfigurations.find(ai=>ai.id===method.id);if(ai.name!==ai.model)identity.append(el('span','xc-poc-model-name',ai.model));identity.append(el('small','xc-poc-method-detail',ai.type+' · '+(ai.keyPreview||'无需 API Key')));}
-    else if(!ready)identity.append(el('small','xc-poc-method-detail',method.id==='soutijiang'?snapshot.soutijiangMethods.screenshot||snapshot.soutijiangMethods.solve?'请在题库配置中扫码登录搜题酱':'截图搜题和自动答题均已关闭':'请点击上方“题库配置”完成设置'));
+    else if(!ready)identity.append(el('small','xc-poc-method-detail',method.id==='soutijiang'?'请在题库配置中登录并开启此账号的题库及搜题方式':'请点击上方“题库配置”完成设置'));
     const copy=labels[method.id]?button('复制题库配置',async()=>{await bridge.copyQuestionBank({uid,id:method.id});status.textContent='已复制 '+methodName(method.id)+' 的完整配置。';}):null;
     const label=el('label','xc-poc-toggle'),toggle=el('input');toggle.type='checkbox';toggle.setAttribute('role','switch');toggle.setAttribute('aria-label','启用'+methodName(method.id));toggle.checked=ready&&method.enabled;toggle.disabled=!ready;toggle.title=ready?'启用或关闭此搜题方式；未启用的方式自动置底':'请先完成此方式的配置';toggle.onchange=()=>{method.enabled=toggle.checked;renderMethods();autosave();};label.append(toggle,el('span','',ready?'启用':'未配置'));
     const movement=el('span','xc-poc-movement'),move=to=>{methods=model.reorderSearchMethods(methods,method.id,shown[to].id);renderMethods();autosave();};
@@ -169,7 +170,7 @@
    const host=methodList.querySelector('[data-xc-method="soutijiang"] .xc-souti-usage');if(!host)return;
    host.replaceChildren();if(!soutiState){host.textContent='正在读取使用次数…';return;}const accounts=soutiState.accounts||[];
    if(!accounts.length){host.textContent='尚无已登录的搜题酱账号';return;}
-   for(const [index,row]of accounts.entries()){const value=el('span','',`${index+1}. ${row.remark||row.name||'搜题酱账号'}：截图搜题 ${row.screenshotUsed||0} 次 · 自动答题 ${row.solveUsed||0} 次`);value.title='本机今日成功请求次数，不是官方已扣或剩余额度；不包含官方插件自行搜题与其他设备用量。';host.append(value);const state=key=>row.enabled===false?'账号题库已停用':snapshot.soutijiangMethods[key]===false?'已关闭':row.methodRestrictions?.[key]?'权益受限':row[key+'Exhausted']?'今日额度耗尽':row.attention||row.blocked?'账号待处理':'已开启';host.append(el('span','xc-poc-method-detail','截图搜题：'+state('screenshot')+' · 自动答题：'+state('solve')));}
+   for(const [index,row]of accounts.entries()){const value=el('span','',`${index+1}. ${row.remark||row.name||'搜题酱账号'}：截图搜题 ${row.screenshotUsed||0} 次 · 自动答题 ${row.solveUsed||0} 次`);value.title='本机今日成功请求次数，不是官方已扣或剩余额度；不包含官方插件自行搜题与其他设备用量。';host.append(value);const state=key=>row.enabled===false?'账号题库已停用':(row.methods||snapshot.soutijiangMethods)[key]===false?'已关闭':row.methodRestrictions?.[key]?'权益受限':row[key+'Exhausted']?'今日额度耗尽':row.attention||row.blocked?'账号待处理':'已开启';host.append(el('span','xc-poc-method-detail','截图搜题：'+state('screenshot')+' · 自动答题：'+state('solve')));}
    host.prepend(el('strong','','本机今日成功次数'));
   }
   function renderScriptSelection(){const available=snapshot.browserScriptAvailability;if(!scriptTouched)scriptSwitch.checked=available.selected==='soutijiang';scriptSwitch.disabled=!available.canChoose;scriptOptions.dataset.selected=scriptSwitch.checked?'soutijiang':'ocs';scriptOptions.classList.toggle('is-disabled',scriptSwitch.disabled);scriptOptions.title=available.canChoose?'按账号选择，下次启动浏览器时生效。只切换 OCS 与官方搜题酱，保留其他用户脚本；搜题酱题库配置独立生效。':available.ocs?'仅安装了 OCS，安装大学搜题酱后可切换。':available.soutijiang?'仅安装了大学搜题酱，安装 OCS 脚本和脚本管理器后可切换。':'请先在应用中心安装脚本管理器及 OCS 脚本，或安装大学搜题酱。';}

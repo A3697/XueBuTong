@@ -102,7 +102,8 @@
   taskControls.append(node('strong','','星蝉任务 · 全部账号'),failedLabel,jump,visit);root.append(header,notice,taskControls,empty,grid);
   const views=new Map();let active=true,alive=true,dragUid=null,lastTick=0;
   const viewportObserver=new IntersectionObserver(entries=>{for(const entry of entries){const view=views.get(entry.target.dataset.accountUid);if(view){view.inViewport=entry.isIntersecting;if(entry.isIntersecting)followLogs(view);}}},{root:container,rootMargin:'0px'});
-  const layoutObserver=new ResizeObserver(()=>applyLayouts());layoutObserver.observe(grid);
+  let layoutWidth=-1;
+  const layoutObserver=new ResizeObserver(entries=>{const width=entries[0]?.contentRect.width;if(width!==layoutWidth){layoutWidth=width;applyLayouts();}});layoutObserver.observe(grid);
   const logSizeObserver=new ResizeObserver(entries=>{for(const entry of entries){const view=views.get(entry.target.closest('.fusion-monitor-card')?.dataset.accountUid);if(view)followLogs(view);}});
   root.style.setProperty('--fusion-columns',String(state.prefs.columns));
   const allowed=()=>alive&&active&&dashboardVisible();
@@ -156,7 +157,7 @@
    logs.textContent=view.logEmpty;return view;
   }
   function syncFollow(view){view.followButton.textContent=view.follow?'跟随：开':'跟随：关';view.followButton.setAttribute('aria-pressed',String(view.follow));view.followButton.title='翻看超过 20 条后关闭跟随；少量翻看时暂缓滚动，松开后恢复。';}
-  function followLogs(view){if(view.logFollower&&view.logFollower.enabled!==view.follow)view.logFollower.set(view.follow);view.logFollower?.update();}
+  function followLogs(view){if(!allowed()||!view.inViewport)return;if(view.logFollower&&view.logFollower.enabled!==view.follow)view.logFollower.set(view.follow);view.logFollower?.update();}
   function drawLogs(view,text){const content=text||view.logEmpty;if(view.logText!==content){const top=view.logs.scrollTop;view.logText=content;const lines=view.modeValue==='xingchan'&&view.lines.length?view.lines:content.split('\n');view.logs.replaceChildren(...lines.map(line=>node('div','fusion-log-entry',line)));view.logs.scrollTop=top;}followLogs(view);}
   async function clearLogs(uid,view){
    if(view.clearing)return;view.clearing=true;view.clearButton.disabled=true;view.logGeneration++;
@@ -170,13 +171,13 @@
    view.browserLogTail=(view.browserLogTail+incoming).replace(/\x1b\[[0-?]*[ -/]*[@-~]/g,'').replace(/\r\n?/g,'\n').split('\n').slice(-300).join('\n').slice(-200000);drawLogs(view,view.browserLogTail);
   }
   function reconcile(){
-   if(!alive||!allowed())return;const items=ordered(),wanted=new Set(items.map(item=>item.uid));empty.hidden=items.length>0;
-   root.dataset.columns=String(state.prefs.columns);root.style.setProperty('--fusion-columns',String(state.prefs.columns));toggle.checked=state.prefs.previewEnabled;columns.value=String(state.prefs.columns);
+   if(!alive||!allowed())return;const items=ordered(),wanted=new Set(items.map(item=>item.uid));empty.hidden=items.length>0;let layoutChanged=false;
+   toggle.checked=state.prefs.previewEnabled;columns.value=String(state.prefs.columns);
    for(const [uid,view]of views)if(!wanted.has(uid))disposeView(uid,view);
    let cursor=grid.firstElementChild;
    for(const item of items){
     let view=views.get(item.uid);if(view&&view.modeValue!==item.mode){disposeView(item.uid,view);view=null;}
-    if(!view){view=makeView(item);views.set(item.uid,view);viewportObserver.observe(view.card);logSizeObserver.observe(view.logs);}
+    if(!view){view=makeView(item);views.set(item.uid,view);viewportObserver.observe(view.card);logSizeObserver.observe(view.logs);layoutChanged=true;}
     const p=nativeProcess(item.uid),s=state.statuses.get(item.uid),isStar=item.mode==='xingchan';
     const activeStar=running(s),nativeLive=p?.status==='launched',nativeBusy=p&&['launching','closing'].includes(p.status),starBusy=state.operations.has(item.uid)||['starting','logging-in'].includes(s?.state);
     const current=isStar?s?.state||'stopped':nativeLive?'running':nativeBusy?'starting':'stopped';
@@ -196,7 +197,7 @@
     view.starStart.disabled=!canStartStar(item.uid);view.starStart.title=view.starStart.disabled?'请在自动登录配置中选择超星登录并补全账号信息':'';
     if(view.card!==cursor)grid.insertBefore(view.card,cursor);cursor=view.card.nextElementSibling;
    }
-   taskControls.hidden=!items.some(item=>item.mode==='xingchan'&&running(state.statuses.get(item.uid)));applyLayouts();updateVisibility();
+   taskControls.hidden=!items.some(item=>item.mode==='xingchan'&&running(state.statuses.get(item.uid)));if(layoutChanged)applyLayouts();updateVisibility();
   }
   function disposeView(uid,view){view.generation++;view.logGeneration++;if(view.followFrame)cancelAnimationFrame(view.followFrame);viewportObserver.unobserve(view.card);logSizeObserver.unobserve(view.logs);view.split?.dispose();view.heightHandle?.dispose();view.tasks?.dispose();view.logFollower?.dispose();view.image.removeAttribute('src');view.card.remove();views.delete(uid);}
   async function readLogs(uid,view){

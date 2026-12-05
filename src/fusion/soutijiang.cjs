@@ -7,6 +7,12 @@ const EXTENSION_ID='egfkhocobmgeafdbjbphhfdfbmlobgdc';
 const SUPPORTED_VERSION='1.17.6';
 const TYPE_NAMES={single:'单选题',multiple:'多选题',completion:'填空题',judgement:'判断题',short:'简答题'};
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+function confirmedLoginChannel(previous={},user={}){
+ if(!user.loggedIn)return '';
+ if(previous.status==='awaiting-login')return {'wechat-qr':'wechat','official-app-qr':'app'}[previous.loginMethod]||'';
+ // Do not attach the previous identity's channel to an imported/new login.
+ return user.providerUid===previous.providerUid&&['wechat','app'].includes(previous.loginChannel)?previous.loginChannel:'';
+}
 class SoutijiangError extends Error{
  constructor(code,message,status=502){super(message||code);this.name='SoutijiangError';this.code=code;this.status=status;}
 }
@@ -60,6 +66,12 @@ function normalizedAnswer(question,value){
  if(typeof value==='string'){
   value=plain(value).replace(/^(?:(?:正确|参考)?答案|选项)\s*[:：]\s*/u,'').trim();
   if(['completion','multiple'].includes(question.type)&&/^\[/.test(value)){try{const parsed=JSON.parse(value);if(Array.isArray(parsed))value=parsed;}catch{}}
+  // The official solver returns multiple blanks in option as "first # second".
+  // Require the declared count; never split a single blank (for example C#).
+  if(question.type==='completion'&&question.blankCount>1&&typeof value==='string'){
+   const parts=value.split(/\s+#\s+/).map(v=>v.trim());
+   if(parts.length===question.blankCount&&parts.every(Boolean))value=parts;
+  }
  }
  if(Array.isArray(value))value=value.map(item=>typeof item==='string'?plain(item):item);
  if(['single','multiple'].includes(question.type)){
@@ -157,13 +169,26 @@ function directEnvironment(){return Object.fromEntries(Object.entries(process.en
 function timeout(promise,ms,code='soutijiang_timeout'){
  let timer;return Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new SoutijiangError(code,'搜题酱请求超时，请稍后检查；不会自动重试')),ms);})]).finally(()=>clearTimeout(timer));
 }
-async function readOfficialQr(page){
+async function selectOfficialLoginChannel(page,channel='auto'){
+ if(!['auto','wechat','app'].includes(channel))throw new SoutijiangError('soutijiang_login_channel_invalid','请选择微信或搜题酱登录',400);
+ if(channel==='auto')return;
+ const selector='.login-provider-tabs [role="tab"], .login-provider-radios [role="radio"]';
+ const target=page.locator(selector).filter({hasText:channel==='wechat'?/微信/:/搜题酱|Wakeup/i}).first();
+ try{await target.waitFor({state:'visible',timeout:10000});await target.click({timeout:5000});}
+ catch{
+  // Some official experiment variants expose only App login. Do not change
+  // extension storage/experiment assignments to impersonate the other flow.
+  if(channel==='app'&&await page.locator('.login-container canvas').first().isVisible().catch(()=>false))return;
+  throw new SoutijiangError('soutijiang_login_channel_unavailable','官方页面暂未提供所选登录渠道，请选择另一渠道或打开官方登录窗口',409);
+ }
+}
+async function readOfficialQr(page,channel='auto'){
    await page.bringToFront();
    const deadline=Date.now()+25000;let previous='',stableSince=0,qrImage='',loginMethod='official-app-qr';
-   // Honor the official login experiment rather than switching accounts. Its
-   // WeChat QR lives in the provider's iframe; the App variant uses a canvas.
+   await selectOfficialLoginChannel(page,channel);
    while(Date.now()<deadline){
     for(const frame of page.frames()){
+     if(channel==='app')continue;
      if(!frame.url().startsWith('https://open.weixin.qq.com/'))continue;
      // Snapshot and pixels are read atomically. The official A/B flow can
      // replace the canvas/iframe; locator auto-waits used to hang on old nodes.
@@ -185,11 +210,24 @@ async function readOfficialQr(page){
      if(qrImage)break;
     }
     if(qrImage)break;
-    const current=await page.evaluate(()=>{
-     const canvas=document.querySelector('[class*="login"] canvas');if(!canvas||!canvas.getBoundingClientRect().width)return '';
-     if(canvas.width<50||canvas.height<50)return false;const pixels=canvas.getContext('2d')?.getImageData(0,0,canvas.width,canvas.height).data;if(!pixels)return false;
-     let dark=0;for(let i=0;i<pixels.length;i+=4)if(pixels[i+3]>128&&pixels[i]<96&&pixels[i+1]<96&&pixels[i+2]<96)dark++;
-     return dark>canvas.width*canvas.height*.05?canvas.toDataURL('image/png'):'';
+    // The current official App QR lives inside an open shadow root. Playwright
+    // locators pierce it; document.querySelector cannot see that canvas.
+    const current=channel==='wechat'?'':await page.locator('[class*="login"] canvas').evaluateAll(canvases=>{
+     for(const canvas of canvases){
+      if(!canvas.getBoundingClientRect().width||canvas.width<50||canvas.height<50)continue;
+      const pixels=canvas.getContext('2d')?.getImageData(0,0,canvas.width,canvas.height).data;if(!pixels)continue;
+      let dark=0;for(let i=0;i<pixels.length;i+=4)if(pixels[i+3]>128&&pixels[i]<96&&pixels[i+1]<96&&pixels[i+2]<96)dark++;
+      if(dark>canvas.width*canvas.height*.05){
+       // The official 140px canvas has no quiet zone. Keep its exact pixels,
+       // but include a white border when it is displayed outside the sidebar.
+       const output=document.createElement('canvas'),padding=16,scale=3;
+       output.width=(canvas.width+padding*2)*scale;output.height=(canvas.height+padding*2)*scale;
+       const ctx=output.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,output.width,output.height);ctx.imageSmoothingEnabled=false;
+       ctx.drawImage(canvas,padding*scale,padding*scale,canvas.width*scale,canvas.height*scale);
+       return output.toDataURL('image/png');
+      }
+     }
+     return '';
     }).catch(()=>'');
     if(current){
      if(current&&current===previous){if(stableSince&&Date.now()-stableSince>=1500){qrImage=current;break;}}
@@ -198,7 +236,7 @@ async function readOfficialQr(page){
     await wait(150);
    }
    if(!qrImage)throw new SoutijiangError('soutijiang_qr_unavailable','官方登录二维码未能生成，请稍后重试或在官方扩展中检查登录状态',503);
-   return {qrImage,loginMethod,message:loginMethod==='wechat-qr'?'请使用微信扫码；二维码由搜题酱官方扩展提供，微信与 App 账号权益独立。':'请使用大学搜题酱 App 扫码；二维码由官方扩展生成。'};
+   return {qrImage,loginMethod,message:loginMethod==='wechat-qr'?'请使用微信扫码；二维码由搜题酱官方扩展提供，微信与 App 账号权益独立。':'请打开大学搜题酱 App，在【我的】页面点击【扫一扫】并确认登录；二维码由官方扩展生成。'};
   }
 
 async function createChromeSession({root,profile,extension,chromium,visible=false,timeoutMs=20000}){
@@ -206,7 +244,7 @@ async function createChromeSession({root,profile,extension,chromium,visible=fals
  const context=await browserApi.launchPersistentContext(profile,{
   executablePath:path.join(root,'ocs-lab/resources/bin/chrome/chrome/chrome.exe'),
   headless:false,ignoreDefaultArgs:['--disable-extensions'],timeout:timeoutMs,
-  args:[...visible?[]:['--headless=new'],'--no-proxy-server','--no-first-run','--disable-component-update',`--disable-extensions-except=${extension.directory}`,`--load-extension=${extension.directory}`],
+  args:[...visible?[]:['--headless=new'],'--no-proxy-server','--no-first-run','--disable-component-update','--disk-cache-size=33554432','--media-cache-size=16777216',`--disable-extensions-except=${extension.directory}`,`--load-extension=${extension.directory}`],
   env:directEnvironment(),viewport:{width:900,height:700},acceptDownloads:false
  });
  try{
@@ -231,8 +269,8 @@ async function createChromeSession({root,profile,extension,chromium,visible=fals
    }
    return {loggedIn:false,providerUid:'',name:''};
   });}
-  async function showLogin(){await page.bringToFront();if(!(await user()).loggedIn)await message('getUserInfo',undefined,15000);}
-  async function loginQr(){if((await user()).loggedIn)return {};await showLogin();return readOfficialQr(page);}
+  async function showLogin(channel='auto'){await page.bringToFront();if(!(await user()).loggedIn){await message('getUserInfo',undefined,15000);await selectOfficialLoginChannel(page,channel);}}
+  async function loginQr(channel='auto'){if((await user()).loggedIn)return {};await showLogin();return readOfficialQr(page,channel);}
   async function screenshot(image,ms,ai=false){
    // Reuse the installed extension's own session/VC helpers and native SSE
    // router. Its current screenshot UI is ImageMessenger/category 257; the
@@ -369,22 +407,8 @@ class SoutijiangManager{
  profilePath(uid){return confined(this.root,this.profileFor?this.profileFor(uid):path.join(this.home,uid,'profile'));}
  prepareProfile(uid){
   const profile=this.profilePath(uid);fs.mkdirSync(profile,{recursive:true});
-  const file=confined(this.root,path.join(profile,'Local State'));let state={},original;
-  try{
-   try{original=fs.readFileSync(file,'utf8');}catch(error){if(error.code!=='ENOENT')throw error;}
-   if(original!==undefined)state=JSON.parse(original);
-   if(!state||typeof state!=='object'||Array.isArray(state)||(state.background_mode!==undefined&&(!state.background_mode||typeof state.background_mode!=='object'||Array.isArray(state.background_mode))))throw Error('invalid local state');
-  }catch{throw new SoutijiangError('soutijiang_profile_invalid','搜题酱辅助浏览器配置无法读取，原文件已保留，请检查后重试',500);}
-  if(state.background_mode?.enabled===false)return profile;
-  // Chrome 137 no longer implements --disable-background-mode. Set only this
-  // helper's local preference before launch; keep extensions and other state.
-  state.background_mode={...state.background_mode,enabled:false};
-  if(original!==undefined){
-   const backup=confined(this.root,file+'.xuebutong-background-backup');
-   try{fs.writeFileSync(backup,original,{encoding:'utf8',flag:'wx'});}catch(error){if(error.code!=='EEXIST')throw error;}
-  }
-  const temporary=confined(this.root,file+'.tmp-'+crypto.randomBytes(6).toString('hex'));
-  try{fs.writeFileSync(temporary,JSON.stringify(state),{encoding:'utf8',flag:'wx'});fs.renameSync(temporary,file);}finally{if(fs.existsSync(temporary))fs.unlinkSync(temporary);}
+  try{require('./browser-background-mode.cjs').disableBackgroundMode(profile);}
+  catch{throw new SoutijiangError('soutijiang_profile_invalid','搜题酱辅助浏览器配置无法读取，原文件已保留，请检查后重试',500);}
   return profile;
  }
  bindingKey(uid){return this.bindingKeyFor?this.bindingKeyFor(uid):uid;}
@@ -406,12 +430,12 @@ class SoutijiangManager{
  view(uid){
   uidOf(uid);const ext=this.extension(),state=this.states.get(uid)||{},day=dayKey(this.clock()),quota=this.quotas[state.providerUid]||{};
   const exhausted=quota.day===day&&quota.screenshot===true&&quota.solve===true;
-  return {uid,methods:this.methods(uid),methodRestrictions:{screenshot:state.methodRestrictions?.screenshot===true,solve:state.methodRestrictions?.solve===true},enabled:this.enabled(uid),configured:this.configured(uid),installed:ext.installed,version:ext.version,compatible:ext.compatible,loggedIn:state.loggedIn===true,name:state.name||'',status:state.status||'idle',phase:state.status||'idle',error:state.error||'',message:state.message||'',qrImage:state.qrImage||'',qrDataUrl:state.qrImage||'',loginMethod:state.loginMethod||'',screenshotExhausted:quota.day===day&&quota.screenshot===true,solveExhausted:quota.day===day&&quota.solve===true,screenshotRemaining:null,solveRemaining:null,disabledUntil:exhausted?new Date(Date.parse(day+'T00:00:00+08:00')+86400000).toISOString():null,blocked:state.blocked===true};
+  return {uid,methods:this.methods(uid),methodRestrictions:{screenshot:state.methodRestrictions?.screenshot===true,solve:state.methodRestrictions?.solve===true},enabled:this.enabled(uid),configured:this.configured(uid),installed:ext.installed,version:ext.version,compatible:ext.compatible,loggedIn:state.loggedIn===true,name:state.name||'',loginChannel:state.loginChannel||'',status:state.status||'idle',phase:state.status||'idle',error:state.error||'',message:state.message||'',qrImage:state.qrImage||'',qrDataUrl:state.qrImage||'',loginMethod:state.loginMethod||'',screenshotExhausted:quota.day===day&&quota.screenshot===true,solveExhausted:quota.day===day&&quota.solve===true,screenshotRemaining:null,solveRemaining:null,disabledUntil:exhausted?new Date(Date.parse(day+'T00:00:00+08:00')+86400000).toISOString():null,blocked:state.blocked===true};
  }
  async state(uid,{refresh=false,connect=false}={}){
   uidOf(uid);if(connect){try{return await this.probe(uid);}catch(error){if(!['soutijiang_extension_missing','soutijiang_extension_incompatible'].includes(error.code))throw error;this.states.set(uid,{...this.states.get(uid),status:'attention',error:error.code,message:error.message});return this.view(uid);}}const session=this.sessions.get(uid);
   if(session&&(refresh||this.clock()-(this.states.get(uid)?.checkedAt||0)>=3000)){
-   try{const user=await session.user(),old=this.states.get(uid)||{};this.setConfigured(uid,user.loggedIn===true);this.states.set(uid,{...old,...user,checkedAt:this.clock(),...(user.loggedIn?{qrImage:'',...(old.blocked||old.status==='attention'?{}:{status:'ready',error:'',message:''})}:old.status==='ready'?{status:'login-required',message:'请先扫码登录该账号的搜题酱'}:{})});}
+   try{const user=await session.user(),old=this.states.get(uid)||{};this.setConfigured(uid,user.loggedIn===true);this.states.set(uid,{...old,...user,loginChannel:confirmedLoginChannel(old,user),checkedAt:this.clock(),...(user.loggedIn?{qrImage:'',...(old.blocked||old.status==='attention'?{}:{status:'ready',error:'',message:''})}:old.status==='ready'?{status:'login-required',message:'请先扫码登录该账号的搜题酱'}:{})});}
    catch{this.states.set(uid,{...this.states.get(uid),loggedIn:false,status:'unavailable',error:'soutijiang_session_unavailable',message:'搜题酱辅助窗口已关闭，可通过连接检查恢复已保存的登录。'});}
   }
   return this.view(uid);
@@ -436,16 +460,17 @@ class SoutijiangManager{
   })();this.pending.set(uid,pending);
   try{return await pending;}finally{if(this.pending.get(uid)===pending)this.pending.delete(uid);}
  }
- async login(uid,{visible=false}={}){
+ async login(uid,{visible=false,channel='auto'}={}){
+  if(!['auto','wechat','app'].includes(channel))throw new SoutijiangError('soutijiang_login_channel_invalid','请选择微信或搜题酱登录',400);
   uidOf(uid);if(visible)await this.stop(uid);let session=await this.ensure(uid,{visible});
   await session.message('updateUserInfo',undefined,15000);
   const user=await session.user();this.setConfigured(uid,user.loggedIn===true);
-  if(user.loggedIn){this.states.set(uid,{...user,status:'ready',checkedAt:this.clock(),blocked:false});return this.view(uid);}
-  if(visible){await session.show?.();this.states.set(uid,{...user,status:'awaiting-login',loginMethod:'official-window',message:'已打开大学搜题酱官方登录窗口，请按窗口提示登录。',checkedAt:this.clock(),blocked:false});return this.view(uid);}
+  if(user.loggedIn){this.states.set(uid,{...user,loginChannel:confirmedLoginChannel(this.states.get(uid),user),status:'ready',message:'此账号已登录，无需重复登录。',checkedAt:this.clock(),blocked:false});return this.view(uid);}
+  if(visible){await session.show?.(channel);this.states.set(uid,{...user,status:'awaiting-login',loginMethod:'official-window',message:'已打开大学搜题酱官方登录窗口，请按窗口提示登录。',checkedAt:this.clock(),blocked:false});return this.view(uid);}
   // A second explicit Login click requests a fresh official QR. Polling state
   // never renews it or restarts the user's pending scan.
   if(this.states.get(uid)?.qrImage){await this.stop(uid);session=await this.ensure(uid);}
-  try{const qr=await session.loginQr();this.states.set(uid,{...user,...qr,status:'awaiting-login',checkedAt:this.clock(),blocked:false});return this.view(uid);}
+  try{const qr=await session.loginQr(channel);this.states.set(uid,{...user,...qr,status:'awaiting-login',checkedAt:this.clock(),blocked:false});return this.view(uid);}
   catch(error){await this.stop(uid);this.states.set(uid,{...user,status:'attention',error:error.code||'soutijiang_qr_unavailable',message:error.message||'官方二维码未能生成，请重新获取',checkedAt:this.clock()});throw error;}
  }
  markQuota(uid,method){
@@ -480,7 +505,7 @@ class SoutijiangManager{
   if(!question||!TYPE_NAMES[question.type]||typeof question.title!=='string'||!question.title.trim()||question.title.length>16000||!Array.isArray(question.options)||question.options.length>100||question.options.some(o=>!o||typeof o.label!=='string'||typeof o.text!=='string'||o.text.length>16000))throw new SoutijiangError('soutijiang_question_invalid','搜题酱题目格式无效',400);
   if(this.states.get(uid)?.blocked){const state=this.states.get(uid);if(state.error==='soutijiang_answer_restricted'){const method=this.view(uid).screenshotExhausted?'solve':'screenshot';this.restrictMethod(uid,method);}else throw new SoutijiangError('soutijiang_verification_required',state.message||'搜题酱要求本人处理，已停止自动请求',409);}
   const methods=this.methods(uid);if(!methods.screenshot&&!methods.solve)throw new SoutijiangError('soutijiang_methods_disabled','截图搜题和自动答题均已关闭',409);
-  const session=await this.ensure(uid),user=await session.user();this.setConfigured(uid,user.loggedIn===true);this.states.set(uid,{...this.states.get(uid),...user,checkedAt:this.clock()});
+  const session=await this.ensure(uid),user=await session.user();this.setConfigured(uid,user.loggedIn===true);this.states.set(uid,{...this.states.get(uid),...user,loginChannel:confirmedLoginChannel(this.states.get(uid),user),checkedAt:this.clock()});
   if(!user.loggedIn)throw new SoutijiangError('soutijiang_login_required','请先扫码登录该账号的搜题酱',409);
   const status=this.view(uid),restricted=()=>this.states.get(uid)?.methodRestrictions||{};
   const unavailable=()=>{if(Object.keys(methods).some(method=>methods[method]&&restricted()[method]))return new SoutijiangError('soutijiang_answer_restricted','已启用的搜题方式均不可用，请检查官方权益或启用其他方式',409);return new SoutijiangError('soutijiang_daily_exhausted','已启用的搜题方式今日额度已耗尽，今日跳过',429);};
@@ -514,7 +539,11 @@ class SoutijiangManager{
    if(result){const action=classifyError(result);if(action==='quota')this.markQuota(uid,'screenshot');else throw this.providerError(uid,result,action);}
   }
   if(!methods.solve||this.view(uid).solveExhausted||restricted().solve)throw screenshotError||unavailable();
-  const data={base64:image,historyResult:'',questionText:plain(question.title),options:question.options.map(o=>o.label+'. '+plain(o.text)),questionType:TYPE_NAMES[question.type],blankNum:question.blankCount||0,llmType:(question.images||[]).length?'img':'',courseName:String(question.courseName||''),questionFrom:'',index:0};
+  const options=question.options.map(o=>o.label+'. '+plain(o.text));
+  // The official extension includes choices in questionText as well as options.
+  // A stem alone can match another question with a different choice order.
+  const hasImages=(question.images||[]).length||require('./question-images.cjs').imageUrls([question.title,...question.options.map(o=>o.text)].join('\n')).length;
+  const data={base64:image,historyResult:'',questionText:[plain(question.title),...options].join('\n'),options,questionType:TYPE_NAMES[question.type],blankNum:question.blankCount||0,llmType:hasImages?'img':'',courseName:String(question.courseName||''),questionFrom:'',index:0};
   let result;try{result=parseSolve(question,await this.request(uid,session,'SolveExercise',data,ms));}catch(error){if(error.code==='soutijiang_answer_restricted')this.restrictMethod(uid,'solve');throw error;}
   if(result.kind){this.markUsage(uid,'solve');this.states.set(uid,{...this.states.get(uid),status:'ready',error:'',message:''});return result;}
   const action=classifyError(result);if(action==='quota'){this.markQuota(uid,'solve');throw unavailable();}throw this.providerError(uid,result,action);

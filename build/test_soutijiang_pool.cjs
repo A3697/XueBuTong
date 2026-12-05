@@ -5,6 +5,74 @@ const question={type:'single',title:'一加一等于多少？',options:[{label:'
 const hit={message:{errNo:0,list:[{question:question.title,answer:'2'}]}};
 const empty=()=>({schema:1,storage:{},cookies:[]});
 const login=id=>({schema:1,storage:{college_ai_userInfo:JSON.stringify({uid:id,nickname:'用户 '+id}),college_ai_dxuss:JSON.stringify('private-'+id),college_ai_sourceAppId:'"collegepcpi"'},cookies:[{name:'DXUSS',value:'private-'+id,domain:'passport.daxuesoutijiang.com',path:'/',secure:true,httpOnly:true,sameSite:'no_restriction'}]});
+
+test('search methods belong to each bank login, retain legacy defaults and survive reload',async t=>{
+ const f=fixture(t);f.profiles.A.soutijiangMethods={screenshot:true,solve:false};f.seed('A','default','one');await f.pool.state('A',{connect:true});const second=await f.add('A','two');
+ const key=f.pool.view('A').connectionKey;
+ await f.pool.change('A',{action:'set-methods',id:second,methods:{screenshot:false,solve:true}});
+ assert.notEqual(f.pool.view('A').connectionKey,key);assert.deepEqual(f.pool.methods('A','default'),{screenshot:true,solve:false});assert.deepEqual(f.pool.methods('A',second),{screenshot:false,solve:true});assert.deepEqual(f.pool.methods('B','default'),{screenshot:true,solve:true});
+ const reload=f.reload();assert.deepEqual(reload.methods('A',second),{screenshot:false,solve:true});assert.equal(reload.definition('A').items[0].methods,undefined);
+ assert.deepEqual(Accounts.normalize(JSON.parse(JSON.stringify(reload.definition('A')))),reload.definition('A'));
+ await assert.rejects(f.pool.change('A',{action:'set-methods',id:second}),/缺少/);await assert.rejects(f.pool.change('A',{action:'set-methods',id:second,methods:{screenshot:1,solve:false}}),/布尔/);
+});
+
+test('quota fallback uses each login methods and does not report disabled logins as exhausted',async t=>{
+ const f=fixture(t);f.seed('A','default','one');const second=await f.add('A','two');
+ await f.pool.change('A',{action:'set-methods',id:'default',methods:{screenshot:true,solve:false}});await f.pool.change('A',{action:'set-methods',id:second,methods:{screenshot:false,solve:true}});
+ f.replies.set('one',[{message:{errNo:1},transport:{errstr:'今日截图搜题次数已耗尽'}}]);f.replies.set('two',[{errNo:0,result:{answer:'2'}}]);
+ assert.equal((await f.pool.query('A',question)).answer,'A');assert.deepEqual(f.calls,[{id:'one',type:'screenshot'},{id:'two',type:'SolveExercise'}]);
+ for(const id of ['default',second])await f.pool.change('A',{action:'set-methods',id,methods:{screenshot:false,solve:false}});
+ assert.equal(f.pool.configured('A'),false);await assert.rejects(f.pool.query('A',question),e=>e.code==='soutijiang_accounts_disabled');assert.equal(f.calls.length,2);
+});
+test('auth failure disables the bank persistently, including duplicates, but not another learning account',async t=>{
+ const f=fixture(t);f.seed('A','default','one');await f.pool.state('A',{connect:true});const other=await f.add('A','one');f.seed('B','default','one');await f.pool.state('B',{connect:true});
+ f.pool.markAttention('A','default','soutijiang_login_required');assert(f.pool.rows('A').every(row=>!row.enabled));assert.equal(f.pool.rows('B')[0].enabled,true);
+ await assert.rejects(f.pool.change('A',{action:'set-enabled',id:other,enabled:true}),/重新登录/);
+ const reload=f.reload();assert(reload.rows('A').every(row=>!row.enabled));assert.equal(reload.rows('B')[0].enabled,true);
+});
+test('confirmed quota and a single method restriction keep the bank switch on',async t=>{
+ const f=fixture(t);f.seed('A','default','one');f.replies.set('one',[{message:{errNo:4002}},{errNo:4002}]);await assert.rejects(f.pool.query('A',question));assert.equal(f.pool.rows('A')[0].enabled,true);
+});
+test('duplicate identity is reported without copying or deleting either login',async t=>{
+ const f=fixture(t);f.seed('A','default','one');await f.pool.state('A',{connect:true});const id=await f.add('A','one');
+ assert.equal(f.pool.view('A',id).duplicate.id,'default');assert.equal(f.pool.definition('A').items.length,2);assert.notEqual(f.pool.profile('A',id),f.pool.profile('A','default'));
+ f.seed('B','default','one');await f.pool.state('B',{connect:true});assert.equal(f.pool.view('B').duplicate,null);
+});
+test('both explicit login channels reach the official session without automatic fallback',async t=>{
+ const f=fixture(t),factory=f.pool.engine.sessionFactory,channels=[];
+ f.pool.engine.sessionFactory=async options=>{const session=await factory(options);session.loginQr=async channel=>{channels.push(channel);return {qrImage:'data:image/png;base64,Zml4dHVyZQ==',loginMethod:channel};};return session;};
+ for(const channel of ['wechat','app']){const result=await f.pool.login('A',{channel});assert.equal(result.phase,'awaiting-login');assert.equal(result.loginMethod,channel);}
+ assert.deepEqual(channels,['wechat','app']);await assert.rejects(f.pool.login('A',{channel:'unknown'}),e=>e.code==='soutijiang_login_channel_invalid');
+});
+
+for(const channel of ['wechat','app'])test(`confirmed ${channel} channel survives reload and is cleared for a different identity`,async t=>{
+ const f=fixture(t),factory=f.pool.engine.sessionFactory;
+ f.pool.engine.sessionFactory=async options=>{const session=await factory(options);session.loginQr=async()=>({qrImage:'data:image/png;base64,Zml4dHVyZQ==',loginMethod:channel==='wechat'?'wechat-qr':'official-app-qr'});return session;};
+ await f.pool.login('A',{channel});assert.equal(f.pool.saved.A.default.loginChannel,'');
+ f.seed('A','default','one');await f.pool.state('A',{refresh:true});
+ assert.equal(f.pool.view('A').accounts[0].loginChannel,channel);
+ // Choosing another channel while already logged in cannot relabel that login.
+ await f.pool.login('A',{channel:channel==='wechat'?'app':'wechat'});
+ assert.equal(f.pool.rows('A')[0].loginChannel,channel);
+ await f.pool.stop('A');const reload=f.reload();assert.equal(reload.rows('A')[0].loginChannel,channel);
+ await reload.state('A',{connect:true});assert.equal(reload.view('A').accounts[0].loginChannel,channel);
+ f.seed('A','default','different');await reload.state('A',{refresh:true});
+ assert.equal(reload.rows('A')[0].loginChannel,'');assert.equal(reload.saved.A.default.loginChannel,'');
+});
+
+test('legacy and unobserved official-window logins keep an unknown channel',async t=>{
+ const f=fixture(t);f.seed('A','default','one');await f.pool.state('A',{connect:true});
+ assert.equal(f.pool.rows('A')[0].loginChannel,'');
+ await f.pool.logout('A');await f.pool.login('A',{visible:true,channel:'wechat'});
+ f.seed('A','default','two');await f.pool.state('A',{refresh:true});assert.equal(f.pool.rows('A')[0].loginChannel,'');
+});
+test('idle helper releases memory and reopens saved login; scans and active queries stay alive',async t=>{
+ const f=fixture(t);f.pool.idleMs=35;f.seed('A','default','one');await f.pool.state('A',{connect:true});const initial=f.pool.engine.sessions.get('A');
+ await new Promise(r=>setTimeout(r,80));assert(initial.closed());assert.equal(f.pool.engine.sessions.has('A'),false);assert.equal(f.pool.rows('A')[0].configured,true);
+ assert.equal((await f.pool.query('A',question)).answer,'A');const active=f.pool.engine.sessions.get('A');let finish;f.replies.set('one',[()=>new Promise(r=>{finish=r;})]);
+ const pending=f.pool.query('A',{...question,title:'active query'});await new Promise(r=>setTimeout(r,80));assert.equal(active.closed(),false);finish(structuredClone(hit));await pending;
+ await f.pool.logout('A');await f.pool.login('A',{channel:'app'});const scanning=f.pool.engine.sessions.get('A');await new Promise(r=>setTimeout(r,80));assert.equal(scanning.closed(),false);
+});
 test('new unlogged account has no implicit slot; verified legacy login survives migration',async t=>{
  const f=fixture(t);delete f.profiles.A.soutijiangAccounts;
  assert.deepEqual(Accounts.normalize(undefined),{items:[]});assert.deepEqual(f.pool.view('A').accounts,[]);
@@ -377,13 +445,13 @@ test('account probe and old browser heartbeats cannot clear the skip; a successf
  await f.pool.state('A',{connect:true,refresh:true});assert(f.pool.attention.find('A','default'));const ticket=f.pool.ticket('A');const shared=await f.pool.exchange(ticket.token,{snapshot:login('one'),revision:0});assert(f.pool.attention.find('A','default'));
  await f.pool.exchange(ticket.token,{snapshot:login('one'),revision:shared.revision});assert(f.pool.attention.find('A','default'));
  const waiting=await f.pool.login('A',{slotId:'default',visible:true});assert.equal(waiting.loggedIn,false);assert.equal(waiting.phase,'awaiting-login');assert(f.pool.attention.find('A','default'));
- f.seed('A','default','one');await f.pool.refreshRecoveries();assert.equal(f.pool.attention.find('A','default'),undefined);assert.equal((await f.pool.query('A',question)).answer,'A');
+ f.seed('A','default','one');await f.pool.refreshRecoveries();assert.equal(f.pool.attention.find('A','default'),undefined);assert.equal(f.pool.rows('A')[0].enabled,false);await f.pool.change('A',{action:'set-enabled',id:'default',enabled:true});assert.equal((await f.pool.query('A',question)).answer,'A');
 });
 
 test('fresh same-identity browser credentials recover a skipped login, but nickname refresh does not',async t=>{
  const f=fixture(t);f.seed('A','default','one');const ticket=f.pool.ticket('A'),first=await f.pool.exchange(ticket.token,{snapshot:login('one'),revision:0});f.replies.set('one',[{message:{errNo:410004}}]);await assert.rejects(f.pool.query('A',question));
  const renamed=login('one');renamed.storage.college_ai_userInfo=JSON.stringify({uid:'one',nickname:'renamed'});const next=await f.pool.exchange(ticket.token,{snapshot:renamed,revision:first.revision});assert(f.pool.attention.find('A','default'));
- const fresh=login('one');fresh.storage.college_ai_dxuss='"new-official-login"';fresh.cookies[0].value='new-official-login';await f.pool.exchange(ticket.token,{snapshot:fresh,revision:next.revision});assert.equal(f.pool.attention.find('A','default'),undefined);assert.equal((await f.pool.query('A',question)).answer,'A');
+ const fresh=login('one');fresh.storage.college_ai_dxuss='"new-official-login"';fresh.cookies[0].value='new-official-login';await f.pool.exchange(ticket.token,{snapshot:fresh,revision:next.revision});assert.equal(f.pool.attention.find('A','default'),undefined);assert.equal(f.pool.rows('A')[0].enabled,false);await f.pool.change('A',{action:'set-enabled',id:'default',enabled:true});assert.equal((await f.pool.query('A',question)).answer,'A');
 });
 
 test('duplicate saved identities are not retried when one login requires attention',async t=>{

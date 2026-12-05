@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "revision": "2.6.1-compat-runtime-1203-r8",
+  "revision": "2.6.2-search-context-1205-r19",
   "baseVersion": "5.4.0",
   "baseUpstreamSha256": "3aa9cf73a557647302ba04ac4715969c464cba83d9f85294e1e1421e6bcbf810",
   "description": "Keep official source immutable. Apply only uniquely matched compatibility anchors to a generated runtime copy; reject conflicts instead of omitting existing features.",
@@ -88,7 +88,7 @@
     {
       "id": "manual-material-before-cache",
       "before": "      const titleImages = titleResult.images;\n      return await BackgroundProject.scripts.data.methods.searchAnswerInCaches(title, async () => {",
-      "after": "      const manualType = ctx.type || ({0:\"single\",1:\"multiple\",3:\"judgement\"})[elements2.type?.[0]?.value];\n      const manualReason = globalThis.XBTManualMaterials.reason(title, manualType);\n      if (manualReason) {\n        ctx.fusionManualRequired = manualReason;\n        lib.$message.warn({content:\"待人工处理：\" + manualReason,duration:10});\n        throw new Error(\"待人工处理：\" + manualReason);\n      }\n      const titleImages = titleResult.images;\n      return await BackgroundProject.scripts.data.methods.searchAnswerInCaches(title, async () => {"
+      "after": "      const manualType = ctx.type || ({0:\"single\",1:\"multiple\",3:\"judgement\"})[elements2.type?.[0]?.value];\n      const manualReason = globalThis.XBTManualMaterials.reason(title, manualType);\n      if (manualReason) {\n        ctx.fusionManualRequired = manualReason;\n        lib.$message.warn({content:\"待人工处理：\" + manualReason,duration:10});\n        throw new Error(\"待人工处理：\" + manualReason);\n      }\n      const titleImages = titleResult.images;\n      const fusionContext=lib.$store.get(\"fusion.managedAnswers\")===true?JSON.stringify({type:ctx.type,options:(elements2.options||[]).filter(Boolean).map(option=>extractTextWithImages(option).text),courseName:globalThis.XBTExtraTasks?.courseName?.()||\"\",wrappers:CommonProject.scripts.settings.cfg.answererWrappers}):undefined;\n      const contextSearch=async search=>{\n        const infos=await search();\n        if(fusionContext)for(const info of infos)for(const result of info.results)result.extra_data={...result.extra_data,fusionContext};\n        return infos;\n      };\n      return await BackgroundProject.scripts.data.methods.searchAnswerInCaches(title, () => contextSearch(async () => {"
     },
     {
       "id": "manual-material-no-form-submit",
@@ -104,6 +104,66 @@
       "id": "manual-material-homework-stay-on-question",
       "before": "          await worker.doWork({ enable_debug: BackgroundProject.scripts.dev.cfg.enable_answerer_debug });\n          lib.$message.info({ content: \"已完成，即将下一题\", duration: 0 });",
       "after": "          const results = await worker.doWork({ enable_debug: BackgroundProject.scripts.dev.cfg.enable_answerer_debug });\n          if (fusionStopForManual(results)) return;\n          lib.$message.info({ content: \"已完成，即将下一题\", duration: 0 });"
+    },
+    {
+      "id": "context-cache-merge",
+      "before": "c.title === item.title && c.answer === item.answer",
+      "after": "c.title === item.title && c.answer === item.answer && c.fusionContext === item.fusionContext"
+    },
+    {
+      "id": "context-cache-size",
+      "before": "byteLengthOf(item.title) + byteLengthOf(item.answer) <=",
+      "after": "byteLengthOf(item.title) + byteLengthOf(item.answer) + byteLengthOf(item.fusionContext || \"\") <="
+    },
+    {
+      "id": "context-cache-budget",
+      "before": "byteLengthOf(localQuestionCaches[i].title) + byteLengthOf(localQuestionCaches[i].answer);",
+      "after": "byteLengthOf(localQuestionCaches[i].title) + byteLengthOf(localQuestionCaches[i].answer) + byteLengthOf(localQuestionCaches[i].fusionContext || \"\");"
+    },
+    {
+      "id": "context-cache-find",
+      "before": "function findInLocalQuestionCaches(title) {",
+      "after": "function findInLocalQuestionCaches(title, fusionContext) {"
+    },
+    {
+      "id": "context-cache-match",
+      "before": "if (cache.title.trim() === title.trim()) {",
+      "after": "if (cache.title.trim() === title.trim() && (!fusionContext || cache.fusionContext === fusionContext)) {"
+    },
+    {
+      "id": "context-cache-metadata",
+      "before": "extra_data: { ai: cache.ai, cache: true }",
+      "after": "extra_data: { ai: cache.ai, cache: true, fusionContext: cache.fusionContext }"
+    },
+    {
+      "id": "context-cache-save",
+      "before": "title: r.question,\n                      answer: res[1],",
+      "after": "title: r.question,\n                      answer: res[1],\n                      fusionContext: res[2]?.fusionContext,"
+    },
+    {
+      "id": "context-cache-method",
+      "before": "searchAnswerInCaches: async (title, whenSearchEmpty) => {",
+      "after": "searchAnswerInCaches: async (title, whenSearchEmpty, fusionContext) => {"
+    },
+    {
+      "id": "context-cache-lookup",
+      "before": "const results = lib.$gm.isInGMContext() === false ? findInLocalQuestionCaches(title) : JSON.parse(await questionCacheTopStore.search(title) || \"[]\");",
+      "after": "const results = lib.$gm.isInGMContext() === false ? findInLocalQuestionCaches(title, fusionContext) : JSON.parse(await questionCacheTopStore.search(title, fusionContext) || \"[]\");"
+    },
+    {
+      "id": "context-cache-close",
+      "before": "        return searchInfos;\n      });\n    };\n  }\n  function workPreCheckMessage",
+      "after": "        return searchInfos;\n      }), fusionContext);\n    };\n  }\n  function workPreCheckMessage"
+    },
+    {
+      "id": "context-legacy-top-args",
+      "before": "search: lib.cors.defineTopFunction((title) => {",
+      "after": "search: lib.cors.defineTopFunction((title, fusionContext) => {"
+    },
+    {
+      "id": "context-legacy-top-call",
+      "before": "JSON.stringify(findInLocalQuestionCaches(title))",
+      "after": "JSON.stringify(findInLocalQuestionCaches(title, fusionContext))"
     }
   ],
   "versions": {
@@ -196,7 +256,7 @@
       {
         "id": "manual-material-before-cache",
         "before": "      const titleImages = titleResult.images;\n      return await BackgroundProject.scripts.data.methods.searchAnswerInCaches(title, async () => {",
-        "after": "      const manualType = ctx.type || ({0:\"single\",1:\"multiple\",3:\"judgement\"})[elements2.type?.[0]?.value];\n      const manualReason = globalThis.XBTManualMaterials.reason(title, manualType);\n      if (manualReason) {\n        ctx.fusionManualRequired = manualReason;\n        lib.$message.warn({content:\"待人工处理：\" + manualReason,duration:10});\n        throw new Error(\"待人工处理：\" + manualReason);\n      }\n      const titleImages = titleResult.images;\n      return await BackgroundProject.scripts.data.methods.searchAnswerInCaches(title, async () => {"
+        "after": "      const manualType = ctx.type || ({0:\"single\",1:\"multiple\",3:\"judgement\"})[elements2.type?.[0]?.value];\n      const manualReason = globalThis.XBTManualMaterials.reason(title, manualType);\n      if (manualReason) {\n        ctx.fusionManualRequired = manualReason;\n        lib.$message.warn({content:\"待人工处理：\" + manualReason,duration:10});\n        throw new Error(\"待人工处理：\" + manualReason);\n      }\n      const titleImages = titleResult.images;\n      const fusionContext=lib.$store.get(\"fusion.managedAnswers\")===true?JSON.stringify({type:ctx.type,options:(elements2.options||[]).filter(Boolean).map(option=>extractTextWithImages(option).text),courseName:globalThis.XBTExtraTasks?.courseName?.()||\"\",wrappers:CommonProject.scripts.settings.cfg.answererWrappers}):undefined;\n      const contextSearch=async search=>{\n        const infos=await search();\n        if(fusionContext)for(const info of infos)for(const result of info.results)result.extra_data={...result.extra_data,fusionContext};\n        return infos;\n      };\n      return await BackgroundProject.scripts.data.methods.searchAnswerInCaches(title, () => contextSearch(async () => {"
       },
       {
         "id": "manual-material-no-form-submit",
@@ -212,6 +272,56 @@
         "id": "manual-material-homework-stay-on-question",
         "before": "          await worker.doWork({ enable_debug: BackgroundProject.scripts.dev.cfg.enable_answerer_debug });\n          lib.$message.info({ content: \"已完成，即将下一题\", duration: 0 });",
         "after": "          const results = await worker.doWork({ enable_debug: BackgroundProject.scripts.dev.cfg.enable_answerer_debug });\n          if (fusionStopForManual(results)) return;\n          lib.$message.info({ content: \"已完成，即将下一题\", duration: 0 });"
+      },
+      {
+        "id": "context-cache-merge",
+        "before": "c.title === item.title && c.answer === item.answer",
+        "after": "c.title === item.title && c.answer === item.answer && c.fusionContext === item.fusionContext"
+      },
+      {
+        "id": "context-cache-size",
+        "before": "byteLengthOf(item.title) + byteLengthOf(item.answer) <=",
+        "after": "byteLengthOf(item.title) + byteLengthOf(item.answer) + byteLengthOf(item.fusionContext || \"\") <="
+      },
+      {
+        "id": "context-cache-budget",
+        "before": "byteLengthOf(caches2[i].title) + byteLengthOf(caches2[i].answer);",
+        "after": "byteLengthOf(caches2[i].title) + byteLengthOf(caches2[i].answer) + byteLengthOf(caches2[i].fusionContext || \"\");"
+      },
+      {
+        "id": "context-cache-find",
+        "before": "function findInQuestionCaches(caches2, title) {",
+        "after": "function findInQuestionCaches(caches2, title, fusionContext) {"
+      },
+      {
+        "id": "context-cache-match",
+        "before": "if (cache.title.trim() === title.trim()) {",
+        "after": "if (cache.title.trim() === title.trim() && (!fusionContext || cache.fusionContext === fusionContext)) {"
+      },
+      {
+        "id": "context-cache-metadata",
+        "before": "extra_data: { ai: cache.ai, cache: true }",
+        "after": "extra_data: { ai: cache.ai, cache: true, fusionContext: cache.fusionContext }"
+      },
+      {
+        "id": "context-cache-save",
+        "before": "title: r.question,\n                      answer: res[1],",
+        "after": "title: r.question,\n                      answer: res[1],\n                      fusionContext: res[2]?.fusionContext,"
+      },
+      {
+        "id": "context-cache-method",
+        "before": "searchAnswerInCaches: async (title, whenSearchEmpty) => {",
+        "after": "searchAnswerInCaches: async (title, whenSearchEmpty, fusionContext) => {"
+      },
+      {
+        "id": "context-cache-lookup",
+        "before": "findInQuestionCaches(caches2, title);",
+        "after": "findInQuestionCaches(caches2, title, fusionContext);"
+      },
+      {
+        "id": "context-cache-close",
+        "before": "        return searchInfos;\n      });\n    };\n  }\n  function workPreCheckMessage",
+        "after": "        return searchInfos;\n      }), fusionContext);\n    };\n  }\n  function workPreCheckMessage"
       }
     ],
     "5.6.8": [
@@ -303,7 +413,7 @@
       {
         "id": "manual-material-before-cache",
         "before": "      const titleImages = titleResult.images;\n      return await BackgroundProject.scripts.data.methods.searchAnswerInCaches(title, async () => {",
-        "after": "      const manualType = ctx.type || ({0:\"single\",1:\"multiple\",3:\"judgement\"})[elements2.type?.[0]?.value];\n      const manualReason = globalThis.XBTManualMaterials.reason(title, manualType);\n      if (manualReason) {\n        ctx.fusionManualRequired = manualReason;\n        lib.$message.warn({content:\"待人工处理：\" + manualReason,duration:10});\n        throw new Error(\"待人工处理：\" + manualReason);\n      }\n      const titleImages = titleResult.images;\n      return await BackgroundProject.scripts.data.methods.searchAnswerInCaches(title, async () => {"
+        "after": "      const manualType = ctx.type || ({0:\"single\",1:\"multiple\",3:\"judgement\"})[elements2.type?.[0]?.value];\n      const manualReason = globalThis.XBTManualMaterials.reason(title, manualType);\n      if (manualReason) {\n        ctx.fusionManualRequired = manualReason;\n        lib.$message.warn({content:\"待人工处理：\" + manualReason,duration:10});\n        throw new Error(\"待人工处理：\" + manualReason);\n      }\n      const titleImages = titleResult.images;\n      const fusionContext=lib.$store.get(\"fusion.managedAnswers\")===true?JSON.stringify({type:ctx.type,options:(elements2.options||[]).filter(Boolean).map(option=>extractTextWithImages(option).text),courseName:globalThis.XBTExtraTasks?.courseName?.()||\"\",wrappers:CommonProject.scripts.settings.cfg.answererWrappers}):undefined;\n      const contextSearch=async search=>{\n        const infos=await search();\n        if(fusionContext)for(const info of infos)for(const result of info.results)result.extra_data={...result.extra_data,fusionContext};\n        return infos;\n      };\n      return await BackgroundProject.scripts.data.methods.searchAnswerInCaches(title, () => contextSearch(async () => {"
       },
       {
         "id": "manual-material-no-form-submit",
@@ -319,6 +429,56 @@
         "id": "manual-material-homework-stay-on-question",
         "before": "          await worker.doWork({ enable_debug: BackgroundProject.scripts.dev.cfg.enable_answerer_debug });\n          lib.$message.info({ content: \"已完成，即将下一题\", duration: 0 });",
         "after": "          const results = await worker.doWork({ enable_debug: BackgroundProject.scripts.dev.cfg.enable_answerer_debug });\n          if (fusionStopForManual(results)) return;\n          lib.$message.info({ content: \"已完成，即将下一题\", duration: 0 });"
+      },
+      {
+        "id": "context-cache-merge",
+        "before": "c.title === item.title && c.answer === item.answer",
+        "after": "c.title === item.title && c.answer === item.answer && c.fusionContext === item.fusionContext"
+      },
+      {
+        "id": "context-cache-size",
+        "before": "byteLengthOf(item.title) + byteLengthOf(item.answer) <=",
+        "after": "byteLengthOf(item.title) + byteLengthOf(item.answer) + byteLengthOf(item.fusionContext || \"\") <="
+      },
+      {
+        "id": "context-cache-budget",
+        "before": "byteLengthOf(caches2[i].title) + byteLengthOf(caches2[i].answer);",
+        "after": "byteLengthOf(caches2[i].title) + byteLengthOf(caches2[i].answer) + byteLengthOf(caches2[i].fusionContext || \"\");"
+      },
+      {
+        "id": "context-cache-find",
+        "before": "function findInQuestionCaches(caches2, title) {",
+        "after": "function findInQuestionCaches(caches2, title, fusionContext) {"
+      },
+      {
+        "id": "context-cache-match",
+        "before": "if (cache.title.trim() === title.trim()) {",
+        "after": "if (cache.title.trim() === title.trim() && (!fusionContext || cache.fusionContext === fusionContext)) {"
+      },
+      {
+        "id": "context-cache-metadata",
+        "before": "extra_data: { ai: cache.ai, cache: true }",
+        "after": "extra_data: { ai: cache.ai, cache: true, fusionContext: cache.fusionContext }"
+      },
+      {
+        "id": "context-cache-save",
+        "before": "title: r.question,\n                      answer: res[1],",
+        "after": "title: r.question,\n                      answer: res[1],\n                      fusionContext: res[2]?.fusionContext,"
+      },
+      {
+        "id": "context-cache-method",
+        "before": "searchAnswerInCaches: async (title, whenSearchEmpty) => {",
+        "after": "searchAnswerInCaches: async (title, whenSearchEmpty, fusionContext) => {"
+      },
+      {
+        "id": "context-cache-lookup",
+        "before": "findInQuestionCaches(caches2, title);",
+        "after": "findInQuestionCaches(caches2, title, fusionContext);"
+      },
+      {
+        "id": "context-cache-close",
+        "before": "        return searchInfos;\n      });\n    };\n  }\n  function workPreCheckMessage",
+        "after": "        return searchInfos;\n      }), fusionContext);\n    };\n  }\n  function workPreCheckMessage"
       }
     ]
   },

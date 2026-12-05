@@ -6,6 +6,17 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'src/fusion'))
 import video_speed_policy as policy
 
 class RawCardPermissionTests(unittest.TestCase):
+    def test_raw_audio_before_official_hydration_and_lazy_src(self):
+        data={'objectid':'synthetic-object','_jobid':'synthetic-job'}
+        for src,expected in [('', 'allowed'),(' _src="/ananas/modules/audio/index_new.html"','allowed'),(' src="/ananas/modules/audio/future.html"','unknown')]:
+            text='<iframe module="insertaudio" class="ans-module ans-insertaudio-retract"'+src+' data="'+html.escape(json.dumps(data),quote=True)+'"></iframe>'
+            point=SimpleNamespace(extra={'property':data,'job_id':'synthetic-job','is_job':True})
+            point.extra[policy.POLICY_KEY]=policy._metadata({'defaults':{},'control':True,policy.CARD_KEY:policy._frames(text)},point)
+            self.assertEqual(policy.permission(point)[0],expected)
+        data['doublespeed']=0
+        text='<iframe module="insertaudio" data="'+html.escape(json.dumps(data),quote=True)+'"></iframe>'
+        point.extra[policy.POLICY_KEY]=policy._metadata({'defaults':{},'control':True,policy.CARD_KEY:policy._frames(text)},point)
+        self.assertEqual(policy.permission(point)[0],'disallowed')
     def audio(self, flag='missing', player='index_new.html', control=True, job=True):
         prop={'objectid':'synthetic-object','name':'fixture.mp3'}
         attrs='' if flag=='missing' else ' doublespeed="'+str(flag)+'"'

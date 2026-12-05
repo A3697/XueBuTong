@@ -73,7 +73,7 @@ class ManualTests(unittest.TestCase):
         fields=copy.deepcopy(FORM.fields)
         with patch.object(executor,'_load_work_page',return_value=('https://mooc1.chaoxing.com/work',HTML,False)),patch.object(requests.Session,'post',side_effect=AssertionError('Search/write forbidden')):
             result=executor.execute(task,self.runner)
-        self.assertTrue(PARSED);self.assertFalse(result.finished);self.assertFalse(result.success);self.assertTrue(task.extra['manual_required']);self.assertTrue(result.message.startswith('待人工处理'))
+        self.assertTrue(PARSED);self.assertFalse(result.finished);self.assertTrue(result.success);self.assertTrue(task.extra['manual_required']);self.assertTrue(result.message.startswith('待人工处理'))
         self.assertFalse(SUBMITTED);self.assertEqual(fields,FORM.fields);self.assertFalse(task.extra['completion_verified'])
     def test_original_homework_executor_returns_manual_before_search_or_write(self):
         task=self.task('homework');session=Session();executor=homework.HomeworkExecutor(session=session)

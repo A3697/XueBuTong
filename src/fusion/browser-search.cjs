@@ -26,7 +26,7 @@ async function query(controller,uid,body,{provider=originalQuery}={}){
    if(!['single','multiple','completion','judgement','short'].includes(question.type))throw new GatewayError('provider_question_type_unsupported',400);
    const isAI=AIConfig.isId(id),ai=ais.find(item=>item.id===id),aiKey=ai?.key||'';
    if(isAI?!AIConfig.configured(ai):!bankKey)throw new GatewayError('provider_not_configured',409);
-   return provider(controller.labRoot,isAI?'ai':'original-bank',{title:question.title,type:question.type,options:question.options,courseName:question.courseName||'',taskKind:question.taskKind||'question',blankCount:question.blankCount||0,key:isAI?aiKey:bankKey,...(isAI?{enrollmentYear:require('./enrollment-year.js').normalize(p?.enrollmentYear),ai:{...ai,type:AIConfig.type(ai)}}:{})},question.timeoutMs);
+   return provider(controller.labRoot,isAI?'ai':'original-bank',{title:question.title,type:question.type,options:question.options,courseName:question.courseName||'',taskKind:question.taskKind||'question',blankCount:question.blankCount||0,images:question.images||[],key:isAI?aiKey:bankKey,...(isAI?{enrollmentYear:require('./enrollment-year.js').normalize(p?.enrollmentYear),ai:{...ai,type:AIConfig.type(ai)}}:{})},question.timeoutMs);
   }});
   try{return await gateway.queryBrowser(uid,body);}catch(error){logger({event:'request_error',code:error.code});throw error;}
  }finally{const left=(active.get(uid)||1)-1;if(left)active.set(uid,left);else active.delete(uid);}

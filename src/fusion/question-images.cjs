@@ -17,7 +17,7 @@ async function prepare(question,{deadline=Date.now()+120000,read=download,conver
  const options=question.options.map(o=>o.text).join('\n'),urls=[...new Set([...imageUrls(question.title),...imageUrls(options)])].slice(0,16);
  const loaded=new Map();let bytes=0;
  // Limit image work independently from the user's question-search concurrency.
- for(let i=0;i<urls.length&&Date.now()<deadline;i+=2){await Promise.all(urls.slice(i,i+2).map(async url=>{try{const buffer=await read(url,Math.min(10000,Math.max(1,deadline-Date.now()))),png=convert(buffer);if(png.length>MAX_IMAGE||bytes+png.length>MAX_TOTAL)return;bytes+=png.length;loaded.set(url,'data:image/png;base64,'+png.toString('base64'));}catch{}}));}
+ for(let i=0;i<urls.length&&Date.now()<deadline;i+=2){await Promise.all(urls.slice(i,i+2).map(async url=>{try{let buffer;if(url.startsWith('data:')){if(url.length>MAX_IMAGE*1.4||!/^data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$/.test(url))return;buffer=Buffer.from(url.slice(url.indexOf(',')+1),'base64');}else buffer=await read(url,Math.min(10000,Math.max(1,deadline-Date.now())));const png=convert(buffer);if(png.length>MAX_IMAGE||bytes+png.length>MAX_TOTAL)return;bytes+=png.length;loaded.set(url,'data:image/png;base64,'+png.toString('base64'));}catch{}}));}
  const images=[],replacements=new Map();for(const url of urls)if(loaded.has(url)){images.push(loaded.get(url));replacements.set(url,' [图片'+images.length+'] ');}
  const substitute=text=>{for(const [url,label]of replacements){text=text.split(url).join(label).split(url.replaceAll('&','&amp;')).join(label);}return text;};
  return images.length?{images,suggestion_title:substitute(question.title),suggestion_options:substitute(options)}:{images:[]};

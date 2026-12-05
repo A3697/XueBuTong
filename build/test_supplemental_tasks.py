@@ -99,7 +99,35 @@ class ExtraTests(unittest.TestCase):
         self.assertEqual(seen[0].options,[])
         self.assertEqual(seen[0].extra['fusion_task_kind'],'discussion')
     def test_missing_page_token_never_posts(self):
-        self.session.token=False; value=self.execute();self.assertFalse(value.finished);self.assertFalse(self.posts());self.assertIn('提交凭据',value.message)
+        self.session.token=False
+        with patch.object(SearchBatch,'query',side_effect=AssertionError('No lookup without a usable page')):
+            value=self.executor.execute(self.task,self.runner)
+        self.assertFalse(value.finished);self.assertFalse(self.posts());self.assertIn('提交凭据',value.message)
+    def test_desktop_discussion_headers_do_not_mutate_mobile_session(self):
+        from core.auth import PC_USER_AGENT
+        self.session.headers['User-Agent']='Dalvik/Android fixture'
+        value=self.execute();self.assertTrue(value.success)
+        page_calls=[c for c in self.session.calls if c[1].endswith('/replysList') or c[0]=='POST']
+        self.assertEqual(len(page_calls),3)
+        self.assertTrue(all(c[2]['headers']['User-Agent']==PC_USER_AGENT for c in page_calls))
+        self.assertEqual(self.session.headers['User-Agent'],'Dalvik/Android fixture')
+    def test_native_runner_does_not_retry_or_complete_manual_task(self):
+        from core.scheduler import TaskRunner
+        from integration_state import IntegrationState
+        self.session.token=False;events=[]
+        runner=TaskRunner([self.task],{'discussion':self.executor},store=self.store,max_retry=3,
+                          context=self.runner.context,on_task_event=events.append)
+        with patch.object(SearchBatch,'query',side_effect=AssertionError('Manual task never queries')):
+            report=runner.run()
+        self.assertEqual(report.failed,0);self.assertFalse(self.task.finished)
+        self.assertNotIn('task.progress',self.store.values)
+        self.assertEqual(len([c for c in self.session.calls if c[1].endswith('/replysList')]),1)
+        self.assertEqual(events[-1]['status'],'partial')
+        import threading
+        adapter=object.__new__(IntegrationState);adapter.engine=NS(queue=[])
+        adapter.save_queue=lambda:None;adapter.lock=threading.RLock();adapter.revision=0
+        observed=adapter.observe({'type':'task.event','payload':events[-1]})
+        self.assertEqual(observed['payload']['status'],'manual')
     def test_confirmed_completion_is_explicit_and_retries_do_not_duplicate_reply(self):
         value=self.execute(confirmed=True); self.assertTrue(value.finished)
         self.assertTrue(self.task.extra['completion_verified']); self.execute(confirmed=True)
@@ -183,7 +211,7 @@ class AIPromptTests(unittest.TestCase):
                 response._content=json.dumps({'choices':[{'message':{'content':json.dumps({'answer':self.answer},ensure_ascii=False)}}]},ensure_ascii=False).encode('utf-8');return response
         payload={'title':'我的理解','type':'short','options':[],'key':'fixture-key','courseName':'思想理论课','enrollmentYear':date.today().year-(date.today().month<9)-1,'ai':{'model':'fixture','baseUrl':'https://example.invalid/v1','type':'openai'}}
         service=bridge.OriginalSearchService(session_factory=AI)
-        value=service.query('ai',payload);self.assertEqual(value,{'kind':'hit','answer':'这是课程概念的回答.'})
+        value=service.query('ai',payload);self.assertEqual(value,{'kind':'hit','answer':'这是课程概念的回答。'})
         self.assertIn('我是一名大二学生，这是[思想理论课]课上的题目。',json.dumps(payloads,ensure_ascii=False))
         for answer in (None,'无法解答','抱歉，我无法回答这个问题'):
             AI.answer=answer

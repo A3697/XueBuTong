@@ -14,6 +14,7 @@ import logging
 import os
 import re
 import socket
+import stat
 import subprocess
 import sys
 import threading
@@ -35,7 +36,7 @@ DPAPI_ENTROPY = b'XingchanLiveBackendTokenV1'
 _ACCOUNT_LOCK = None  # Keep the OS lock until interpreter/process exit, including cleanup failures.
 ENHANCEMENT_MODULES = (
     'account_environment', 'upstream_updates', 'antispider_recovery',
-    'video_speed_policy', 'answer_policy', 'quiz_extraction', 'supplemental_tasks', 'homework_catalog',
+    'video_speed_policy', 'answer_policy', 'quiz_extraction', 'mobile_quiz_forms', 'supplemental_tasks', 'homework_catalog',
     'course_metadata', 'integration_state', 'queue_prune',
     'original_search_bridge', 'integration_controls', 'course_watch',
 )
@@ -82,9 +83,18 @@ def verify_runtime():
     manifest = json.loads((runtime / MANIFEST_NAME).read_text(encoding='utf-8'))
     if manifest.get('source_exe_sha256') != EXPECTED_EXE_SHA256 or not manifest.get('files'):
         raise ValueError('runtime identity mismatch')
+    @lru_cache(maxsize=None)
+    def parent_directory(parts):
+        # Shared only within this full verification, never across launches.
+        return confined(runtime.joinpath(*parts), runtime)
     def verify_entry(entry):
-        path = confined(runtime.joinpath(*relative_path(entry['path']).parts), runtime)
-        if not path.is_file() or path.stat().st_size != entry['size'] or file_sha256(path) != entry['sha256']:
+        relative = relative_path(entry['path'])
+        path = parent_directory(relative.parts[:-1]) / relative.name
+        info = path.lstat()
+        # WOF is Windows' lossless file compression, not a path redirection.
+        redirect = getattr(info, 'st_file_attributes', 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT and getattr(info, 'st_reparse_tag', 0) != 0x80000017
+        if (not stat.S_ISREG(info.st_mode) or redirect
+                or info.st_size != entry['size'] or file_sha256(path) != entry['sha256']):
             raise ValueError('runtime integrity mismatch')
     # Keep the complete path, length and SHA-256 checks on every start. A small
     # bounded pool overlaps disk access without a cache that could become stale.

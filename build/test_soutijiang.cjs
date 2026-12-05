@@ -41,6 +41,27 @@ test('invalid helper local state is preserved and never starts a browser',async 
 });
 test('logout and explicit expired login clear the confirmed login marker',async t=>{const f=fixture(t);await f.manager.login('A');await f.manager.logout('A');assert.equal(f.manager.configured('A'),false);await f.manager.login('A');f.responses.A.push({message:{errNo:303}});await assert.rejects(f.manager.query('A',question));assert.equal(f.manager.configured('A'),false);});
 test('successful screenshot answer stops before automatic-answer quota',async t=>{const f=fixture(t);assert.deepEqual(await f.manager.query('A',question),{kind:'hit',answer:'B'});assert.deepEqual(f.calls.map(x=>x.type),['ScreenshotSearch']);});
+test('inline title and option images select the official image solver even without separate attachments',async t=>{
+ const f=fixture(t);f.profiles.A.soutijiangMethods={screenshot:false,solve:true};
+ for(const q of [{...question,title:question.title+'<img src="https://example.invalid/diagram.png">'},{...question,options:[question.options[0],{label:'B',text:'4<img src="https://example.invalid/option.png">'}]},question]){
+  f.responses.A.push({errNo:0,result:{option:'B',isAccurate:1}});await f.manager.query('A',q);
+ }
+ assert.deepEqual(f.calls.map(c=>c.data.llmType),['img','img','']);
+});
+test('solve includes choice context in the official questionText and follows reordered choices',async t=>{
+ const f=fixture(t);f.profiles.A.soutijiangMethods={screenshot:false,solve:true};
+ for(const [options,expected]of [[question.options,'B'],[[question.options[1],question.options[0]].map((o,i)=>({...o,label:String.fromCharCode(65+i)})),'A']]){
+  f.responses.A.push({errNo:0,result:{option:expected,isAccurate:1}});
+  assert.deepEqual(await f.manager.query('A',{...question,options}),{kind:'hit',answer:expected});
+  const data=f.calls.at(-1).data;assert.equal(data.questionText,question.title.normalize('NFKC')+'\n'+options.map(o=>o.label+'. '+o.text).join('\n'));assert.deepEqual(data.options,options.map(o=>o.label+'. '+o.text));
+ }
+ assert.deepEqual(f.calls.map(c=>c.type),['SolveExercise','SolveExercise']);
+});
+test('solve leaves questions without choices intact',async t=>{
+ const f=fixture(t);f.profiles.A.soutijiangMethods={screenshot:false,solve:true};f.responses.A.push({errNo:0,result:{answer:'4'}});
+ assert.deepEqual(await f.manager.query('A',{type:'completion',title:'2 的平方是（）。',options:[],blankCount:1}),{kind:'hit',answer:['4']});
+ assert.equal(f.calls[0].data.questionText,'2 的平方是()。');assert.deepEqual(f.calls[0].data.options,[]);
+});
 test('a bank hit or screenshot AI hit clears a previous error without changing quota flags',async t=>{
  const f=fixture(t);f.responses.A.push({message:{errNo:905000}});await assert.rejects(f.manager.query('A',question));assert.equal(f.manager.view('A').status,'attention');
  await f.manager.query('A',question);let state=f.manager.view('A');assert.equal(state.status,'ready');assert.equal(state.error,'');assert.equal(state.message,'');assert.equal(state.blocked,false);assert.equal(state.screenshotExhausted,false);
@@ -62,6 +83,12 @@ test('SSE login, permission and rate errors are never mistaken for screenshot qu
  assert.equal(classifyError({method:'screenshot',protocol:'sse',error:999,message:'今日截图搜题次数已用尽'}),'quota');
 });
 test('conflicting exact matches never become a guessed answer',()=>{const raw=hit();raw.message.list.push({question:question.title,answer:'2'});assert.throws(()=>parseScreenshot(question,raw),e=>e.code==='soutijiang_answer_ambiguous');});
+test('recorded official multi-blank delimiter matches the requested count and preserves C#',()=>{
+ const q={title:'2+3=____;4+5=____',type:'completion',options:[],blankCount:2};
+ assert.deepEqual(parseSolve(q,{errNo:0,result:{answer:'',option:'5 # 9'}}),{kind:'hit',answer:['5','9']});
+ assert.deepEqual(parseSolve({...q,blankCount:1},{errNo:0,result:{answer:'C#'}}),{kind:'hit',answer:['C#']});
+ for(const value of ['5 # 9 # 10','5 # ','5,9'])assert.throws(()=>parseSolve(q,{errNo:0,result:{answer:'',option:value}}),e=>e.code==='soutijiang_answer_invalid');
+});
 test('empty screenshot bank invokes its official AI tab without consuming automatic-answer quota',async t=>{const f=fixture(t);f.profiles.A.soutijiangMethods={screenshot:true,solve:false};f.responses.A.push({message:{errNo:0,list:[]}},{message:{errNo:0,aiText:'# 答案\nB'}});assert.deepEqual(await f.manager.query('A',question),{kind:'hit',answer:'B'});assert.deepEqual(f.calls.map(x=>x.type),['ScreenshotSearch','ScreenshotAi']);assert.equal(f.manager.quotas['provider-A'].solveSuccessful,undefined);});
 test('explicit screenshot quota exhaustion switches once to solve',async t=>{const f=fixture(t);f.responses.A.push({message:{errNo:4002},transport:{errstr:'今日截图搜题次数已达上限'}},{errNo:0,result:{option:'B'}});assert.deepEqual(await f.manager.query('A',question),{kind:'hit',answer:'B'});assert.deepEqual(f.calls.map(x=>x.type),['ScreenshotSearch','SolveExercise']);assert.equal(f.manager.view('A').screenshotExhausted,true);f.responses.A.push({errNo:0,result:{option:'A'}});assert.deepEqual(await f.manager.query('A',question),{kind:'hit',answer:'A'});assert.equal(f.calls.at(-1).type,'SolveExercise');});
 test('unknown screenshot errors are not assumed to be quota exhaustion',async t=>{const f=fixture(t);f.responses.A.push({message:{errNo:4002}});await assert.rejects(f.manager.query('A',question),e=>e.code==='soutijiang_provider_error');assert.equal(f.calls.length,1);assert.equal(f.manager.view('A').screenshotExhausted,false);});
@@ -82,7 +109,7 @@ test('login UI transition from removed App canvas to WeChat never waits on the r
  const appCanvas={width:100,height:100,getBoundingClientRect:()=>({width:100,height:100}),getContext:()=>({getImageData:()=>({data:pixels})}),toDataURL:()=> 'data:image/png;base64,app'};
  const image={src:'https://open.weixin.qq.com/connect/qrcode/sample',complete:true,naturalWidth:470,naturalHeight:470,getBoundingClientRect:()=>({width:160,height:160})};
  const frame={url:()=> 'https://open.weixin.qq.com/connect/qrconnect',evaluate:async fn=>vm.runInNewContext('('+fn.toString()+')()',{URL,getComputedStyle:()=>({visibility:'visible'}),document:{body:{innerText:''},images:[image],createElement:()=>({getContext:()=>({drawImage(){}}),toDataURL:()=> 'data:image/png;base64,wechat'})}})};
- const page={bringToFront:async()=>{front++;},frames:()=>++step>=3?[frame]:[],evaluate:async fn=>vm.runInNewContext('('+fn.toString()+')()',{document:{querySelector:()=>step===1?appCanvas:null}}),locator:()=>{removedReads++;throw Error('must not wait for removed nodes');}};
+ const page={bringToFront:async()=>{front++;},frames:()=>++step>=3?[frame]:[],locator:()=>({evaluateAll:async fn=>fn(step===1?[appCanvas]:[]),waitFor:()=>{removedReads++;throw Error('must not wait for removed nodes');}})};
  const qr=await readOfficialQr(page);assert.equal(qr.loginMethod,'wechat-qr');assert.equal(qr.qrImage,'data:image/png;base64,wechat');assert.equal(removedReads,0);assert.equal(front,1);
 });
 test('official unavailable and expired QR notices surface immediately',async()=>{

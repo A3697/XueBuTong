@@ -1,0 +1,38 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const source=path.resolve(__dirname,'..'),runtime=process.env.XBT_RUNTIME_ROOT,output=process.env.XBT_UI_OUT;
+if(!runtime||!output)throw Error('Set isolated XBT_RUNTIME_ROOT and XBT_UI_OUT');fs.mkdirSync(output,{recursive:true});
+const {chromium}=require(path.join(runtime,'ocs-lab/resources/app/node_modules/playwright-core'));
+const report={passed:false,checks:[],errors:[]},channels=[];let browser,page;
+const state={uid:'A',installed:true,compatible:true,selectedId:'default',loggedIn:false,phase:'idle',accounts:[{id:'default',remark:'合成异常账号',name:'合成账号',enabled:false,configured:true,attention:{state:'skipped'},screenshotUsed:0,solveUsed:0}],message:'登录异常，已关闭用于题库'};
+const check=(name,value)=>{assert(value,name);report.checks.push(name);};
+(async()=>{try{
+ browser=await chromium.launch({executablePath:path.join(runtime,'ocs-lab/resources/bin/chrome/chrome/chrome.exe'),headless:true});
+ const context=await browser.newContext({viewport:{width:1000,height:780}});await context.route('**/*',r=>r.abort());page=await context.newPage();page.on('pageerror',e=>report.errors.push(e.message));
+ await page.exposeFunction('fixtureCall',async(method,input)=>{if(method==='login'){channels.push(input.channel);state.phase='awaiting-login';state.message=input.channel==='wechat'?'请使用微信扫码':'请使用大学搜题酱 App 扫码';}return structuredClone(state);});
+ await page.setContent('<!doctype html><html><body><main id="host"></main></body></html>');
+ for(const file of ['ocs-ui/renderer.css','dialogs.css'])await page.addStyleTag({path:path.join(source,'src/fusion',file)});
+ await page.addStyleTag({content:'body{margin:0;padding:28px;background:#171b24;color:#e7edf7;font:14px "Microsoft YaHei",sans-serif}main{max-width:900px;margin:auto}'});
+ for(const file of ['dialogs.js','soutijiang-ui.js'])await page.addScriptTag({path:path.join(source,'src/fusion',file)});
+ await page.evaluate(()=>{window.view=FusionSoutijiangUI.mount(document.querySelector('#host'),{uid:'A',bridge:{getSoutijiangState:x=>fixtureCall('state',x),loginSoutijiang:x=>fixtureCall('login',x)},enabled:true});view.setVisible(true);});
+ const select=page.getByRole('combobox',{name:'搜题酱登录渠道'}),login=page.getByRole('button',{name:'获取登录二维码',exact:true});
+ await login.waitFor();await page.waitForFunction(()=>!Array.from(document.querySelectorAll('button')).find(b=>b.textContent==='获取登录二维码').disabled);
+ check('confirmed login anomaly visibly disables only that account bank switch',!await page.getByRole('switch',{name:'用于题库 合成异常账号'}).isChecked());
+ for(const channel of ['wechat','app']){await select.selectOption(channel);await login.click();await page.waitForFunction(()=>!Array.from(document.querySelectorAll('button')).find(b=>b.textContent==='获取登录二维码').disabled);}
+ check('both selected channels are sent by the actual renderer',channels.join(',')==='wechat,app');
+ state.loggedIn=true;state.phase='ready';state.accounts[0].loggedIn=true;state.accounts[0].attention=null;state.accounts[0].loginChannel='app';state.duplicate={id:'existing',name:'已保存账号'};
+ state.accounts.push({...state.accounts[0],id:'wechat',remark:'微信账号',loginChannel:'wechat'},{...state.accounts[0],id:'legacy',remark:'历史账号',loginChannel:''});
+ await page.getByRole('button',{name:'检查登录状态',exact:true}).click();await page.getByRole('dialog').waitFor();
+ check('duplicate login raises a visible notice',await page.getByRole('dialog').innerText().then(t=>t.includes('重复登录')&&t.includes('已保存账号')));
+ await page.screenshot({path:path.join(output,'duplicate-login.png')});await page.getByRole('dialog').getByRole('button').last().click();
+ check('successful re-login does not silently reenable bank',!await page.getByRole('switch',{name:'用于题库 合成异常账号'}).isChecked());
+ check('login channel controls disappear after login',!await select.isVisible());
+ for(const name of ['搜题酱 App','微信','未知'])check('account card displays channel '+name,await page.getByText('登录渠道：'+name,{exact:true}).isVisible());
+ await page.evaluate(()=>{const host=document.createElement('div');document.body.append(host);window.selectorView=FusionSoutijiangUI.mountSelector(host,{uid:'A',bridge:{getSoutijiangState:x=>fixtureCall('state',x)}});});
+ const accountSelect=page.getByRole('combobox',{name:'搜题酱插件登录账号'});await page.waitForFunction(()=>document.querySelector('[aria-label="搜题酱插件登录账号"]').options.length===4);
+ check('plugin account selector displays each channel',(await accountSelect.locator('option').allTextContents()).slice(1).every((text,index)=>text.includes(['搜题酱 App','微信','未知'][index])));
+ state.accounts[0].loginChannel='wechat';await page.evaluate(()=>selectorView.refresh());
+ check('selector updates when only the channel changes',(await accountSelect.locator('option').nth(1).textContent()).includes('登录渠道：微信'));
+ check('no horizontal overflow',await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ await page.screenshot({path:path.join(output,'login-controls.png')});await page.evaluate(()=>{view.dispose();selectorView.dispose();});check('no renderer errors',!report.errors.length);report.passed=true;
+}catch(e){report.error=e.stack;process.exitCode=1;}finally{await browser?.close();fs.writeFileSync(path.join(output,'verification.json'),JSON.stringify(report,null,2));console.log(JSON.stringify(report,null,2));}})();

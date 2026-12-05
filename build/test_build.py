@@ -15,6 +15,38 @@ spec.loader.exec_module(kit)
 
 
 class BuildGuards(unittest.TestCase):
+    def test_frontend_overlay_preserves_backend_hashes(self):
+        panel = self.root/'panel'
+        panel.mkdir()
+        (panel/'index.html').write_text('version fixture', 'utf-8')
+        file = self.root/'backend-manifest.json'
+        backend = {'path': 'backend.py', 'size': 3, 'sha256': 'a' * 64}
+        file.write_text(json.dumps({'files': [backend, {'path': 'web/dist/index.html', 'size': 0, 'sha256': 'b' * 64}]}), 'utf-8')
+        kit.refresh_panel_manifest(file, panel)
+        rows = json.loads(file.read_text('utf-8'))['files']
+        self.assertEqual(rows[0], backend)
+        self.assertEqual(rows[1]['sha256'], kit.digest(panel/'index.html'))
+        (panel/'new.js').write_text('not reviewed', 'utf-8')
+        with self.assertRaises(ValueError):
+            kit.refresh_panel_manifest(file, panel)
+
+    def test_packaging_retains_local_revision(self):
+        metadata = {'version': '2.6.2', 'updateRevision': 5}
+        self.assertEqual(kit.display_version(metadata), '2.6.2(5)')
+        installer = self.root/'installer.iss'
+        installer.write_text((HERE/'installer.iss').read_text('utf-8'), 'utf-8')
+        self.assertEqual(kit.stamp_installer_version(installer, metadata), 'XueBuTong-2.6.2(5)-win-x64-setup')
+        content = installer.read_text('utf-8')
+        self.assertIn('AppVersion=2.6.2(5)', content)
+        self.assertIn('VersionInfoVersion=2.6.2.5', content)
+        self.assertIn('#define ProductUpdateRevision 5', content)
+        self.assertEqual(metadata['updateRevision'], 5)
+        self.assertEqual(kit.stamp_installer_version(installer, metadata, incremental=True), 'XueBuTong-Update-2.6.2(5)-win-x64')
+        self.assertIn('AppVersion=2.6.2(5)', installer.read_text('utf-8'))
+        for revision in [-1, '5', True, 65536]:
+            with self.assertRaises(ValueError):
+                kit.display_version({'version': '2.6.2', 'updateRevision': revision})
+
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory(prefix='.build-check-', dir=HERE)
         self.root = Path(self.temporary.name).resolve()

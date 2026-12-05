@@ -1,0 +1,29 @@
+{
+  "version": "2.6.2",
+  "updates": [
+    {
+      "revision": 1,
+      "build": "20261204-local-r13"
+    },
+    {
+      "revision": 2,
+      "build": "20261204-monitor-r14"
+    },
+    {
+      "revision": 3,
+      "build": "20261204-login-channel-r15"
+    },
+    {
+      "revision": 4,
+      "build": "20261204-browser-share-r16"
+    },
+    {
+      "revision": 5,
+      "build": "20261204-mode-config-r17"
+    },
+    {
+      "revision": 6,
+      "build": "20261204-souti-live-r18"
+    }
+  ]
+}

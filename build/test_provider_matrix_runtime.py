@@ -40,7 +40,20 @@ def envelope(style,answer):
             'ollama':{'message':{'content':text}}}[style]
 
 class Matrix(unittest.TestCase):
-    def run_query(self,style,case,answer=None,status=200,body=None,fault=None,source='ai',task_kind='question'):
+    def test_native_multi_blank_ai_budget_prevents_reasoning_truncation(self):
+        _,calls=self.run_query('openai',CASES[3],answer=['北京','上海'])
+        self.assertEqual(calls[0]['data']['json']['max_tokens'],4096)
+        _,calls=self.run_query('openai',CASES[0],answer='B')
+        self.assertEqual(calls[0]['data']['json']['max_tokens'],1024)
+
+    def test_thought_fragments_and_truncated_json_are_not_answers(self):
+        for content in ['需要按空格顺序排列字符串数组', '<think>先分析 {"answer":["x"]}', '{"answer":["x"', '分析如下 {"answer":["x","y"]}']:
+            with self.subTest(content=content),self.assertRaises(BridgeError):
+                self.run_query('openai',CASES[3],body={'choices':[{'message':{'content':content}}]})
+        for content in ['```json\n{"answer":["x","y"]}\n```','<think>internal reasoning</think>\n{"answer":["x","y"]}']:
+            result,_=self.run_query('openai',CASES[3],body={'choices':[{'message':{'content':content}}]})
+            self.assertEqual(result['answer'],['x','y'])
+    def run_query(self,style,case,answer=None,status=200,body=None,fault=None,source='ai',task_kind='question',images=None):
         kind,options,raw,expected,blanks=case
         calls=[];closed=[]
         class Session(requests.Session):
@@ -56,6 +69,7 @@ class Matrix(unittest.TestCase):
         payload={'title':'离线验收 '+kind,'type':kind,'options':copy.deepcopy(options),'key':'' if style=='ollama' else 'fixture-secret',
                  'blankCount':blanks,'courseName':'合成测试课程','enrollmentYear':2025,'taskKind':task_kind,
                  'ai':{'model':'fixture-model','baseUrl':'http://127.0.0.1:12345/v1','type':style}}
+        if images is not None:payload['images']=images
         try:return service.query(source,payload),calls
         finally:self.assertTrue(closed,'every request must release its own session')
 
@@ -70,6 +84,25 @@ class Matrix(unittest.TestCase):
                         serialized=json.dumps(calls,ensure_ascii=False)
                         self.assertIn('合成测试课程',serialized)
                         self.assertIn('大二学生',serialized)
+
+    def test_native_image_requests_preserve_each_provider_schema(self):
+        image='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l9sAAAAASUVORK5CYII='
+        for style in ('openai','auto','anthropic','gemini','ollama'):
+            with self.subTest(style=style):
+                result,calls=self.run_query(style,CASES[0],'B',images=[image])
+                self.assertEqual(result['answer'],'B');self.assertEqual(len(calls),1)
+                body=calls[0]['data']['json'];encoded=image.split(',')[1]
+                if style=='gemini':self.assertEqual(body['contents'][-1]['parts'][-1],{'inline_data':{'mime_type':'image/png','data':encoded}})
+                elif style=='ollama':self.assertEqual(body['messages'][-1]['images'],[encoded])
+                elif style=='anthropic':self.assertEqual(body['messages'][-1]['content'][-1],{'type':'image','source':{'type':'base64','media_type':'image/png','data':encoded}})
+                else:self.assertEqual(body['messages'][-1]['content'][-1],{'type':'image_url','image_url':{'url':image}})
+                self.assertIn('合成测试课程',json.dumps(body,ensure_ascii=False))
+
+    def test_invalid_images_fail_before_any_native_request(self):
+        from original_search_bridge import _configuration
+        for images in ('wrong',['https://example.invalid/private'],['data:image/png;base64,????']):
+            with self.subTest(images=images),self.assertRaises(BridgeError):
+                _configuration({'title':'fixture','type':'short','key':'fixture','images':images},'ai')
 
     def test_null_and_explicit_refusal_are_misses_for_every_interface(self):
         for style in ('openai','anthropic','gemini','ollama','auto'):

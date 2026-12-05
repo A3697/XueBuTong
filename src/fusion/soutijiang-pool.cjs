@@ -3,6 +3,7 @@ const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypt
 const Core=require('./soutijiang.cjs'),Accounts=require('./soutijiang-accounts.cjs'),Auth=require('./soutijiang-auth.cjs');
 const validUid=uid=>{if(typeof uid!=='string'||!(/^[A-Za-z0-9_-]{1,80}$/).test(uid)||['__proto__','constructor','prototype'].includes(uid)||/^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])$/i.test(uid))throw Error('账号标识无效');return uid;};
 const stateIdentity=state=>state?.providerUid?crypto.createHash('sha256').update(String(state.providerUid)).digest('hex'):/^[a-f0-9]{64}$/.test(state?.identityHash||'')?state.identityHash:'';
+const authFailure=code=>['soutijiang_login_required','soutijiang_verification_required'].includes(code);
 class SoutijiangPool{
  constructor(options){
   this.controller=options.controller;this.engine=Core.createManager(options);this.current=new Map();this.parked=new Map();this.locks=new Map();this.tickets=new Map();this.browserIds=new Map();this.pendingQueries=new Map();this.cancellations=new Map();this.closed=false;
@@ -10,7 +11,10 @@ class SoutijiangPool{
   if(!this.saved||typeof this.saved!=='object'||Array.isArray(this.saved))throw Error('搜题酱账号状态无法读取，请保留原文件后检查');
   this.engine.profileFor=uid=>this.profile(uid,this.current.get(uid)||'default');
   this.engine.bindingKeyFor=uid=>this.binding(uid,this.current.get(uid)||'default');
+  this.engine.methods=uid=>this.methods(uid,this.current.get(uid)||'default');
   this.attention=new (require('./soutijiang-attention.cjs').SoutijiangAttention)({home:this.engine.home,clock:this.engine.clock,notify:options.onAttention});
+  this.idleTimers=new Map();this.idleMs=options.idleMs??120000;
+  for(const item of this.attention.items)if(authFailure(item.code)&&Object.hasOwn(this.controller.data.profiles,item.uid))this.disableBank(item.uid,item.slotId);
  }
  get sessions(){return this.engine.sessions;}
  get pending(){return this.engine.pending;}
@@ -23,6 +27,7 @@ class SoutijiangPool{
   return Accounts.normalize(value);
  }
  binding(uid,id){return id==='default'?uid:uid+'.'+id;}
+ methods(uid,id){return Accounts.methods(this.definition(uid).items.find(item=>item.id===id)?.methods??this.controller.data.profiles[uid].soutijiangMethods);}
  profile(uid,id){validUid(uid);Accounts.normalize({items:[{id,remark:''}]});return id==='default'?path.join(this.engine.home,uid,'profile'):path.join(this.engine.home,uid,'accounts',id,'profile');}
  saveDefinition(uid,definition){
   const p=this.controller.data.profiles[uid];if(!p)throw Error('学不通账号不存在');const old=p.soutijiangAccounts;p.soutijiangAccounts=Accounts.normalize(definition);
@@ -35,10 +40,21 @@ class SoutijiangPool{
  retain(uid){
   const id=this.current.get(uid);if(!id)return;const state=this.engine.states.get(uid)||{};
   // No cookies, keys or QR images belong in the public account descriptor.
-  this.saved[uid]??={};const next={name:state.name||'',providerUid:state.providerUid||'',identityHash:stateIdentity(state)||stateIdentity(this.saved[uid][id]),blocked:state.blocked===true,error:state.error||'',message:state.message||'',browserImportBlocked:state.browserImportBlocked===true,methodRestrictions:{screenshot:state.methodRestrictions?.screenshot===true,solve:state.methodRestrictions?.solve===true}};
+  this.saved[uid]??={};const next={name:state.name||'',providerUid:state.providerUid||'',identityHash:stateIdentity(state)||stateIdentity(this.saved[uid][id]),loginChannel:state.loggedIn?state.loginChannel||'':this.saved[uid][id]?.loginChannel||'',blocked:state.blocked===true,error:state.error||'',message:state.message||'',browserImportBlocked:state.browserImportBlocked===true,methodRestrictions:{screenshot:state.methodRestrictions?.screenshot===true,solve:state.methodRestrictions?.solve===true}};
   if(JSON.stringify(this.saved[uid][id])!==JSON.stringify(next)){this.saved[uid][id]=next;this.persistState();}
  }
- lock(uid,fn){validUid(uid);if(this.closed)return Promise.reject(Error('搜题酱服务已关闭'));const run=(this.locks.get(uid)||Promise.resolve()).catch(()=>{}).then(()=>{if(this.closed)throw Error('搜题酱服务已关闭');return fn();});this.locks.set(uid,run);run.finally(()=>{if(this.locks.get(uid)===run)this.locks.delete(uid);}).catch(()=>{});return run;}
+ lock(uid,fn){validUid(uid);if(this.closed)return Promise.reject(Error('搜题酱服务已关闭'));clearTimeout(this.idleTimers.get(uid));this.idleTimers.delete(uid);const run=(this.locks.get(uid)||Promise.resolve()).catch(()=>{}).then(()=>{if(this.closed)throw Error('搜题酱服务已关闭');return fn();});this.locks.set(uid,run);run.finally(()=>{if(this.locks.get(uid)===run){this.locks.delete(uid);this.scheduleIdle(uid);}}).catch(()=>{});return run;}
+ scheduleIdle(uid){
+  if(this.closed||!this.engine.sessions.has(uid)||this.engine.states.get(uid)?.status==='awaiting-login')return;
+  const timer=setTimeout(()=>{if(this.idleTimers.get(uid)!==timer)return;this.idleTimers.delete(uid);void this.lock(uid,async()=>{if(this.engine.states.get(uid)?.status==='awaiting-login')return;this.retain(uid);await this.engine.stop(uid);}).catch(()=>{});},this.idleMs);
+  timer.unref?.();this.idleTimers.set(uid,timer);
+ }
+ disableBank(uid,id){const definition=this.definition(uid),item=definition.items.find(item=>item.id===id);if(item?.enabled){item.enabled=false;this.saveDefinition(uid,definition);}}
+ duplicate(uid,id){
+  const identity=stateIdentity(this.saved[uid]?.[id]);if(!identity)return null;
+  const other=this.definition(uid).items.find(item=>item.id!==id&&stateIdentity(this.saved[uid]?.[item.id])===identity);
+  return other?{id:other.id,name:other.remark||this.saved[uid]?.[other.id]?.name||'已有账号'}:null;
+ }
  async use(uid,id,fn){
   if(this.closed)throw Error('搜题酱服务已关闭');
   if(!this.definition(uid).items.some(item=>item.id===id))throw Error('搜题酱账号不存在');
@@ -60,23 +76,26 @@ class SoutijiangPool{
   const live=this.current.get(uid)===item.id?this.engine.states.get(uid):null,state=live||this.saved[uid]?.[item.id]||{},quota=this.engine.quotas[state.providerUid],today=quota?.day===Core.dayKey(this.engine.clock())?quota:{};
   const configured=this.engine.bindings[this.binding(uid,item.id)]?.configured===true&&fs.existsSync(this.profile(uid,item.id));
   const attention=this.attention.find(uid,item.id);
-  return {...item,methodRestrictions:{screenshot:state.methodRestrictions?.screenshot===true,solve:state.methodRestrictions?.solve===true},order:index+1,name:state.name||'',configured,loggedIn:live?.loggedIn===true,blocked:state.blocked===true,message:state.message||'',attention:attention?{state:attention.state,deadline:attention.deadline}:null,screenshotExhausted:today.screenshot===true,solveExhausted:today.solve===true,screenshotUsed:today.screenshotSuccessful||0,solveUsed:today.solveSuccessful||0,usageSource:'local-successful-requests',officialUsed:null};
+  return {...item,methods:this.methods(uid,item.id),methodRestrictions:{screenshot:state.methodRestrictions?.screenshot===true,solve:state.methodRestrictions?.solve===true},order:index+1,name:state.name||'',loginChannel:state.loginChannel||this.saved[uid]?.[item.id]?.loginChannel||'',configured,loggedIn:live?.loggedIn===true,blocked:state.blocked===true,message:state.message||'',attention:attention?{state:attention.state,deadline:attention.deadline}:null,screenshotExhausted:today.screenshot===true,solveExhausted:today.solve===true,screenshotUsed:today.screenshotSuccessful||0,solveUsed:today.solveSuccessful||0,usageSource:'local-successful-requests',officialUsed:null};
  });}
- bankPreferred(uid){const methods=this.engine.methods(uid),rows=this.rows(uid).filter(row=>row.enabled&&!row.attention);return rows.find(row=>Object.keys(methods).some(method=>methods[method]&&!row[method+'Exhausted']&&!row.methodRestrictions[method]))?.id||rows[0]?.id;}
+ bankPreferred(uid){const rows=this.rows(uid).filter(row=>row.enabled&&!row.attention&&Object.values(row.methods).some(Boolean));return rows.find(row=>Object.keys(row.methods).some(method=>row.methods[method]&&!row[method+'Exhausted']&&!row.methodRestrictions[method]))?.id||rows[0]?.id;}
  preferred(uid){return this.bankPreferred(uid)||this.definition(uid).items[0]?.id;}
  browserAccount(uid){const definition=this.definition(uid),current=this.browserIds.get(uid);return definition.selectedId||(definition.items.some(item=>item.id===current)?current:this.preferred(uid));}
- configured(uid){const methods=this.engine.methods(uid);return (methods.screenshot||methods.solve)&&this.rows(uid).some(row=>row.enabled&&row.configured);}
+ configured(uid){return this.rows(uid).some(row=>row.enabled&&row.configured&&Object.values(row.methods).some(Boolean));}
  view(uid,id){this.attention.expire();const accounts=this.rows(uid).filter(row=>row.configured||row.loggedIn||row.attention),selectedId=id||this.browserAccount(uid),row=accounts.find(item=>item.id===selectedId);const ext=this.engine.extension();
   const state=this.current.get(uid)===selectedId?this.engine.view(uid):{};
-  const connectionKey=crypto.createHash('sha256').update(JSON.stringify(accounts.filter(row=>row.enabled).map(row=>[uid,row.id,row.configured,row.attention,row.methodRestrictions,this.engine.methods(uid),this.saved[uid]?.[row.id]?.providerUid]))).digest('hex');
-  return {...state,uid,methods:this.engine.methods(uid),enabled:this.engine.enabled(uid),configured:this.configured(uid),installed:ext.installed,version:ext.version,compatible:ext.compatible,loggedIn:row?.loggedIn===true,name:row?.name||'',accounts,connectionKey,selectedId:selectedId||'',browserAccountId:this.browserAccount(uid)||'',browserAccountExplicit:this.definition(uid).selectedId!==undefined,usageNote:'仅统计本机经题库入口成功完成的搜题请求；不等同于官方扣减次数，不含插件自行搜题和其他设备用量。官方未提供可靠的已用／剩余额度数值。'};
+  const connectionKey=crypto.createHash('sha256').update(JSON.stringify(accounts.filter(row=>row.enabled).map(row=>[uid,row.id,row.configured,row.attention,row.methodRestrictions,row.methods,this.saved[uid]?.[row.id]?.providerUid]))).digest('hex');
+  return {...state,uid,duplicate:this.duplicate(uid,selectedId),methods:this.methods(uid,selectedId),enabled:this.engine.enabled(uid),configured:this.configured(uid),installed:ext.installed,version:ext.version,compatible:ext.compatible,loggedIn:row?.loggedIn===true,name:row?.name||'',accounts,connectionKey,selectedId:selectedId||'',browserAccountId:this.browserAccount(uid)||'',browserAccountExplicit:this.definition(uid).selectedId!==undefined,usageNote:'仅统计本机经题库入口成功完成的搜题请求；不等同于官方扣减次数，不含插件自行搜题和其他设备用量。官方未提供可靠的已用／剩余额度数值。'};
  }
  async state(uid,{slotId,refresh=false,connect=false,forBank=false,summaryOnly=false}={}){return this.lock(uid,async()=>{
   if(summaryOnly)return this.view(uid);
   const id=slotId||(forBank?this.bankPreferred(uid):this.browserAccount(uid));if(!id)return this.view(uid);
-  await this.use(uid,id,()=>this.engine.state(uid,{refresh,connect}));return this.view(uid,id);
+  await this.use(uid,id,()=>this.engine.state(uid,{refresh,connect}));
+  const state=this.engine.states.get(uid);
+  if(stateIdentity(this.saved[uid]?.[id])&&state?.loggedIn===false&&state.status!=='awaiting-login'&&(connect||state.status==='login-required'))this.markAttention(uid,id,'soutijiang_login_required');
+  return this.view(uid,id);
  });}
- async login(uid,{slotId,visible=false}={}){return this.lock(uid,async()=>{
+ async login(uid,{slotId,visible=false,channel='auto'}={}){return this.lock(uid,async()=>{
   const id=slotId||this.preferred(uid);if(!id)throw Error('请先添加搜题酱账号');
   await this.use(uid,id,async()=>{
    if(this.attention.find(uid,id)){
@@ -86,7 +105,7 @@ class SoutijiangPool{
     if((await session.user()).loggedIn)await this.engine.logout(uid);
     this.attention.beginRecovery(uid,id);
    }
-   const result=await this.engine.login(uid,{visible});
+   const result=await this.engine.login(uid,{visible,channel});
    if(this.attention.find(uid,id))this.engine.states.set(uid,{...this.engine.states.get(uid),browserImportBlocked:true});
    return result;
   });this.watchRecovery();return this.view(uid,id);
@@ -108,14 +127,17 @@ class SoutijiangPool{
   }
  }
  async logout(uid,{slotId}={}){return this.lock(uid,async()=>{const id=slotId||this.preferred(uid);await this.use(uid,id,async()=>{await this.engine.logout(uid);this.engine.states.set(uid,{...this.engine.states.get(uid),browserImportBlocked:true});});return this.view(uid,id);});}
- async change(uid,{action,id,remark,order,enabled}={}){return this.lock(uid,async()=>{
+ async change(uid,{action,id,remark,order,enabled,methods}={}){return this.lock(uid,async()=>{
   const definition=this.definition(uid),item=definition.items.find(item=>item.id===id);
   if(action==='add'){
    const pending=this.rows(uid).find(row=>row.id!=='default'&&!row.configured&&!stateIdentity(this.saved[uid]?.[row.id]));
    id=pending?.id||crypto.randomBytes(12).toString('hex');if(!pending)definition.items.push({id,remark:typeof remark==='string'?remark:''});
   }else if(action==='rename'){if(!item)throw Error('搜题酱账号不存在');item.remark=remark;}
   else if(action==='set-enabled'){
+   if(enabled&&authFailure(this.attention.find(uid,id)?.code))throw Error('请先重新登录或完成官方验证，再开启用于题库');
    if(!item)throw Error('搜题酱账号不存在');if(typeof enabled!=='boolean')throw Error('搜题酱账号的题库开关无效');item.enabled=enabled;
+  }else if(action==='set-methods'){
+   if(!item)throw Error('搜题酱账号不存在');if(methods===undefined)throw Error('缺少此搜题酱账号的搜题方式');item.methods=Accounts.methods(methods);
   }else if(action==='select'){
    if(id==='')delete definition.selectedId;
    else{
@@ -169,8 +191,8 @@ class SoutijiangPool{
   const generation=this.cancellations.get(uid)||0;
   const run=this.lock(uid,async()=>{
    if(!this.engine.enabled(uid))throw new Core.SoutijiangError('soutijiang_disabled','该账号未启用搜题酱题库',409);
-   const definition=this.definition(uid),items=definition.items.filter(item=>item.enabled);if(!definition.items.length)throw new Core.SoutijiangError('soutijiang_login_required','请先添加并登录搜题酱账号',409);
-   if(!items.length)throw new Core.SoutijiangError('soutijiang_accounts_disabled','请在题库配置中启用至少一个搜题酱账号',409);
+   const definition=this.definition(uid),items=definition.items.filter(item=>item.enabled&&Object.values(this.methods(uid,item.id)).some(Boolean));if(!definition.items.length)throw new Core.SoutijiangError('soutijiang_login_required','请先添加并登录搜题酱账号',409);
+   if(!items.length){if(definition.items.some(item=>authFailure(this.attention.find(uid,item.id)?.code)))throw new Core.SoutijiangError('soutijiang_accounts_unavailable','搜题酱登录异常，已关闭用于题库；请重新登录后开启',409);throw new Core.SoutijiangError('soutijiang_accounts_disabled','请在题库配置中启用至少一个搜题酱账号及其搜题方式',409);}
    let unavailable=false;
    for(const item of items){
     if(this.closed||(this.cancellations.get(uid)||0)!==generation)throw new Core.SoutijiangError('soutijiang_cancelled','搜题酱请求已取消',409);
@@ -186,9 +208,10 @@ class SoutijiangPool{
  markAttention(uid,id,code){
   const existed=this.attention.find(uid,id);
   if(!this.attention.mark(uid,id,code))return false;
+  if(authFailure(code))this.disableBank(uid,id);
   if(!existed){const details=require('./search-log.cjs').describeError(code),order=this.definition(uid).items.findIndex(item=>item.id===id)+1;try{this.controller.appendLog?.(uid,details[0],'['+details[1]+'] 搜题酱账号 #'+order+'：'+details[2]+'；已提醒并立即跳过，继续其他可用账号或搜题方式。');}catch{}}
   const identity=stateIdentity(this.saved[uid]?.[id]);
-  if(identity)for(const item of this.definition(uid).items)if(item.id!==id&&stateIdentity(this.saved[uid]?.[item.id])===identity)this.attention.mark(uid,item.id,code);
+  if(identity)for(const item of this.definition(uid).items)if(item.id!==id&&stateIdentity(this.saved[uid]?.[item.id])===identity){this.attention.mark(uid,item.id,code);if(authFailure(code))this.disableBank(uid,item.id);}
   return true;
  }
  reconcileMethodAttention(uid,id){
@@ -196,7 +219,7 @@ class SoutijiangPool{
   // Old releases treated the first restricted channel as an account-wide block.
   // Preserve that channel's restriction while permitting the other channel.
   if(!Object.values(saved.methodRestrictions||{}).some(Boolean)){const quota=this.engine.quotas[saved.providerUid],method=quota?.day===Core.dayKey(this.engine.clock())&&quota.screenshot?'solve':'screenshot';saved.methodRestrictions={[method]:true};saved.blocked=false;this.persistState();if(this.current.get(uid)===id)this.engine.states.set(uid,{...this.engine.states.get(uid),blocked:false,methodRestrictions:saved.methodRestrictions});}
-  const methods=this.engine.methods(uid),quota=this.engine.quotas[saved.providerUid],today=quota?.day===Core.dayKey(this.engine.clock())?quota:{};if(Object.keys(methods).some(method=>methods[method]&&!saved.methodRestrictions[method]&&!today[method]))this.attention.remove(uid,id);
+  const methods=this.methods(uid,id),quota=this.engine.quotas[saved.providerUid],today=quota?.day===Core.dayKey(this.engine.clock())?quota:{};if(Object.keys(methods).some(method=>methods[method]&&!saved.methodRestrictions[method]&&!today[method]))this.attention.remove(uid,id);
  }
  ticket(uid){validUid(uid);for(const [key,value]of this.tickets)if(value.uid===uid)this.tickets.delete(key);const token=crypto.randomBytes(32).toString('hex');this.tickets.set(token,{uid,revision:0,slotId:'',browserDigest:'',bankDigest:'',initialized:false,inputLoginDigest:''});return {token};}
  removedIdentities(uid){return Array.isArray(this.saved[uid]?._removedIdentities)?this.saved[uid]._removedIdentities.filter(value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value)):[];}
@@ -234,7 +257,7 @@ class SoutijiangPool{
    else if(event.restriction==='entitlement'){
     state.methodRestrictions={...state.methodRestrictions,[event.method]:true};state.blocked=false;this.persistState();
     if(this.current.get(uid)===id)this.engine.restrictMethod(uid,event.method);
-    const methods=this.engine.methods(uid);if(Object.keys(methods).every(method=>!methods[method]||state.methodRestrictions[method]))this.markAttention(uid,id,'soutijiang_answer_restricted');
+    const methods=this.methods(uid,id);if(Object.keys(methods).every(method=>!methods[method]||state.methodRestrictions[method]))this.markAttention(uid,id,'soutijiang_answer_restricted');
    }else this.markAttention(uid,id,reason==='login'?'soutijiang_login_required':'soutijiang_verification_required');
    const rows=this.rows(uid),index=rows.findIndex(row=>row.id===id),ordered=[...rows.slice(index+1),...rows.slice(0,index)];
    for(const next of ordered){
@@ -292,7 +315,7 @@ class SoutijiangPool{
    return finish(id,saved);
   });
  }
- async stop(uid){validUid(uid);this.cancellations.set(uid,(this.cancellations.get(uid)||0)+1);this.retain(uid);await this.engine.stop(uid);for(const [key,value]of this.parked)if(key.startsWith(uid+'\0')){this.parked.delete(key);await value.session.close().catch(()=>{});}}
- async dispose(){this.closed=true;clearTimeout(this.recoveryTimer);this.attention.dispose();this.tickets.clear();await this.engine.dispose();await Promise.allSettled([...this.parked.values()].map(value=>value.session.close()));this.parked.clear();await Promise.allSettled([...this.locks.values()]);}
+ async stop(uid){validUid(uid);clearTimeout(this.idleTimers.get(uid));this.idleTimers.delete(uid);this.cancellations.set(uid,(this.cancellations.get(uid)||0)+1);this.retain(uid);await this.engine.stop(uid);for(const [key,value]of this.parked)if(key.startsWith(uid+'\0')){this.parked.delete(key);await value.session.close().catch(()=>{});}}
+ async dispose(){this.closed=true;clearTimeout(this.recoveryTimer);for(const timer of this.idleTimers.values())clearTimeout(timer);this.idleTimers.clear();this.attention.dispose();this.tickets.clear();await this.engine.dispose();await Promise.allSettled([...this.parked.values()].map(value=>value.session.close()));this.parked.clear();await Promise.allSettled([...this.locks.values()]);}
 }
 module.exports={SoutijiangPool,createPool:options=>new SoutijiangPool(options)};

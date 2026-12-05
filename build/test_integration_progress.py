@@ -87,6 +87,23 @@ def event(state, status, index=1, chapter='c'):
 
 
 class ProgressTests(unittest.TestCase):
+    def test_manual_result_stays_unfinished_across_reconcile_and_restart(self):
+        for kind in ('discussion','survey','workid','homework'):
+            with self.subTest(kind=kind):
+                task=Task(task_type=kind,extra={'is_job':True,'job_id':'manual-task'})
+                item=Item(chapters=[Chapter(jobcount=1)],chapter_points={'c':[task]})
+                state=adapter([item])
+                state.observe({'type':'task.event','payload':{'queue_index':0,'chapter_id':'c',
+                    'index':0,'status':'partial','message':'待人工处理：需要音频或本人材料'}})
+                state.observe({'type':'queue.item','payload':{'index':0}})
+                self.assertEqual(item.chapter_state['c'],'manual')
+                self.assertNotEqual(item.status,'done')
+                self.assertEqual(state._queue_progress()['task_done'],0)
+                restored=adapter([],state.store)
+                self.assertEqual(restored._queue_progress()['task_done'],0)
+                cache=state.store.get('engine.chapter_cache.course.class')['c'][0]
+                self.assertEqual(cache['status'],'manual');self.assertFalse(cache['done'])
+
     def test_multiple_cards_use_scheduler_positions_not_repeated_card_indexes(self):
         tasks = [Task(finished=True), Task(index=0, task_type='work', extra={'is_job': False})]
         state = adapter([Item(chapters=[Chapter()], chapter_points={'c': tasks})])

@@ -61,6 +61,7 @@ ipcMain.on('fusion-native-panel:get',event=>{try{event.returnValue={ok:true,valu
 ipcMain.on('fusion-native-panel:set',(event,value)=>{let uid;try{uid=nativePanelUid(event);nativeStar.write(lab,uid,value);}catch{if(uid)controller.appendLog(uid,'WARN','原生面板设置未能保存，请检查执行参数。');}});
 controller.getNativeRunOptions=async uid=>{await saveNativePanel(uid,windows.get(uid));return nativeStar.runOptions(nativeStar.read(lab,uid)['xxtsk.runParams']);};
 const versionInfo=JSON.parse(fs.readFileSync(path.join(lab,'fusion-install.json'),'utf8'));
+const productVersion=require(path.join(lab,'src/product-version.cjs')).display(versionInfo);
 const {HtmlPreferences}=require(path.join(lab,'src','ui-preferences.cjs'));
 const htmlPreferences=new HtmlPreferences(lab);
 const {ModeCoordinator}=require(path.join(lab,'src','mode-coordinator.cjs'));
@@ -97,13 +98,13 @@ const {DefaultComponents}=require(path.join(lab,'src/default-components.cjs'));c
 require(path.join(lab,'src/theme.cjs')).installTheme({ipcMain,nativeTheme,isSender:event=>isLabSender(event)});
 const windowSizes=require(path.join(lab,'src/window-sizes.cjs'));
 const {TrayLifecycle}=require(path.join(lab,'src/tray-lifecycle.cjs'));
-const trayLifecycle=new TrayLifecycle({Tray,Menu,dialog:themedDialog,icon:path.join(lab,'assets/fusion.ico'),version:versionInfo.version,preferences:workspacePreferences,requestExit:win=>{if(win&&!win.isDestroyed())win.webContents.send('close');else void handlers.finishClose();}});
+const trayLifecycle=new TrayLifecycle({Tray,Menu,dialog:themedDialog,icon:path.join(lab,'assets/fusion.ico'),version:productVersion,preferences:workspacePreferences,requestExit:win=>{if(win&&!win.isDestroyed())win.webContents.send('close');else void handlers.finishClose();}});
 const {installAbout}=require(path.join(lab,'src/about-window.cjs'));const openAbout=installAbout({root:lab,app,BrowserWindow,ipcMain,shell:require('electron').shell,dialog:themedDialog,directNetwork,canUpdate:()=>!modes.anyActive()&&!controller.pendingStarts.size,finishClose:()=>handlers.finishClose()});
 let startupPlanTaken=false;
 const {AccountSettings}=require(path.join(lab,'src','account-settings.cjs'));
 const accountSettings=new AccountSettings({root:lab,controller,modes,htmlPreferences,workspacePreferences});
 const getTransfer=()=>new ConfigTransfer({root:lab,controller,vault:safeStorage,nativeStore:require('./lib/src/store').store,htmlPreferences,workspacePreferences,modes,applicationSettings});
-const versionInfoScript='window.__fusionVersionInfo='+JSON.stringify({version:versionInfo.version,dependencies:versionInfo.dependencies})+';';
+const versionInfoScript='window.__fusionVersionInfo='+JSON.stringify({version:productVersion,dependencies:versionInfo.dependencies})+';';
 ipcMain.handle('fusion-html:preferences',(event,payload)=>{
   const pair=[...windows.entries()].find(([,win])=>!win.isDestroyed()&&win.webContents===event.sender);
   if(!pair||event.senderFrame!==event.sender.mainFrame)throw Error('管理窗口未授权');
@@ -180,7 +181,7 @@ const handlers={
  getSoutijiangState:async({uid,slotId,refresh=false,connect=false,summaryOnly=false})=>{const before=soutijiang.view(uid).connectionKey,state=await soutijiang.state(uid,{slotId,refresh:refresh===true,connect:connect===true,summaryOnly:summaryOnly===true});if(before!==state.connectionKey)connectionChecks.invalidate(uid,'soutijiang');return state;},
  getSoutijiangAttention:()=>soutiAttentionSnapshot(),
  skipSoutijiangAttention:({uid,slotId})=>{if(!soutijiang.definition(uid).items.some(x=>x.id===slotId))throw Error('搜题酱账号不存在');return soutijiang.attention.skip(uid,slotId);},
- loginSoutijiang:async({uid,slotId,visible=false})=>{const state=await soutijiang.login(uid,{slotId,visible:visible===true});connectionChecks.invalidate(uid,'soutijiang');return state;},
+ loginSoutijiang:async({uid,slotId,visible=false,channel='auto'})=>{const state=await soutijiang.login(uid,{slotId,visible:visible===true,channel});connectionChecks.invalidate(uid,'soutijiang');return state;},
  logoutSoutijiang:async({uid,slotId})=>{const state=await soutijiang.logout(uid,{slotId});connectionChecks.invalidate(uid,'soutijiang');return state;},
  changeSoutijiangAccounts:async({uid,...input})=>{const before=soutijiang.view(uid).connectionKey,state=await soutijiang.change(uid,input);if(before!==state.connectionKey)connectionChecks.invalidate(uid,'soutijiang');return state;},
  getAccountOcsRuntime:({uid})=>{require(path.join(lab,'src/controller.cjs')).uidOf(uid);const render=require('./lib/src/store').getDecryptedRenderData(),scriptSelection=controller.browserScriptAvailability(uid);if(scriptSelection.selected==='soutijiang')return{uid,enhanced:false,runtime:null,soutijiangShare:soutijiang.ticket(uid),scripts:(render.scripts||[]).filter(script=>!BrowserScripts.isOcsScript(script)),scriptSelection};return{...ocsPlugins.forAccount(render,{uid,enhanced:controller.ocsEnhancementsEnabled(uid)}),scriptSelection};},
@@ -202,7 +203,7 @@ const handlers={
   const native=require('./lib/src/store').store.store,folder=native.paths.extensionsFolder;
   const enabled=applicationSettings.state().items;
   const managers=fs.existsSync(folder)?fs.readdirSync(folder,{withFileTypes:true}).filter(item=>item.isDirectory()&&/^(scriptcat|tampermonkey)(?:[-_].*)?$/i.test(item.name)&&fs.existsSync(path.join(folder,item.name,'manifest.json'))&&enabled['extensions:'+item.name]!==false).map(item=>item.name):[];
-  return{version:versionInfo.version,browserPresent:fs.existsSync(path.join(lab,'ocs-lab/resources/bin/chrome/chrome/chrome.exe')),backendPresent:fs.existsSync(path.join(lab,'python3144/pythonw.exe'))&&fs.existsSync(path.join(lab,'star-runtime/web/dist/index.html')),encryptionAvailable:safeStorage.isEncryptionAvailable(),configurationReady:fs.existsSync(configFile),enabledManagerCount:managers.length,defaultSetupPromptPending:native.app.fusionDefaultSetupPromptPending===true};
+  return{version:productVersion,browserPresent:fs.existsSync(path.join(lab,'ocs-lab/resources/bin/chrome/chrome/chrome.exe')),backendPresent:fs.existsSync(path.join(lab,'python3144/pythonw.exe'))&&fs.existsSync(path.join(lab,'star-runtime/web/dist/index.html')),encryptionAvailable:safeStorage.isEncryptionAvailable(),configurationReady:fs.existsSync(configFile),enabledManagerCount:managers.length,defaultSetupPromptPending:native.app.fusionDefaultSetupPromptPending===true};
  },
  getDefaultSetupState:()=>defaultComponents.snapshot(),installDefaultComponents:()=>defaultComponents.install(),
  finishDefaultSetupPrompt:()=>{const store=require('./lib/src/store').store;if(store.get('app.fusionDefaultSetupPromptPending')!==false)store.set('app.fusionDefaultSetupPromptPending',false);return{saved:true};},

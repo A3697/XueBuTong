@@ -135,7 +135,7 @@ class ExtractionTests(unittest.TestCase):
   source=HTML.replace('fontLabel','font-cxsecret fontLabel')
   with patch.object(executor,'_load_work_page',return_value=('https://mooc1.chaoxing.com/work',source,False)),patch.object(requests.Session,'post',side_effect=AssertionError('No search or submit permitted')):
    result=executor.execute(task,runner)
-  self.assertFalse(result.success);self.assertFalse(result.finished);self.assertTrue(task.extra.get('manual_required'))
+  self.assertTrue(result.success);self.assertFalse(result.finished);self.assertTrue(task.extra.get('manual_required'))
   self.assertIn('字体',result.message);self.assertFalse(task.extra['completion_verified'])
 
 if __name__=='__main__':

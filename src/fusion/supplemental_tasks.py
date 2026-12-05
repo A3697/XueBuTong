@@ -55,15 +55,21 @@ def context(task, runner):
 class Executor:
     def __init__(self,session,store,host='https://mooc1-api.chaoxing.com',timeout=20):
         self.session,self.store,self.host,self.timeout=session,store,host,timeout
-    def get(self,url):
-        response=self.session.get(checked_url(url),timeout=self.timeout)
+    def get(self,url, *, desktop=False):
+        from core.auth import PC_USER_AGENT
+        # The normal session identifies as the Android app. Groupweb redirects
+        # that UA to an app shell without the desktop submission token.
+        headers={'User-Agent':PC_USER_AGENT} if desktop else {}
+        response=self.session.get(checked_url(url),timeout=self.timeout,headers=headers)
         response.raise_for_status();checked_url(response.url)
         if len(response.content)>4*1024*1024:raise ValueError('任务页面过大')
         return response
     def manual(self,task,reason):
         from core.scheduler import TaskResult
         task.extra['manual_required']=True;task.extra['manual_reason']=reason
-        return TaskResult(success=False,finished=False,message='待人工处理：'+reason)
+        # Handled but unfinished: the native runner must not retry manual work
+        # or charge it as a transport failure. No completion is persisted.
+        return TaskResult(success=True,finished=False,message='待人工处理：'+reason)
     def execute(self,task,runner):
         from core.scheduler import TaskResult
         from answer_policy import KEY,SearchBatch,SearchFailure
@@ -126,6 +132,12 @@ class Executor:
         if reason:return self.manual(task,reason)
         if data.get('lock_reply') not in (None,False,0,'0') or (data.get('userAuth') or {}).get('operationAuth',{}).get('reply')!=1:
             return self.manual(task,'讨论当前不允许回复')
+        key='integration.discussion_submission.'+topic_id
+        if self.store.get(key):return self.finish(task,runner,'此前已尝试回复，请本人核对，未重复发布')
+        # Validate the desktop page before consuming an answer lookup. Refresh
+        # its per-page token again immediately before publication below.
+        if not Page(self.get(link,desktop=True).text).token:
+            return self.manual(task,'讨论页面未提供有效的提交凭据，请本人打开页面检查；未发布回复')
         result=self.query(batch,title,task_kind='discussion')
         if not result.success:return self.manual(task,MISS)
         answer=result.answer.normalized or result.answer.raw
@@ -136,16 +148,15 @@ class Executor:
             return self.manual(task,'已找到参考答案；讨论不支持草稿保存，当前提交设置不允许发布')
         # Persist an intent before sending. Reopening/retrying never duplicates a
         # possibly accepted public reply; platform completion is checked separately.
-        key='integration.discussion_submission.'+topic_id
-        if self.store.get(key):return self.finish(task,runner,'此前已尝试回复，请本人核对，未重复发布')
         if not runner.sleep(state['settings']['stopSecondWhenFinish']):return TaskResult(success=False,finished=False,cancelled=True,message='任务已停止，未回复')
-        token=Page(self.get(link).text).token
+        token=Page(self.get(link,desktop=True).text).token
         if not token:return self.manual(task,'讨论页面未提供有效的提交凭据，请本人打开页面检查；未发布回复')
+        from core.auth import PC_USER_AGENT
         self.store.set(key,{'state':'pending'})
         response=self.session.post(base+'/pc/invitation/'+topic_id+'/addReplys',data={
             'courseId':ctx['courseid'],'classId':ctx['clazzId'],'bbsid':ids[1],'urlToken':token,'replyId':'-1','uuid':str(uuid.uuid4()),
             'topic_content':quote(answer,safe="~!*()'"),'files_url':'','files_attr':'','anonymous':''},
-            headers={'Accept':'application/json, text/javascript, */*; q=0.01','X-Requested-With':'XMLHttpRequest','Origin':base,'Referer':link},timeout=self.timeout)
+            headers={'User-Agent':PC_USER_AGENT,'Accept':'application/json, text/javascript, */*; q=0.01','X-Requested-With':'XMLHttpRequest','Origin':base,'Referer':link},timeout=self.timeout)
         response.raise_for_status();body=response.json()
         if body.get('status') is not True or not (body.get('datas') or {}).get('reply'):
             reason=text(body.get('msg'))[:200]+'；' if body.get('status') is False and body.get('msg') else ''
