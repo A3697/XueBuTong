@@ -17,6 +17,9 @@ import subprocess
 import sys
 import time
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from check_versions import check_versions, display_version
+
 BUILD_FILES = ('Launcher.cs', 'installer.iss', 'installer-file-checks.iss',
                'installer-uninstall.iss', 'installer-processes.iss', 'release-privacy-check.iss',
                'audit_release.py', 'release_privacy.py', 'generate_installer_files.py',
@@ -113,15 +116,6 @@ def verify_panel_version(source, version):
         raise ValueError('星蝉控制面板的网页标题或版本标记与 fusion-install.json 不一致。')
 
 
-def display_version(metadata):
-    version, revision = metadata['version'], metadata.get('updateRevision', 0)
-    if not re.fullmatch(r'\d{1,5}\.\d{1,5}\.\d{1,5}', version) or any(int(n) > 65535 for n in version.split('.')):
-        raise ValueError('主版本号无效')
-    if type(revision) is not int or not 0 <= revision <= 65535:
-        raise ValueError('版本内更新编号无效')
-    return version + (f'({revision})' if revision else '')
-
-
 def stamp_installer_version(file, metadata, *, incremental=False):
     """Retain the reviewed local revision; packaging never allocates a new one."""
     version = display_version(metadata)
@@ -168,6 +162,7 @@ def build(args):
         raise ValueError('source-root 必须是此脚本所属源码目录。')
     if sys.version_info[:3] != (3, 14, 4):
         raise ValueError('必须使用离线依赖内的 Python 3.14.4，请通过 build.ps1 构建。')
+    version_status = check_versions(source)
     claim_empty(work)
     report = {'schema': 1, 'version': '2.6.2', 'status': 'running', 'stages': [],
               'sourceRoot': str(source), 'dependencyRoot': str(deps), 'workRoot': str(work),
@@ -183,6 +178,7 @@ def build(args):
         print(json.dumps(item, ensure_ascii=False), flush=True)
 
     try:
+        record('version-consistency', **version_status)
         count = verify_tree(source, source/'source-manifest.json', exclude=('source-manifest.json',))
         record('source-manifest', files=count)
         count = verify_tree(deps, deps/'dependency-manifest.json', exclude=('dependency-manifest.json',))

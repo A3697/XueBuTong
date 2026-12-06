@@ -13,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_public_update
 from public_scope import public_source
 from star_runtime_delta import allowed_path, make_review, validate_review
+from test_version_consistency import write_source_fixture
 
 
 class StarDeltaTests(unittest.TestCase):
@@ -136,6 +137,15 @@ class StarDeltaTests(unittest.TestCase):
         (self.source / "LICENSES/notice.txt").write_text(self.new_data["LICENSES/notice.txt"])
         (self.source / "assets").mkdir()
         (self.source / "assets/fusion.ico").write_bytes(b"fixture")
+        metadata = json.loads(self.new_data['fusion-install.json'])
+        metadata.update(build='synthetic-fixture', updateRevision=0)
+        metadata['dependencies'].update(ocs='2.9.24', ocsScript='5.8.0')
+        write_source_fixture(self.source, metadata)
+        self.new_data['fusion-install.json'] = json.dumps(metadata)
+        (self.candidate / 'fusion-install.json').write_text(self.new_data['fusion-install.json'], encoding='utf-8')
+        self.write_manifest(self.manifest, self.new_data)
+        if component:
+            self.write_review()
         (self.deps / "tools").mkdir()
         (self.deps / "tools/fixture.txt").write_text("no compiler is run")
         return SimpleNamespace(source=str(self.source), candidate=str(self.candidate), dependencies=str(self.deps),

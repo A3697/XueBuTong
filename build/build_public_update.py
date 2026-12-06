@@ -15,6 +15,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from build import files_under, digest, no_links, claim_empty, display_version, stamp_installer_version
+from check_versions import check_versions
 from public_scope import public_payload
 from release_privacy import require_clean
 from star_runtime_delta import entries, validate_review, allowed_path, BACKEND_MANIFEST
@@ -29,6 +30,7 @@ def build_update(args):
                                            (args.source, args.candidate, args.work, args.dependencies, args.output)]
     for folder in (source, candidate, work, deps, output):
         no_links(folder)
+    check_versions(source, candidate=candidate)
     claim_empty(work)
     baseline = Path(args.baseline).absolute()
     old = entries(baseline)

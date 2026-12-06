@@ -4,6 +4,8 @@
 
 完整输入准备后，通过源码根目录 `build.ps1` 调用构建器：
 
+维护文档或导出公开源码后，先运行 `python -B build/check_versions.py`。完整与增量构建都会自动核对文档、发布元数据、组件及随包脚本版本；不一致时中止。显式执行 `python -B build/check_versions.py --write-docs` 可从元数据同步构建说明中的版本区块，此操作不更新任何哈希清单。
+
 ```powershell
 .\build.ps1 -DependencyRoot '..\XueBuTong_构建依赖' -WorkRoot '..\XueBuTong_构建缓存\release-work' -OutputRoot '..\XueBuTong_构建缓存\release-output'
 ```
