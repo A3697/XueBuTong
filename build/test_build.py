@@ -1,17 +1,31 @@
 """Offline checks for the portable build guards; no product execution."""
 from pathlib import Path
+import contextlib
 import importlib.util
+import io
 import json
+import shutil
 import stat
+import sys
 import tempfile
 from types import SimpleNamespace
 import unittest
 from unittest import mock
 
 HERE = Path(__file__).resolve().parent
-spec = importlib.util.spec_from_file_location('portable_build', HERE/'build.py')
-kit = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(kit)
+sys.path.insert(0, str(HERE))
+from test_version_consistency import write_json, write_source_fixture
+
+
+def load_builder(file):
+    spec = importlib.util.spec_from_file_location('portable_build', file)
+    builder = importlib.util.module_from_spec(spec)
+    with mock.patch.object(sys, 'path', sys.path.copy()):
+        spec.loader.exec_module(builder)
+    return builder
+
+
+kit = load_builder(HERE/'build.py')
 
 
 class BuildGuards(unittest.TestCase):
@@ -101,10 +115,68 @@ class BuildGuards(unittest.TestCase):
 
     def test_reparse_point_is_rejected_before_resolution(self):
         original = Path.lstat
+        # Older pathlib versions inspect st_mode in is_symlink(). This fixture
+        # represents a regular file with the Windows reparse flag, not a symlink.
+        reparse = SimpleNamespace(st_mode=self.payload.lstat().st_mode,
+                                  st_file_attributes=stat.FILE_ATTRIBUTE_REPARSE_POINT)
+
         def observed(path, *args, **kwargs):
-            return SimpleNamespace(st_file_attributes=stat.FILE_ATTRIBUTE_REPARSE_POINT) if path == self.payload else original(path, *args, **kwargs)
+            return reparse if path == self.payload else original(path, *args, **kwargs)
+
         with mock.patch.object(Path, 'lstat', observed), self.assertRaisesRegex(ValueError, '重解析点'):
             kit.no_links(self.payload)
+
+    def failed_build(self, *, corrupt_source=False):
+        source, deps = self.root/'source', self.root/'deps'
+        base, patch = kit.REVIEWED_PRODUCT_VERSION.rsplit('.', 1)
+        version = f'{base}.{int(patch) + 1}'
+        identity = dict(version=version, updateRevision=9, build='future-build-r9')
+        components = dict(ocs='2.9.24', ocsScript='5.8.0', xingchan='1.3.1')
+        write_source_fixture(source, dict(**identity, dependencies=components))
+        script = source/'build/build.py'
+        shutil.copyfile(HERE/'build.py', script)
+        launcher, binary = source/'build/Launcher.cs', deps/'runtime/学不通.exe'
+        binary.parent.mkdir(parents=True)
+        launcher.write_bytes(b'synthetic launcher source')
+        binary.write_bytes(b'synthetic launcher bytes')
+        write_json(source, 'build/dependency-provenance.json', dict(
+            launcherSourceSha256=kit.digest(launcher), launcherBinarySha256=kit.digest(binary),
+            pythonVersion='3.14.4', ocsVersion=components['ocs'], xingchanVersion=components['xingchan']))
+        for root, name in ((source, 'source-manifest.json'), (deps, 'dependency-manifest.json')):
+            files = [dict(path=key, size=file.stat().st_size, sha256=kit.digest(file))
+                     for key, file in kit.files_under(root).items()]
+            write_json(root, name, dict(**identity, files=files))
+        if corrupt_source:
+            launcher.write_bytes(b'changed after review')
+
+        builder = load_builder(script)
+        args = SimpleNamespace(source_root=source, dependency_root=deps,
+                               work_root=self.root/'work', output_root=self.root/'output')
+        with mock.patch.object(sys, 'version_info', (3, 14, 4)), contextlib.redirect_stdout(io.StringIO()), \
+                mock.patch.object(builder.subprocess, 'run') as compiler, self.assertRaises(ValueError) as failure:
+            builder.build(args)
+        compiler.assert_not_called()
+        self.assertFalse((args.work_root/'candidate').exists())
+        self.assertFalse(args.output_root.exists())
+        report = json.loads((args.work_root/'build-result.json').read_text('utf-8'))
+        self.assertEqual(report['status'], 'failed')
+        self.assertEqual(report['error'], str(failure.exception))
+        for field, expected in dict(**identity, displayVersion=version+'(9)').items():
+            self.assertEqual(report[field], expected)
+            self.assertEqual(report['stages'][0][field], expected)
+        return report
+
+    def test_early_manifest_failure_reports_input_version(self):
+        report = self.failed_build(corrupt_source=True)
+        self.assertIn('文件已改变', report['error'])
+        self.assertEqual([row['stage'] for row in report['stages']], ['version-consistency'])
+
+    def test_unreviewed_version_rejected_after_verified_inputs(self):
+        report = self.failed_build()
+        self.assertEqual([row['stage'] for row in report['stages']],
+                         ['version-consistency', 'source-manifest', 'dependency-manifest'])
+        self.assertIn(kit.REVIEWED_PRODUCT_VERSION, report['error'])
+        self.assertIn(report['version'], report['error'])
 
     def test_nonempty_work_is_preserved(self):
         before = self.payload.read_bytes()

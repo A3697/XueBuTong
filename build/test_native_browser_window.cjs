@@ -91,10 +91,14 @@ async function until(check,label){for(let i=0;i<40;i++){if(await check())return;
    guard.show();await until(()=>probe('snapshot').windows.every(w=>w.visible),'Show after WM_CLOSE');
    probe('system-close');await until(()=>probe('snapshot').windows.every(w=>!w.visible),'SC_CLOSE hide');
    guard.show();await until(()=>probe('snapshot').windows.every(w=>w.visible),'Show after SC_CLOSE');
-   await cdp.send('Target.createTarget',{url:'about:blank',newWindow:true});
+   // Win32 can see the new window before Playwright has attached to its page.
+   const [second]=await Promise.all([
+    context.waitForEvent('page',{predicate:p=>p!==page,timeout:6000}),
+    cdp.send('Target.createTarget',{url:'about:blank',newWindow:true})
+   ]);
    await until(()=>{const windows=probe('snapshot').windows;return windows.length===2&&windows.every(w=>w.guarded&&w.appId==='XueBuTong.Desktop'&&w.title==='学不通 · 合成测试乙');},'New window protection');
    evidence.newWindows=probe('snapshot');
-   const second=context.pages().find(item=>item!==page);await second.goto('https://i.chaoxing.com/base?fixture=one');
+   await second.goto('https://i.chaoxing.com/base?fixture=one');
    await until(()=>probe('snapshot').windows.every(w=>w.title==='学不通 · 待确认登录姓名'),'Conflicting identities');
    evidence.conflictingNames=probe('snapshot');await second.close();
    await until(()=>probe('snapshot').windows.every(w=>w.title==='学不通 · 合成测试乙'),'Resolve conflicting identities');

@@ -68,6 +68,8 @@ const {ModeCoordinator}=require(path.join(lab,'src','mode-coordinator.cjs'));
 const {WorkspacePreferences}=require(path.join(lab,'src','workspace-preferences.cjs'));
 const {ConfigTransfer}=require(path.join(lab,'src','config-transfer.cjs'));
 const modes=new ModeCoordinator(controller),workspacePreferences=new WorkspacePreferences(lab);
+const {StarCourseBatch}=require(path.join(lab,'src/star-course-batch.cjs'));
+const starCourseBatch=new StarCourseBatch({controller,modes,getPreferences:()=>workspacePreferences.get()});
 const sessionGuardMain=()=>BrowserWindow.getAllWindows().find(win=>!win.isDestroyed()&&win.webContents.getURL().startsWith(publicRootUrl));
 const sessionWarning=require(path.join(lab,'src/session-guard-window.cjs')).createWarningPresenter({root:lab,findMain:sessionGuardMain,getSnapshot:()=>sessionGuard.snapshot()});
 const sessionGuard=new (require(path.join(lab,'src/session-guard.cjs')).SessionGuard)({controller,modes,notify:sessionWarning,
@@ -76,7 +78,8 @@ const sessionGuard=new (require(path.join(lab,'src/session-guard.cjs')).SessionG
 });
 controller.onSessionGuardEvent=(runtime,event)=>sessionGuard.handleStar(runtime,event);
 const {createLoginVerifier}=require(path.join(lab,'src/login-verifier.cjs'));
-const verifier=createLoginVerifier({chromium:require('playwright-core').chromium,executablePath:path.join(lab,'ocs-lab/resources/bin/chrome/chrome/chrome.exe'),ocrApiUrl:()=>`http://127.0.0.1:${require('./lib/src/store').store.store.server.port}/ocr`,ocrEnabled:()=>applicationSettings.data.items['apps:ocr']!==false});
+// Most login checks use HTTP. Load the browser driver only for a visual check.
+const verifier=createLoginVerifier({chromium:{launch:(...args)=>require('playwright-core').chromium.launch(...args)},executablePath:path.join(lab,'ocs-lab/resources/bin/chrome/chrome/chrome.exe'),ocrApiUrl:()=>`http://127.0.0.1:${require('./lib/src/store').store.store.server.port}/ocr`,ocrEnabled:()=>applicationSettings.data.items['apps:ocr']!==false});
 const {LoginService}=require(path.join(lab,'src/login-service.cjs'));const loginService=new LoginService({controller,modes,verifier});
 controller.resolveSchool=login=>verifier.resolveSchool(login);
 const {BrowserCacheRemoval}=require(path.join(lab,'src/browser-cache-removal.cjs'));const browserCacheRemoval=new BrowserCacheRemoval({userData:app.getPath('userData')});
@@ -156,13 +159,50 @@ controller.onOpenHtml=async({uid,url,mode})=>{
   if(!win.isDestroyed()&&process.env.OCS_POC_HEADLESS!=='1')win.show();
 };
 controller.onCloseHtml=async({uid})=>closePanel(uid);
+// A native, synchronous acknowledgement also works after the panel has closed.
+let saveQuestion=Promise.resolve();
+controller.onSavePending=uid=>{
+ const ask=async()=>{
+  const name=controller.data.profiles[uid]?.displayName||'当前账号';
+  const win=BrowserWindow.getAllWindows().find(w=>!w.isDestroyed()&&w.webContents.getURL().startsWith(publicRootUrl));
+  const prompt=options=>win?themedDialog.showMessageBox(win,options):dialog.showMessageBox(options);
+  const first=await prompt({type:'warning',title:'学不通 · 状态尚未保存',message:name+'的修改尚未确认保存',
+   detail:'请解除文件占用或腾出磁盘空间后重试。取消会保留待保存数据，已停止的任务不会恢复。稍后可再次停止该账号或退出软件。',
+   buttons:['取消并保留','重试保存','放弃修改…'],defaultId:0,cancelId:0,noLink:true});
+  if(first.response===1)return 'retry';
+  if(first.response!==2)return 'cancel';
+  const confirm=await prompt({type:'warning',title:'确认放弃未保存的修改',message:'放弃 '+name+' 尚未保存的修改并关闭实例？',
+   detail:'队列、暂停状态、设置或进度可能回到旧值。下次打开可能按之前的设置运行。此操作无法撤销。',
+   buttons:['取消并保留','确认放弃并关闭'],defaultId:0,cancelId:0,noLink:true});
+  return confirm.response===1?'discard':'cancel';
+ };
+ const answer=saveQuestion.then(ask,ask);
+ saveQuestion=answer.catch(()=>{});
+ return answer;
+};
+controller.onShutdownFailure=(uid,message)=>{
+ const name=controller.data.profiles[uid]?.displayName||'当前账号';
+ dialog.showErrorBox('学不通 · 未确认保存',name+'：'+message);
+};
 const allowed=['reportSessionDisplacement','acknowledgeSessionGuard','getInitializationStatus','getDefaultSetupState','finishDefaultSetupPrompt','installDefaultComponents','getSettings','saveSettings','syncNativeLogin','recordBrowserName','verifyLogin','listStatus','start','stop','openHtml','getLogs','claimBrowser','releaseBrowser','prepareBrowserCacheRemoval','restoreBrowserCacheRemoval','finishBrowserCacheRemoval','getWorkspacePreferences','saveWorkspacePreferences','exportConfig','importConfig','cloneAccountSettings','removeAccountSettings','getStarMonitor','starTaskAction','confirmClose','finishClose','openAbout','getConnectionChecks','checkConnections','getApplicationStates','changeApplicationState','installSoutijiang','removeSoutijiang','clearLogs','takeStartupLaunchPlan','setPlayback','copyQuestionBank','getQuestionBankConfiguration','importQuestionBanks','removeQuestionBank','listAiModels'];
 allowed.push('getAccountOcsRuntime','getOcsPlugins','changeOcsPlugins','checkOcsUpdate','reportOcsConflict');
-allowed.push('getSoutijiangState','loginSoutijiang','logoutSoutijiang','changeSoutijiangAccounts','getSoutijiangAttention','skipSoutijiangAttention');
+allowed.push('getSoutijiangState','checkSoutijiangCompatibility','loginSoutijiang','logoutSoutijiang','changeSoutijiangAccounts','getSoutijiangAttention','skipSoutijiangAttention');
 allowed.push('importDeviceProfile');
+allowed.push('beginStarCourseBatch','scanStarCourseBatch','applyStarCourseBatch','closeStarCourseBatch');
 const ocsPlugins=require(path.join(lab,'src/ocs-plugin-manager.cjs')).manager(lab);
 const pluginAction=async(method,input)=>{
- const native=require('./lib/src/store'),render=native.getDecryptedRenderData();
+ const native=require('./lib/src/store');
+ if(method==='reconcile'){
+  // All work on this path is synchronous. Avoid a second decrypt, script
+  // validation and file write when startup already prepared the same config.
+  const snapshot=native.store.store,current=native.getDecryptedRenderData(snapshot);
+  const before=JSON.stringify(current);
+  const result=ocsPlugins.reconcile(current);
+  const after=JSON.stringify(current);
+  if(before!==after)native.store.set('render',snapshot.app.data_encryption?safeStorage.encryptString(after).toString('base64'):current);
+  return {...result,scripts:current.scripts,preferences:current.setting.fusionOcsPlugins};
+ }
+ const render=native.getDecryptedRenderData();
  let result=await ocsPlugins[method](render,input);
  // Only merge plugin-owned fields after network IO; preserve concurrent edits.
  const current=native.getDecryptedRenderData();current.setting??={};
@@ -184,7 +224,19 @@ const handlers={
  loginSoutijiang:async({uid,slotId,visible=false,channel='auto'})=>{const state=await soutijiang.login(uid,{slotId,visible:visible===true,channel});connectionChecks.invalidate(uid,'soutijiang');return state;},
  logoutSoutijiang:async({uid,slotId})=>{const state=await soutijiang.logout(uid,{slotId});connectionChecks.invalidate(uid,'soutijiang');return state;},
  changeSoutijiangAccounts:async({uid,...input})=>{const before=soutijiang.view(uid).connectionKey,state=await soutijiang.change(uid,input);if(before!==state.connectionKey)connectionChecks.invalidate(uid,'soutijiang');return state;},
- getAccountOcsRuntime:({uid})=>{require(path.join(lab,'src/controller.cjs')).uidOf(uid);const render=require('./lib/src/store').getDecryptedRenderData(),scriptSelection=controller.browserScriptAvailability(uid);if(scriptSelection.selected==='soutijiang')return{uid,enhanced:false,runtime:null,soutijiangShare:soutijiang.ticket(uid),scripts:(render.scripts||[]).filter(script=>!BrowserScripts.isOcsScript(script)),scriptSelection};return{...ocsPlugins.forAccount(render,{uid,enhanced:controller.ocsEnhancementsEnabled(uid)}),scriptSelection};},
+ checkSoutijiangCompatibility:()=>applicationSettings.checkSoutijiang(true),
+ getAccountOcsRuntime:({uid})=>{
+  require(path.join(lab,'src/controller.cjs')).uidOf(uid);
+  const render=require('./lib/src/store').getDecryptedRenderData(),scriptSelection=controller.browserScriptAvailability(uid);
+  if(scriptSelection.selected==='soutijiang'){
+   const check=applicationSettings.checkSoutijiang();
+   if(!check.compatible)throw Error(check.message+' 请在应用中心运行兼容性自检。');
+   const share=soutijiang.ticket(uid);
+   void soutijiang.prewarmBrowser(share.token).catch(()=>{});
+   return{uid,enhanced:false,runtime:null,soutijiangShare:share,scripts:(render.scripts||[]).filter(script=>!BrowserScripts.isOcsScript(script)),scriptSelection};
+  }
+  return{...ocsPlugins.forAccount(render,{uid,enhanced:controller.ocsEnhancementsEnabled(uid)}),scriptSelection};
+ },
  getOcsPlugins:()=>pluginAction('reconcile'),changeOcsPlugins:input=>pluginAction('change',input),checkOcsUpdate:input=>pluginAction('check',input),reportOcsConflict:input=>pluginAction('reportConflict',input),
  removeQuestionBank:({uid,id})=>{const Banks=require(path.join(lab,'src/question-bank-config.js')),old=controller.bankConfig(uid);if(!old.banks.some(b=>b.id===id))throw Error('题库不存在');const remaining=Banks.parse(old.banks.filter(b=>b.id!==id).map(b=>b.wrapper)),p=controller.base(uid);return controller.saveSettings({uid,expectedRevision:p.revision,settings:{ai:p.ai,answerSettings:controller.answerSettings(uid),searchMethods:Banks.reconcile((p.searchMethods||[]).filter(m=>m.id!==id),remaining.banks),questionBankConfig:remaining.json}});},
  listAiModels:input=>require(path.join(lab,'src/ai-models.cjs')).listModels(input,controller),
@@ -225,9 +277,57 @@ const handlers={
  getApplicationStates:()=>applicationSettings.state(),changeApplicationState:input=>applicationSettings.set(input),installSoutijiang:async()=>{await stopSoutijiangHelpers();return applicationSettings.installSoutijiang();},removeSoutijiang:async()=>{await stopSoutijiangHelpers();return applicationSettings.removeSoutijiang();},
  clearLogs:({uid})=>{require(path.join(lab,'src/controller.cjs')).uidOf(uid);controller.logBuffers.set(uid,[]);return {cleared:true};},
  takeStartupLaunchPlan:()=>{if(startupPlanTaken)return [];startupPlanTaken=true;return Object.entries(workspacePreferences.get().launchPlans).filter(([,plan])=>plan.autoMode!=='off').map(([uid,plan])=>({uid,mode:plan.autoMode}));},
- setPlayback:async({uid,mode,speed})=>{require(path.join(lab,'src/controller.cjs')).uidOf(uid);if(!['browser','xingchan'].includes(mode)||typeof speed!=='number'||!Number.isFinite(speed)||speed<1||speed>(mode==='browser'?16:1000))throw Error('倍速数值无效');if(mode==='xingchan'&&controller.runtimes.get(uid)?.enhanced===false)throw Error('原生模式请在星蝉控制面板中设置倍速');const prefs=workspacePreferences.get();prefs.speeds[uid]=speed;workspacePreferences.set(prefs);if(mode==='xingchan'){const runtime=controller.runtimes.get(uid);if(runtime?.loggedIn)await controller.request(runtime,'PUT','/api/integration/playback',{beisu:speed});}return {speed,applies:mode==='browser'?'immediate':'next_video'};},
- finishClose:async()=>{if(quitting)return true;quitting=true;await defaultComponents.dispose();await loginService.dispose();await soutijiang.dispose();await controller.dispose();await Promise.all([...windows.entries()].map(([uid,win])=>closePanel(uid,win)));trayLifecycle.dispose();app.exit(0);return true;},
+ setPlayback:async({uid,mode,speed,expectedRevision})=>{require(path.join(lab,'src/controller.cjs')).uidOf(uid);if(!['browser','xingchan'].includes(mode)||typeof speed!=='number'||!Number.isFinite(speed)||speed<1||speed>(mode==='browser'?16:1000))throw Error('倍速数值无效');if(mode==='xingchan'&&controller.runtimes.get(uid)?.enhanced===false)throw Error('原生模式请在星蝉控制面板中设置倍速');
+  const runtime=mode==='xingchan'&&controller.runtimes.get(uid);
+  const route='/api/integration/playback';
+  let previous,written;
+  if(runtime?.loggedIn){
+   previous=await controller.request(runtime,'GET',route);
+   if(!Number.isSafeInteger(previous.revision)||expectedRevision!==undefined&&expectedRevision!==previous.revision)
+    throw Error('倍速设置已变化，请重新确认。');
+   written=await controller.request(runtime,'PUT',route,{beisu:speed,expected_revision:previous.revision});
+   const current=await controller.request(runtime,'GET',route);
+   if(current.revision!==written.revision||controller.runtimes.get(uid)!==runtime)
+    throw Error('倍速设置已变化，请重新确认。');
+  }
+  try{
+   const prefs=workspacePreferences.get();
+   prefs.speeds[uid]=speed;
+   if(mode==='xingchan'&&!written){
+    // An explicit edit while stopped is valid only for the observed version.
+    const file=path.join(lab,'instances',uid,'data','storage','state.json');
+    const revision=fs.existsSync(file)?JSON.parse(fs.readFileSync(file,'utf8'))['integration.playback_revision']??0:0;
+    if(!Number.isSafeInteger(revision)||revision<0)throw Error('invalid revision');
+    prefs.pendingSpeeds={...prefs.pendingSpeeds,[uid]:{speed,revision}};
+   }else if(prefs.pendingSpeeds)delete prefs.pendingSpeeds[uid];
+   workspacePreferences.set(prefs);
+  }catch(error){
+   if(written&&previous.beisu!==speed){
+    try{await controller.request(runtime,'PUT',route,{beisu:previous.beisu,expected_revision:written.revision});}
+    catch{throw Error('主窗倍速偏好未保存，执行器的倍速也未能还原，请核对控制面板。');}
+   }
+   throw Error('倍速偏好未保存，请检查文件占用。');
+  }
+  return {speed,revision:written?.revision,applies:mode==='browser'?'immediate':'next_video'};},
+ finishClose:async(input={})=>{
+  if(quitting)return false;
+  quitting=true;
+  try{
+   await controller.dispose();
+   await defaultComponents.dispose();await loginService.dispose();await soutijiang.dispose();
+   await Promise.all([...windows.entries()].map(([uid,win])=>closePanel(uid,win)));
+   if(input.relaunch===true)app.relaunch();
+   trayLifecycle.dispose();app.exit(0);return true;
+  }catch(error){
+   quitting=false;
+   if(error?.code==='XBT_SAVE_PENDING'||error?.code==='XBT_SHUTDOWN_UNCONFIRMED')return false;
+   dialog.showErrorBox('学不通 · 暂未关闭','部分任务尚未确认退出，请检查账号状态后重试。');
+   return false;
+  }
+ },
  getStarMonitor:input=>starMonitor.snapshot(input),starTaskAction:input=>starMonitor.action(input),
+ beginStarCourseBatch:(input,event)=>{const result=starCourseBatch.begin(input);starCourseBatch.session.owner=event.sender.id;return result;},scanStarCourseBatch:input=>starCourseBatch.scan(input),
+ applyStarCourseBatch:input=>starCourseBatch.apply(input),closeStarCourseBatch:input=>starCourseBatch.close(input),
  confirmClose:async(input,event)=>{
    const rendererBrowsers=Number.isSafeInteger(input?.browserCount)&&input.browserCount>0?Math.min(10000,input.browserCount):0;
    if(!modes.anyActive()&&!rendererBrowsers)return true;
@@ -238,6 +338,8 @@ const handlers={
  start:async(input)=>{
   if(!controller.getSettings(input).starEligible)throw Error('星蝉仅支持学习通账号，请先选择超星登录方式并填写账号密码。');
   const result=await modes.start(input);
+  const runtime=controller.runtimes.get(input.uid);
+  if(runtime?.catalogOnly){await controller.request(runtime,'POST','/api/batch-courses/activate');runtime.catalogOnly=false;}
   void require(path.join(lab,'src/star-startup.cjs')).applyStarStartup({uid:input.uid,controller,starMonitor,getPreferences:()=>workspacePreferences.get()});
   return result;
  },stop:input=>modes.stop(input),claimBrowser:input=>modes.claimBrowser(input),releaseBrowser:input=>modes.releaseBrowser(input),
@@ -278,7 +380,7 @@ const handlers={
   const transfer=getTransfer(),text=fs.readFileSync(file,'utf8'),validated=transfer.parse(text,{preserveScriptRefs:true});
   const source=JSON.parse(text.replace(/^\uFEFF/,''));source.render=validated.render;if(source.render.setting?.launchOptions?.executablePath===path.join(lab,'ocs-lab/resources/bin/chrome/chrome/chrome.exe'))source.render.setting.launchOptions.executablePath='$BUNDLED_BROWSER';
   for(const [uid,profile]of Object.entries(source.fusion?.profiles||{}))profile.clientEnvironment=validated.data.profiles[uid].clientEnvironment;
-  const native=require('./lib/src/store'),current=transfer.snapshot({...native.store.store,render:native.getDecryptedRenderData()});
+  const native=require('./lib/src/store'),snapshot=native.store.store,current=transfer.snapshot({...snapshot,render:native.getDecryptedRenderData(snapshot)});
   const baseline=require(path.join(lab,'src/initialize-config.cjs')).prepareNativeConfig({},native.OriginalAppStore,{vault:{isEncryptionAvailable:()=>false},browserPath:path.join(lab,'ocs-lab/resources/bin/chrome/chrome/chrome.exe'),installRoot:lab}).value;
   baseline.render=require(path.join(lab,'src/import-normalization.cjs')).normalizeRender(baseline.render);
   const defaults=transfer.snapshot(baseline);defaults.fusion.workspace=require(path.join(lab,'src/workspace-preferences.cjs')).normalize();defaults.fusion.applicationSettings={schema:1,items:{}};defaults.fusion.windowSizes={};
@@ -299,15 +401,20 @@ for(const method of allowed)ipcMain.handle('xingchan-poc:'+method,async(event,pa
   try{
     await ready;
     const tracked=restartSettingMethods.has(method)&&payload?.uid;
-    const before=tracked?RestartPolicy.snapshot(controller,payload.uid):null;
+    // Credential sync only mutates identity and derived login details.
+    const snapshot=method==='syncNativeLogin'?RestartPolicy.loginSnapshot:RestartPolicy.snapshot;
+    const before=tracked?snapshot(controller,payload.uid):null;
     const result=await (handlers[method]?handlers[method](payload||{},event):controller[method](payload||{}));
-    if(before){const affected=RestartPolicy.affected(before,RestartPolicy.snapshot(controller,payload.uid),{answerSettingsApplied:result?.answerSettingsApplied===true,enhanced:controller.runtimes.get(payload.uid)?.enhanced!==false});if(affected.length&&!event.sender.isDestroyed())event.sender.send('fusion-restart-required',{uid:payload.uid,modes:affected});}
+    if(before){const affected=RestartPolicy.affected(before,snapshot(controller,payload.uid),{answerSettingsApplied:result?.answerSettingsApplied===true,enhanced:controller.runtimes.get(payload.uid)?.enhanced!==false});if(affected.length&&!event.sender.isDestroyed())event.sender.send('fusion-restart-required',{uid:payload.uid,modes:affected});}
     return result;
   }catch(err){throw Error(String(err.message||'融合接口失败').replace(/([?&](?:key|token|t)=)[^&\s]+/gi,'$1[隐藏]'));}
 });
 const filteredSessions=new WeakSet();
 const observedWindows=new WeakSet();
 app.on('web-contents-created',(_event,contents)=>{
+  const closeBatch=()=>{const batch=starCourseBatch.session;if(batch?.owner===contents.id)void starCourseBatch.close({id:batch.id}).catch(reportMainError);};
+  contents.on('destroyed',closeBatch);
+  contents.on('did-start-navigation',(_event,_url,inPlace,isMainFrame)=>{if(isMainFrame&&!inPlace)closeBatch();});
   if(!filteredSessions.has(contents.session)){
     filteredSessions.add(contents.session);
     const nativeSession=contents.session===session.defaultSession;
@@ -328,36 +435,15 @@ app.on('web-contents-created',(_event,contents)=>{
     }
     const bridge=`Object.defineProperty(window,'__xingchanFusionPublicRoot',{value:${JSON.stringify(publicRootUrl)},writable:false});window.xingchanBridge=Object.freeze({apiVersion:1,${allowed.map(method=>`${method}:(payload)=>require('electron').ipcRenderer.invoke('xingchan-poc:${method}',payload)`).join(',')}});`;
     await contents.executeJavaScript(bridge+`;(()=>{const ipc=require('electron').ipcRenderer;ipc.removeAllListeners('fusion-restart-required');ipc.on('fusion-restart-required',(_event,change)=>window.FusionRestartPrompts?.request(change));})();void 0;`);
-    await contents.executeJavaScript(fs.readFileSync(path.join(lab,'src','automation-config.js'),'utf8')+'\n;void 0;');
-    await contents.executeJavaScript(fs.readFileSync(path.join(lab,'src','login-profiles.js'),'utf8')+'\n;void 0;');
-    await contents.executeJavaScript(versionInfoScript);
-    await contents.executeJavaScript(fs.readFileSync(path.join(lab,'src','version-ui.js'),'utf8'));
-    const uiRoot=path.join(lab,'src','ocs-ui');
-    await contents.insertCSS(fs.readFileSync(path.join(lab,'src/dialogs.css'),'utf8'));
-    for(const file of ['dialogs.js','restart-prompts.js','answer-settings.js','account-tags.js','ai-config.js','ai-providers.js','soutijiang-ui.js','provider-config-ui.js','client-environment.js','enrollment-year.js','import-conflicts.js','account-form.js'])await contents.executeJavaScript(fs.readFileSync(path.join(lab,'src',file),'utf8')+'\n;void 0;');
-    const js=path.join(uiRoot,'renderer.js');const css=path.join(uiRoot,'renderer.css');
-    if(fs.existsSync(css))await contents.insertCSS(fs.readFileSync(css,'utf8'));
-    await contents.insertCSS(fs.readFileSync(path.join(lab,'src','workspace-ui.css'),'utf8'));
-    await contents.insertCSS(fs.readFileSync(path.join(lab,'src','application-ui.css'),'utf8'));
-    await contents.insertCSS(fs.readFileSync(path.join(lab,'src','getting-started.css'),'utf8'));
-    await contents.insertCSS(fs.readFileSync(path.join(lab,'src','native-notifications.css'),'utf8'));
-    await contents.insertCSS(fs.readFileSync(path.join(lab,'src','account-checks-ui.css'),'utf8'));
-    if(fs.existsSync(js)) {
-      await contents.executeJavaScript(fs.readFileSync(path.join(lab,'src','question-bank-config.js'),'utf8')+'\n;void 0;');
-      await contents.executeJavaScript(fs.readFileSync(js,'utf8')+'\n;void 0;');
-      await contents.executeJavaScript(fs.readFileSync(path.join(lab,'src','credential-sync.js'),'utf8')+'\n;void 0;');
-      await contents.executeJavaScript(fs.readFileSync(path.join(lab,'src','account-order.js'),'utf8')+'\n;void 0;');
-      for(const file of ['monitor-layout.js','launch-plans-ui.js','application-ui.js','ocs-plugins-ui.js','getting-started.js','first-use-setup.js'])await contents.executeJavaScript(fs.readFileSync(path.join(lab,'src',file),'utf8')+'\n;void 0;');
-      await contents.executeJavaScript(fs.readFileSync(path.join(lab,'star-runtime','web','dist','scroll-follow.js'),'utf8')+'\n;void 0;');
-      await contents.executeJavaScript(fs.readFileSync(path.join(lab,'star-runtime','web','dist','task-state.js'),'utf8')+'\n;void 0;');
-      await contents.executeJavaScript(fs.readFileSync(path.join(lab,'src','star-monitor-ui.js'),'utf8')+'\n;void 0;');
-      await contents.executeJavaScript(fs.readFileSync(path.join(lab,'src','workspace-ui.js'),'utf8')+'\n;void 0;');
-      await contents.executeJavaScript('window.XingchanOCSPoC.install({enableBrowserLaunchHook:true});void 0;');
-    }
+    const rendererStarted=Date.now(),assets=require(path.join(lab,'src/renderer-assets.cjs')).load(lab);
+    // One ordered script preserves dependencies while avoiding dozens of IPC hops.
+    await contents.insertCSS(assets.css);
+    await contents.executeJavaScript(assets.before+'\n'+versionInfoScript+'\n;'+assets.after+'\n;void 0;');
     await contents.executeJavaScript(`document.title='学不通';document.documentElement.dataset.xingchanFusion='true';`);
     mainInitialized=true;
+    try{fs.writeFileSync(path.join(lab,'evidence/startup-timing.json'),JSON.stringify({schema:1,build:versionInfo.build,mainReadyMs:Date.now()-(globalThis.__fusionStartup?.startedAt||rendererStarted),rendererSetupMs:Date.now()-rendererStarted,recordedAt:new Date().toISOString()}));}catch{}
     sessionGuard.publish();
     void soutiNotice();
   });
 });
-app.on('before-quit',event=>{if(quitting)return;event.preventDefault();const main=BrowserWindow.getAllWindows().find(win=>!win.isDestroyed()&&win.webContents.getURL().startsWith(publicRootUrl));if(main){trayLifecycle.exit();return;}if(!modes.anyActive())handlers.finishClose();});
+app.on('before-quit',event=>{event.preventDefault();if(quitting)return;const main=BrowserWindow.getAllWindows().find(win=>!win.isDestroyed()&&win.webContents.getURL().startsWith(publicRootUrl));if(main){trayLifecycle.exit();return;}if(!modes.anyActive())handlers.finishClose();});

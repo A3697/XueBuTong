@@ -3,6 +3,10 @@ const crypto=require('node:crypto');
 function canonical(value){if(Array.isArray(value))return value.map(canonical);if(value&&typeof value==='object')return Object.fromEntries(Object.keys(value).sort().map(key=>[key,canonical(value[key])]));return value;}
 const fingerprint=value=>crypto.createHash('sha256').update(JSON.stringify(canonical(value))).digest('hex');
 // Compare effective values, not revisions or encrypted bytes. No secret leaves main.
+function loginSnapshot(controller,uid){
+ const p=controller.base(uid);
+ return {identity:fingerprint([p.loginKind||'none',p.username,controller.plainSecret(uid,'password'),p.schoolId,p.loginUnit||''])};
+}
 function snapshot(controller,uid){
  const s=controller.getSettings({uid});
  return {
@@ -19,4 +23,4 @@ function affected(before,after,{answerSettingsApplied=false,enhanced=true}={}){
  if(before.identity!==after.identity||before.starMode!==after.starMode||enhanced&&(before.star!==after.star||before.answers!==after.answers&&!answerSettingsApplied))modes.push('xingchan');
  return modes;
 }
-module.exports={snapshot,affected};
+module.exports={snapshot,loginSnapshot,affected};

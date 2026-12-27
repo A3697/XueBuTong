@@ -2,6 +2,31 @@
  'use strict';
  const el=(tag,cls,text)=>{const node=document.createElement(tag);node.className=cls||'';if(text!==undefined)node.textContent=text;return node;};
  const channelName=value=>value==='wechat'?'微信':value==='app'?'搜题酱 App':'未知';
+ const inForeground=()=>!document.hidden&&window.__fusionWindowVisible!==false;
+ const setText=(node,value)=>{if(node.textContent!==value)node.textContent=value;};
+ const accountName=(row,index)=>`${index+1}. ${row.remark||row.name||'未登录账号'}`;
+ function quotaLabel(row){
+  const channels=[row.screenshotExhausted&&'截图搜题',row.solveExhausted&&'自动答题'].filter(Boolean);
+  return channels.length?'今日'+channels.join('和')+'额度已耗尽':'';
+ }
+ function compatibilityLabel(report){
+  if(!report)return '正在检查…';
+  const prefix=report.version?report.version+' · ':'',status=report.compatibilityStatus||report.status;
+  if(status==='missing'||!report.installed&&!status)return '未安装';
+  return prefix+(report.compatible?'自检通过':status==='unsupported'?'版本未验证':'自检未通过');
+ }
+ async function checkCompatibility(bridge,onResult){
+  const report=await bridge.checkSoutijiangCompatibility();
+  onResult?.(report);
+  const detail=[
+   '已安装版本 '+(report.version||'未检出')+'　适配版本 '+report.supportedVersion,
+   ...report.checks.map(item=>(item.ok===true?'✓  ':item.ok===false?'✗  ':'—  ')+item.label+
+    (item.ok===null?'（未执行）':item.ok===false&&item.message?' · '+item.message:'')),
+   '仅读取本机扩展文件，不检查登录或额度，也不会发起搜题。'
+  ].join('\n');
+  await window.FusionDialogs.show({title:'搜题酱兼容性自检',message:report.message,detail,buttons:['关闭']});
+  return report;
+ }
  function mount(host,{uid,bridge,enabled}){
   let active=true,visible=false,busy=false,state=null,selectedId='',timer,child;const duplicateNotices=new Set();
   const label=el('label','fusion-provider-switch'),toggle=el('input','fusion-answer-switch');toggle.type='checkbox';toggle.setAttribute('role','switch');toggle.setAttribute('aria-label','接管大学搜题酱');toggle.checked=enabled===true;
@@ -19,8 +44,56 @@
   const open=button('打开官方登录窗口',()=>action(()=>bridge.loginSoutijiang({uid,slotId:selectedId,visible:true,channel:channel.value})));
   const refresh=button('检查登录状态',()=>load(true));
   const logout=button('退出此登录',async()=>{if((await window.FusionDialogs.show({title:'退出大学搜题酱',message:'插件与题库将同步退出当前选中的搜题酱登录，不影响学习平台及其他保存的搜题酱账号。此操作立即生效。',buttons:['取消','退出登录'],defaultId:0,cancelId:0})).response===1)await action(()=>bridge.logoutSoutijiang({uid,slotId:selectedId}));},{danger:true});
-  tools.append(install,login,open,refresh,logout);host.append(label,heading,list,status,channelLabel,qr,tools);
-  function schedule(){clearTimeout(timer);if(active&&visible&&state?.phase==='awaiting-login')timer=setTimeout(()=>void load(),3000);}
+  const diagnostics=el('div','fusion-souti-heading'),summary=el('span','xc-poc-note');
+  const check=button('兼容性自检',async()=>{
+   if(busy||!active)return;
+   busy=true;clearTimeout(timer);render();
+   try{
+    await checkCompatibility(bridge,report=>{
+     if(!active)return;
+     state={...state,installed:report.installed,version:report.version,compatible:report.compatible,
+      compatibilityMessage:report.message,compatibilityStatus:report.status};
+     render();
+    });
+   }finally{busy=false;if(active){render();schedule();}}
+  });
+  diagnostics.append(summary,check);
+  tools.append(install,login,open,refresh,logout);host.append(label,diagnostics,heading,list,status,channelLabel,qr,tools);
+  const cards=new Map();
+  function updateCards(data){
+   for(const row of data.accounts||[]){
+    const card=cards.get(row.id);if(!card)continue;
+    const login=row.attention?(row.attention.state==='pending'?'异常已跳过，等待处理':'已暂时跳过，请重新登录'):row.blocked?'需要处理验证':row.loggedIn?'已登录':row.configured?'已保存登录':'未登录';
+    setText(card.detail,(row.name&&row.remark?row.name+' · ':'')+login+(row.id===data.browserAccountId?' · 插件当前登录':''));
+    setText(card.usage,`本机今日成功次数：截图搜题 ${row.screenshotUsed||0} 次 · 自动答题 ${row.solveUsed||0} 次`);
+    const label=quotaLabel(row);
+    setText(card.quota,label?'官方确认：'+label:'官方已用／剩余额度：未提供');
+    card.quota.style.fontWeight=label?'600':'';
+   }
+  }
+  // Summary reads must not change the managed login, interrupt a QR flow,
+  // or replace the button or switch that currently has keyboard focus.
+  async function refreshCards(){
+   if(!active||!visible||busy)return;
+   const previous=state;
+   try{
+    if(!inForeground())return;
+    const result=await bridge.getSoutijiangState({uid,summaryOnly:true});
+    if(active&&visible&&!busy&&state===previous&&result.uid===uid){
+     if(result.compatibilityStatus!==state?.compatibilityStatus||result.version!==state?.version||result.compatibilityMessage!==state?.compatibilityMessage){
+      Object.assign(state,{version:result.version,compatible:result.compatible,installed:result.installed,
+       compatibilityStatus:result.compatibilityStatus,compatibilityMessage:result.compatibilityMessage});
+      render();
+     }
+     updateCards(result);
+    }
+   }catch{/* Keep the last confirmed state until the next refresh. */}
+   finally{if(!busy&&state===previous)schedule();}
+  }
+  function schedule(){
+   clearTimeout(timer);if(!active||!visible||!state)return;
+   timer=state.phase==='awaiting-login'?setTimeout(()=>void load(),3000):setTimeout(refreshCards,5000);
+  }
   async function action(run,selectResult=false){if(!active||busy)return;busy=true;render();let failure;
    try{let result=await run();if(!active)return;if(result.uid!==uid)throw Error('搜题酱账号不匹配');if(selectResult||!selectedId||!result.accounts?.some(row=>row.id===selectedId))selectedId=result.selectedId;
     // Mutations can return the first account in usage order. Keep the detail
@@ -29,7 +102,7 @@
     state=result;
     if(result.loggedIn&&result.duplicate){const key=[selectedId,result.duplicate.id].sort().join(':');if(!duplicateNotices.has(key)){duplicateNotices.add(key);void window.FusionDialogs.alert('重复登录：此搜题酱账号已保存在“'+result.duplicate.name+'”中。同一官方账号的额度共享，无需重复添加；可移除多余记录。');}}
    }
-   catch(error){failure=error;}finally{busy=false;if(active){render();if(failure)status.textContent=failure.message;else schedule();}}
+   catch(error){failure=error;}finally{busy=false;if(active){render();if(failure)status.textContent=failure.message;schedule();}}
    return !failure;
   }
   async function editRemark(row){
@@ -40,11 +113,11 @@
   async function remove(row){if((await window.FusionDialogs.show({title:'移除搜题酱账号',message:'从此学不通账号中移除此登录记录。其他搜题酱账号与学习平台登录不受影响。此操作立即生效。',buttons:['取消','移除'],defaultId:0,cancelId:0})).response===1)await action(()=>bridge.changeSoutijiangAccounts({uid,action:'remove',id:row.id}),true);}
   function render(){
    if(!active)return;const data=state||{},ready=data.installed&&data.compatible,rows=data.accounts||[];
-   list.replaceChildren();for(const [index,row]of rows.entries()){
-    const card=el('article','fusion-souti-account'+(row.id===selectedId?' is-selected':'')),main=el('div','fusion-souti-account-main'),name=el('strong','',`${index+1}. ${row.remark||row.name||'未登录账号'}`);
-    const detail=el('span','fusion-souti-detail',(row.name&&row.remark?row.name+' · ':'')+(row.attention?(row.attention.state==='pending'?'异常已跳过，等待处理':'已暂时跳过，请重新登录'):row.blocked?'需要处理验证':row.loggedIn?'已登录':row.configured?'已保存登录':'未登录')+(row.id===data.browserAccountId?' · 插件当前登录':''));
-    const usage=el('span','fusion-souti-usage',`本机今日成功次数：截图搜题 ${row.screenshotUsed} 次 · 自动答题 ${row.solveUsed} 次`);usage.title=data.usageNote||'统计本机题库调用，不代表官方扣减次数。';
-    const quota=el('span','fusion-souti-detail',row.screenshotExhausted&&row.solveExhausted?'官方确认：今日额度已耗尽':row.screenshotExhausted?'官方确认：截图额度已耗尽':row.solveExhausted?'官方确认：自动答题额度已耗尽':'官方已用／剩余额度：未提供');
+   list.replaceChildren();cards.clear();for(const [index,row]of rows.entries()){
+    const card=el('article','fusion-souti-account'+(row.id===selectedId?' is-selected':'')),main=el('div','fusion-souti-account-main'),name=el('strong','',accountName(row,index));
+    const detail=el('span','fusion-souti-detail'),usage=el('span','fusion-souti-usage'),quota=el('span','fusion-souti-detail');
+    usage.title=data.usageNote||'统计本机题库调用，不代表官方扣减次数。';
+    cards.set(row.id,{detail,usage,quota});
     if(row.methodRestrictions?.screenshot||row.methodRestrictions?.solve)main.append(el('span','fusion-souti-detail',[(row.methodRestrictions.screenshot?'截图搜题权益受限':''),(row.methodRestrictions.solve?'自动答题权益受限':'')].filter(Boolean).join(' · ')));
     const loginChannel=el('span','fusion-souti-detail','登录渠道：'+channelName(row.loginChannel));
     if(!['wechat','app'].includes(row.loginChannel))loginChannel.title='此登录未记录可确认的渠道；通过上方渠道获取二维码并登录成功后会自动记录。';
@@ -62,8 +135,10 @@
     const rename=button('备注',()=>editRemark(row)),up=button('↑',()=>move(row,-1)),down=button('↓',()=>move(row,1)),del=button('移除',()=>remove(row),{danger:true});
     up.setAttribute('aria-label','上移 '+(row.remark||row.name||'账号'));down.setAttribute('aria-label','下移 '+(row.remark||row.name||'账号'));up.disabled=busy||index===0;down.disabled=busy||index===rows.length-1;rename.disabled=del.disabled=busy;controls.append(manage,rename,up,down,del);card.append(main,controls);list.append(card);
    }
+   updateCards(data);
    if(state&&!rows.length)list.append(el('p','xc-poc-note',selectedId?'尚未登录搜题酱，完成扫码后账号会显示在此处。':'尚未登录搜题酱，点击“添加账号”后扫码登录。'));
-   status.textContent=!state?'正在读取登录状态…':!data.installed?'请先安装大学搜题酱官方扩展。':!data.compatible?'当前扩展版本尚未验证，暂不接管。':data.message||(data.loggedIn?'当前查看：'+(data.name||'已登录账号'):'选择账号后恢复登录或获取二维码。');
+   check.disabled=busy;summary.textContent='官方扩展 · '+compatibilityLabel(state);summary.title=data.compatibilityMessage||'';
+   status.textContent=!state?'正在读取登录状态…':!ready?(data.compatibilityMessage||(!data.installed?'请先安装大学搜题酱官方扩展。':'当前扩展版本尚未验证，暂不接管。')):data.message||(data.loggedIn?'当前查看：'+(data.name||'已登录账号'):'选择账号后恢复登录或获取二维码。');
    const image=typeof data.qrDataUrl==='string'&&/^data:image\/png;base64,/.test(data.qrDataUrl)?data.qrDataUrl:'';qr.hidden=!image||data.loggedIn;if(image)qr.src=image;else qr.removeAttribute('src');
    const needsLogin=rows.find(row=>row.id===selectedId)?.attention||data.blocked||Object.values(data.methodRestrictions||{}).some(Boolean);
    channelLabel.hidden=data.loggedIn===true&&!needsLogin;channelLabel.style.display=channelLabel.hidden?'none':'';channel.disabled=busy;
@@ -80,16 +155,27 @@
   host.title='与题库配置共用账号列表及每份登录凭据。手动选择设置插件当前登录；额度耗尽或账号异常后，按列表顺序切换到下一可用登录。异常账号在重新登录成功前不再使用，提醒不阻塞后台任务。题库只使用开启“用于题库”的账号，不影响插件轮换。保存后数秒内同步至已启动浏览器。';
   const active=()=>alive&&isActive();
   function render(){
-   if(!active())return;const rows=state?.accounts||[],signature=JSON.stringify(rows.map(row=>[row.id,row.remark,row.name,row.configured,row.loginChannel]));
-   if(select.dataset.accounts!==signature){select.replaceChildren();const automatic=el('option','',rows.length?'自动选择（沿用题库顺序）':'请先在题库配置中添加并登录账号');automatic.value='';select.append(automatic);for(const [index,row]of rows.entries()){const option=el('option','',`${index+1}. ${row.remark||row.name||'未登录账号'}${row.name&&row.remark?' · '+row.name:''} · 登录渠道：${channelName(row.loginChannel)}${row.configured?'':'（未登录）'}`);option.value=row.id;option.disabled=!row.configured;select.append(option);}select.dataset.accounts=signature;}
-   select.value=state?.browserAccountExplicit?state.browserAccountId:'';select.disabled=busy||!rows.some(row=>row.configured);
-   status.textContent=!state?'正在读取登录账号…':!rows.length?'请在题库配置中添加搜题酱账号。':!rows.some(row=>row.configured)?'请先在题库配置中扫码登录。':'';
+   if(!active())return;const rows=state?.accounts||[],signature=JSON.stringify(rows.map(row=>row.id));
+   if(select.dataset.accounts!==signature){
+    select.replaceChildren();const automatic=el('option','',rows.length?'自动选择（沿用题库顺序）':'请先在题库配置中添加并登录账号');automatic.value='';select.append(automatic);
+    for(const row of rows){const option=el('option');option.value=row.id;select.append(option);}select.dataset.accounts=signature;
+   }
+   let current='';
+   for(const [index,row]of rows.entries()){
+    const option=select.options[index+1],name=accountName(row,index),quota=quotaLabel(row),suffix=quota?' · '+quota:'';
+    setText(option,name+(row.name&&row.remark?' · '+row.name:'')+' · 登录渠道：'+channelName(row.loginChannel)+(row.configured?'':'（未登录）')+suffix);
+    option.disabled=!row.configured;
+    if(row.id===state.browserAccountId&&row.configured)current='插件当前登录：'+name+suffix;
+   }
+   const value=state?.browserAccountExplicit?state.browserAccountId:'';if(select.value!==value)select.value=value;
+   select.disabled=busy||state?.compatible===false||!rows.some(row=>row.configured);
+   setText(status,!state?'正在读取登录账号…':state.compatible===false?(state.compatibilityMessage||'请在应用中心运行兼容性自检。'):!rows.length?'请在题库配置中添加搜题酱账号。':!rows.some(row=>row.configured)?'请先在题库配置中扫码登录。':current);
   }
   async function refresh(){if(!active()||busy)return;if(loading)return loading;const currentRevision=revision;loading=(async()=>{try{const result=await bridge.getSoutijiangState({uid,summaryOnly:true});if(!active()||currentRevision!==revision)return;if(result.uid!==uid)throw Error('搜题酱账号不匹配');state=result;render();}catch(error){if(active()&&currentRevision===revision)status.textContent=error.message;}finally{loading=null;}})();return loading;}
   select.onchange=async()=>{if(!active()||busy)return;busy=true;revision++;const id=select.value;let failure;render();status.textContent='正在切换插件登录…';try{const result=await bridge.changeSoutijiangAccounts({uid,action:'select',id});if(!active())return;if(result.uid!==uid||(id?result.browserAccountId!==id:result.browserAccountExplicit))throw Error('搜题酱账号切换未完成');state=result;await onChange(result);}catch(error){failure=error;if(active())void window.FusionDialogs.alert(error.message);}finally{busy=false;if(active()){render();if(failure)status.textContent=failure.message;}}};
   select.onfocus=()=>void refresh();render();void refresh();
-  const timer=setInterval(()=>{if(!document.hidden&&window.__fusionWindowVisible!==false)void refresh();},5000);
+  const timer=setInterval(()=>{if(inForeground())void refresh();},5000);
   return {refresh,dispose(){alive=false;clearInterval(timer);host.replaceChildren();}};
  }
- window.FusionSoutijiangUI={mount,mountSelector};
+ window.FusionSoutijiangUI={mount,mountSelector,checkCompatibility,compatibilityLabel};
 })();

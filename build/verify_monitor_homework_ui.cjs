@@ -1,0 +1,136 @@
+'use strict';
+// Actual monitor bridge, cache and renderer. All courses and local API replies are fixtures.
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const {StarMonitor}=require('../src/fusion/star-monitor.cjs');
+const source=path.resolve(__dirname,'..'),runtime=process.env.XBT_RUNTIME_ROOT;
+const {chromium}=require(path.join(runtime,'ocs-lab/resources/app/node_modules/playwright-core'));
+const output=fs.mkdtempSync(path.join(process.env.XBT_QA_ROOT,'monitor-homework-'));
+const uid='example',worker={uid,port:1,loggedIn:true,enhanced:true};
+const queue=Array.from({length:8},(_,i)=>({name:'合成课程 '+(i+1),course_id:String(i),clazz_id:'A',status:'ready',mode:'task'}));
+const item=queue[7]; Object.assign(item,{mode:'homework',status:'loading',homework_state:'waiting'});
+let detail={tasks:[],homework_state:'waiting'},requests=0;
+const progress={revision:1,queue:{task_counts_complete:false,course_counts_complete:false,course_total:8,known_task_total:778,task_done:96,unknown_course_count:1}};
+const run={running:true,active_index:0};
+const monitor=new StarMonitor({runtimes:new Map([[uid,worker]]),async request(_,method,url){
+ assert.equal(method,'GET');
+ if(url==='/api/queue')return {items:structuredClone(queue)};
+ if(url==='/api/run')return {...run};
+ if(url==='/api/integration/monitor-progress')return structuredClone(progress);
+ if(url.endsWith('/chapters'))return {chapters:[]};
+ if(url.endsWith('/homeworks')||url.endsWith('/7/tasks')&&item.mode==='homework'){
+  requests++;
+  if(detail instanceof Error)throw detail;
+  return structuredClone(detail);
+ }
+ if(url.endsWith('/tasks'))return {tasks:[{chapter_id:'1',index:0,name:'原视频',task_type:'video'}]};
+ throw Error('Unexpected monitor request');
+}});
+const results=[],errors=[];
+(async()=>{
+ const browser=await chromium.launch({headless:true,executablePath:path.join(runtime,'ocs-lab/resources/bin/chrome/chrome/chrome.exe')});
+ try{
+  const page=await browser.newPage({viewport:{width:890,height:560}});
+  page.setDefaultTimeout(5000);
+  await page.route('**/*',route=>{errors.push('Unexpected external request');return route.abort();});
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.setContent('<html lang="zh-CN"><main id="host"></main></html>');
+  await page.addStyleTag({path:path.join(source,'src/fusion/workspace-ui.css')});
+  for(const f of ['star-panel/scroll-follow.js','star-panel/task-state.js','fusion/star-monitor-ui.js'])
+   await page.addScriptTag({path:path.join(source,'src',f)});
+  await page.exposeFunction('snapshot',req=>monitor.snapshot(req));
+  await page.evaluate(async()=>{
+   window.view=FusionStarMonitor.mount({host:document.querySelector('#host'),uid:'example',bridge:{getStarMonitor:snapshot}});
+   await view.refresh(true,7);
+  });
+  const body=page.locator('tbody'),refresh=(force=true)=>page.evaluate(f=>view.refresh(f,7),force);
+  async function check(state,match){
+   const text=await body.innerText();
+   assert.match(text,match);
+   if(state!=='empty')assert.doesNotMatch(text,/没有待执行的作业/);
+   if(state!=='ready')assert.equal(await body.locator('[data-homework-state="'+state+'"]').count(),1);
+   results.push(state);
+  }
+  await check('waiting',/尚未加载.*结束/);
+  assert.match(await page.locator('.fusion-progress-detail').last().innerText(),/96\s*\/\s*778.*1 门课程待确认/);
+  assert.equal(await page.locator('.fusion-task-progress').last().getAttribute('aria-valuenow'),null);
+  await page.screenshot({path:path.join(output,'waiting.png')});
+  await refresh(false);assert.equal(requests,1);
+  await page.evaluate(()=>view.setOnlyFailed(true));await check('waiting',/尚未加载/);
+  await page.evaluate(()=>view.setOnlyFailed(false));
+  detail={tasks:[],homework_state:'loading'};
+  const staleRevision=monitor.state(worker).revision;
+  monitor.state(worker).details.get(7).recheckAt=1;
+  await refresh(false);await check('loading',/正在加载/);
+  const other=await monitor.snapshot({uid,queueIndex:7,knownRevision:staleRevision,knownIndex:7});
+  assert.equal(other.homeworkDetail.homework_state,'loading');
+  assert.equal(requests,2);
+  detail=new Error('internal stack trace should stay private');
+  await refresh();await check('failed',/读取作业列表失败/);assert.doesNotMatch(await body.innerText(),/internal/);
+  detail={tasks:[],homework_state:'failed',error:'作业列表加载失败，网络超时'};
+  await refresh();await check('failed',/网络超时/);
+  assert.equal((await body.innerText()).match(/作业列表加载失败/g).length,1);
+  detail={tasks:[],homework_state:'stopped'};
+  await refresh();await check('stopped',/已停止.*重新加载/);
+  assert.doesNotMatch(await body.innerText(),/失败|验证|确认账号/);
+  detail={tasks:[],homework_state:'failed',error:'等待安全验证'};
+  await refresh();await check('verification',/安全验证/);
+  detail={tasks:[{index:0,name:'霍尔效应',task_type:'homework',status:'pending'}],homework_state:'ready'};
+  item.homework_state='ready';item.status='ready';
+  monitor.observe(worker,{type:'queue.item',payload:{index:7,item:{...item}}});
+  await refresh(false);await check('ready',/霍尔效应.*未完成|霍尔效应.*待执行/s);
+  monitor.observe(worker,{type:'task.event',payload:{queue_index:7,chapter_id:'homework',index:0,status:'ok'}});
+  await refresh(false);assert.match(await body.innerText(),/已完成/);
+  monitor.observe(worker,{type:'queue.item',payload:{index:7,item:{homework_state:'loading'}}});
+  detail={tasks:[{index:0,name:'另一份作业',task_type:'homework',status:'pending'}],homework_state:'ready'};
+  monitor.observe(worker,{type:'queue.item',payload:{index:7,item:{...item}}});
+  await refresh(false);await check('ready',/另一份作业.*(?:未完成|待执行)/s);
+  detail={tasks:[],homework_state:'empty'};
+  await refresh();await check('empty',/没有待执行的作业/);
+  assert.doesNotMatch(await body.innerText(),/霍尔效应/);
+  detail={};await refresh();await check('failed',/读取作业列表失败/);
+  item.mode='both';item.homework_state='waiting';
+  detail={tasks:[],homework_state:'waiting'};
+  await refresh();await check('waiting',/尚未加载/);assert.match(await body.innerText(),/原视频/);
+  detail={tasks:[{index:0,name:'组合课程作业',task_type:'homework'}],homework_state:'ready'};
+  await refresh();await check('ready',/原视频.*组合课程作业/s);
+  await page.evaluate(()=>view.refresh(true,0));
+  assert.doesNotMatch(await body.innerText(),/组合课程作业|待执行的作业/);
+  await page.locator('select').selectOption('5');await page.waitForFunction(()=>view.queueIndex===5);
+  [queue[5],queue[6]]=[queue[6],queue[5]];
+  monitor.observe(worker,{type:'queue.changed',payload:{items:structuredClone(queue)}});
+  await page.evaluate(()=>view.refresh(true));
+  assert.equal(await page.locator('select').inputValue(),'6');
+  assert.match(await page.locator('.fusion-task-summary').innerText(),/合成课程 6/);
+  results.push('manual selection retained after reorder');
+  const setRun=async(running,active_index)=>{
+   Object.assign(run,{running,active_index});
+   monitor.observe(worker,{type:'run.state',payload:{...run}});
+   await page.evaluate(()=>view.refresh());
+  };
+  const selection=()=>page.locator('select').inputValue();
+  await setRun(false,-1);
+  assert.equal(await selection(),'6','an explicit selection survives a stop');
+  await setRun(true,1);
+  assert.equal(await selection(),'1','a fresh run follows its own course');
+  monitor.observe(worker,{type:'run.done',payload:{}});
+  await setRun(false,-1);
+  await page.evaluate(()=>view.refresh(true));
+  assert.equal(await selection(),'1','an idle poll cannot jump to the first course');
+  [queue[1],queue[3]]=[queue[3],queue[1]];
+  monitor.observe(worker,{type:'queue.changed',payload:{items:structuredClone(queue)}});
+  await page.evaluate(()=>view.refresh());
+  assert.equal(await selection(),'3');
+  assert.match(await page.locator('.fusion-task-summary').innerText(),/合成课程 2/);
+  queue[3].pending_removal=true;
+  monitor.observe(worker,{type:'queue.item',payload:{index:3,item:{...queue[3]}}});
+  await page.evaluate(()=>view.refresh());
+  assert.equal(await selection(),'0');
+  await setRun(true,4);
+  assert.equal(await selection(),'4');
+  results.push('after stop retain the last course by identity, honor manual pins, drop removals and follow a new run');
+  assert.deepEqual(errors,[]);
+  const report={passed:true,results,errors,requests};
+  fs.writeFileSync(path.join(output,'verification.json'),JSON.stringify(report,null,2));
+  console.log(JSON.stringify(report));
+ }finally{await browser.close();}
+})().catch(err=>{console.error(err);process.exitCode=1;});

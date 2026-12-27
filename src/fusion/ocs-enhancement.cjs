@@ -32,13 +32,26 @@ function settingsLifecycle(enhanced){
  }catch(error){console.error('[学不通] 增强插件配置恢复失败',error?.name||'Error');throw error;}
 })();\n`;
 }
+function patchesFor(adapter,version){
+ const key=adapter.versionAliases?.[version]||version;
+ const variant=adapter.variants?.[key];
+ if(key===adapter.baseVersion)return adapter.patches;
+ if(adapter.versions?.[key])return adapter.versions[key];
+ if(!variant)throw Object.assign(Error('增强插件与 OCS '+version+' 不兼容（未适配版本）'),{code:'OCS_ADAPTER_CONFLICT',patch:'version'});
+ // 5.9+ minifies CSS and wraps the submit path in try/catch. Keep the
+ // unchanged anchors in their original order and replace only audited pairs.
+ const base=adapter.versions[variant.base],overrides=variant.overrides;
+ if(!base||Object.keys(overrides).some(id=>!base.some(p=>p.id===id)))throw Error('OCS 适配规则缺失，请修复安装');
+ return base.map(p=>overrides[p.id]?{...overrides[p.id],id:p.id}:p).concat(adapter.additionalPatches?.[version]||[]);
+}
 function compose(bytes,{root,enhanced=true}={}){
  const info=metadata(bytes);let code=bytes.toString('utf8');
+ let revision='official';
  if(enhanced){
   const adapter=JSON.parse(fs.readFileSync(path.join(root,'assets/defaults/ocs-adapter.json'),'utf8'));
+  revision=adapter.revision;
   code=code.replace(/\r\n/g,'\n');
-  const adaptedVersion=adapter.versionAliases?.[info.version]||info.version;
-  for(const patch of adapter.versions?.[adaptedVersion] || adapter.patches){
+  for(const patch of patchesFor(adapter,info.version)){
    const start=code.indexOf(patch.before);
    if(start<0||code.indexOf(patch.before,start+1)>=0)throw Object.assign(Error('增强插件与 OCS '+info.version+' 不兼容（'+patch.id+'）'),{code:'OCS_ADAPTER_CONFLICT',patch:patch.id});
    code=code.slice(0,start)+patch.after+code.slice(start+patch.before.length);
@@ -54,11 +67,10 @@ function compose(bytes,{root,enhanced=true}={}){
  const supplemental=enhanced?fs.readFileSync(path.join(__dirname,'supplemental-tasks.js'),'utf8'):'';
  const manual=enhanced?require('./manual-materials.js').browserSource():'';
  code=code.slice(0,end)+settingsLifecycle(enhanced)+'\n'+manual+supplemental+'\n'+code.slice(end);
- const revision=enhanced?JSON.parse(fs.readFileSync(path.join(root,'assets/defaults/ocs-adapter.json'),'utf8')).revision:'official';
  code+='\n// XueBuTong runtime identity\n'+`globalThis.__xbtOcsRuntime=${JSON.stringify({version:info.version,upstreamSha256:info.sha256,enhanced,revision})};\n`;
  // Public API contract only. Site/network failures must not freeze updates.
  if(enhanced)code+=`try{const api=globalThis.OCS;const ok=!!(api?.BackgroundProject?.scripts?.appConfigSync&&api?.CommonProject?.scripts?.settings&&typeof api.OCSWorker?.prototype?.doWork==='function');(document.documentElement||document).dispatchEvent(new CustomEvent('xuebutong-ocs-contract',{detail:{ok,version:${JSON.stringify(info.version)}}}));if(document.documentElement)document.documentElement.setAttribute('data-xuebutong-ocs-contract',ok?'passed':'failed');}catch{}\n`;
  new vm.Script('(function(){\n'+code+'\n})',{filename:'xuebutong-ocs-runtime.user.js'});
  return {...info,code,runtimeSha256:hash(code),enhanced,revision};
 }
-module.exports={metadata,compose,hash,settingsLifecycle};
+module.exports={metadata,compose,hash,settingsLifecycle,patchesFor};

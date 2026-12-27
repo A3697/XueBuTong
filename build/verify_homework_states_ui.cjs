@@ -48,6 +48,19 @@ const server=http.createServer(async(req,res)=>{
  async function notEmpty(state,match){assert.equal(await page.locator('.homework-unavailable').getAttribute('data-load-state'),state);const value=await text();assert.match(value,match);assert(!/已完成\s*0\/0|没有待执行的作业|暂无作业/.test(value));}
  const check=name=>result.checks.push(name);
 
+ const card=page.locator('#queueList .row[data-i="0"] .sub');
+ for(const [state,status,expected] of [
+   [undefined,'pending',/作业列表尚未读取/],['waiting','loading',/当前队列结束后读取作业/],
+   ['loading','loading',/正在读取作业/],['empty','done',/没有待执行的作业/],
+   [undefined,'done',/没有待执行的作业/],['failed','failed',/读取失败/],
+   ['stopped','stopped',/读取已停止/],['ready','ready',/2 份作业/]
+ ]){
+   const count=state==='ready'?2:0;
+   queue=[item('A',{status,homework_state:state,task_count:count})];response={tasks:tasks('卡片',count)};
+   await refresh();assert.match(await card.innerText(),expected);
+   check('homework card '+(state||'legacy')+' / '+status);
+ }
+
  queue=[item('A',{status:'pending'})];response={tasks:[]};await refresh();await notEmpty('idle',/尚未加载/);check('empty pending response stays unknown');
  queue[0].status='loading';await refresh();await notEmpty('loading',/正在加载/);check('loading never appears as an empty successful list');
  queue[0]={...queue[0],status:'failed',error:'HomeworkListError: 作业读取仍在等待安全验证；两分钟内暂停重复请求，完成验证或重新登录后可刷新。'};await refresh();await notEmpty('verification',/等待验证[\s\S]*两分钟内暂停重复请求/);check('HTTP 200 empty tasks with failed verification queue retains exact failure reason');
@@ -57,7 +70,9 @@ const server=http.createServer(async(req,res)=>{
  queue=[item()];httpStatus=503;response={detail:'合成目录服务不可用'};await refresh();await notEmpty('failed',/合成目录服务不可用/);check('HTTP failure does not produce a success count');
  httpStatus=200;response={};await refresh();await notEmpty('failed',/未成功加载/);check('malformed success response does not establish an empty list');
  response={tasks:[]};await refresh();assert.match(await text(),/已完成 0\/0[\s\S]*没有待执行的作业/);assert.equal(await page.locator('.homework-unavailable').count(),0);check('verified ready empty queue renders its real empty state');
+ assert.match(await card.innerText(),/没有待执行的作业/);check('a confirmed empty legacy detail also updates its ready card');
  response={tasks:tasks('正常')};await refresh();assert.equal(await page.locator('.homework-row').count(),2);assert.match(await text(),/已完成 1\/2/);check('loaded homework progress and rows remain visible');
+ assert.match(await card.innerText(),/2 份作业/);check('the legacy card follows a newly loaded list when the queue snapshot still says zero');
  queue[0].status='failed';queue[0].error='合成执行失败';response={tasks:[{index:0,name:'执行失败作业',task_type:'homework',status:'failed'}]};await refresh();assert.equal(await page.locator('.homework-row[data-status="failed"]').count(),1);check('a task execution failure with known rows remains visible as a failed task');
 
  reloadOutcome='failed';await page.locator('#queueList .row').first().hover();await page.locator('.act-reload').first().click();

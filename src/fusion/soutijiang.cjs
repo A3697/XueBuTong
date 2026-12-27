@@ -3,8 +3,7 @@
 // The official extension owns authentication and requests. The account-scoped
 // sharing adapter transfers its login state without changing extension files.
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
-const EXTENSION_ID='egfkhocobmgeafdbjbphhfdfbmlobgdc';
-const SUPPORTED_VERSION='1.17.6';
+const {EXTENSION_ID,SUPPORTED_VERSION,inspectExtension}=require('./soutijiang-compat.cjs');
 const TYPE_NAMES={single:'单选题',multiple:'多选题',completion:'填空题',judgement:'判断题',short:'简答题'};
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 function confirmedLoginChannel(previous={},user={}){
@@ -25,6 +24,11 @@ function confined(root,target){
  return absolute;
 }
 function dayKey(now){return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(now));}
+function queryKey(uid,question){
+ // The gateway recomputes the time budget for every call, including retries.
+ const {timeoutMs,...content}=question||{};
+ return uid+'\0'+crypto.createHash('sha256').update(JSON.stringify(content)).digest('hex');
+}
 function plain(value){
  if(typeof value!=='string')return '';
  return value.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi,'').replace(/<br\s*\/?\s*>|<p\b[^>]*>|<\/p>/gi,'\n').replace(/<[^>]*>/g,'').replace(/&#(x[0-9a-f]+|\d+);/gi,(_,n)=>{const p=parseInt(n[0].toLowerCase()==='x'?n.slice(1):n,n[0].toLowerCase()==='x'?16:10);return p<=0x10ffff?String.fromCodePoint(p):'';}).replace(/&(nbsp|amp|lt|gt|quot|apos);/g,(_,n)=>({nbsp:' ',amp:'&',lt:'<',gt:'>',quot:'"',apos:"'"}[n])).normalize('NFKC').trim();
@@ -153,6 +157,9 @@ function parseSolve(question,response){
  throw new SoutijiangError('soutijiang_answer_invalid','搜题酱答案格式无法可靠匹配当前题目');
 }
 function classifyError(result){
+ // The official solve handler treats 4002 as a daily limit, including VIP
+ // upgrade messages. The same code has no such meaning for screenshot search.
+ if(result.method==='solve'&&result.error===4002)return 'quota';
  if(result.protocol==='sse'){
   if([12,303].includes(result.error))return 'login';
   if([15,304,410004].includes(result.error)||/验证|风控|频繁|风险|会员|权限|付费|订阅|vip|captcha|too.?many|rate.?limit/i.test(result.message))return 'blocked';
@@ -160,9 +167,7 @@ function classifyError(result){
  }
  if([3,303].includes(result.error))return 'login';
  if(result.error===410004||/验证|风控|频繁|风险|会员|权限|付费|订阅|vip|captcha|too.?many|rate.?limit/i.test(result.message))return 'blocked';
- // 4002 is proved by the official solve handler. Screenshot codes are not
- // assumed identical; use the service's explicit quota statement when present.
- if(result.method==='solve'&&result.error===4002||/(?:次数|额度|权益|配额).*(?:用尽|耗尽|上限|不足|已满)|(?:quota|limit).*(?:exhaust|reach|exceed)/i.test(result.message))return 'quota';
+ if(/(?:次数|额度|权益|配额).*(?:用尽|耗尽|上限|不足|已满)|(?:quota|limit).*(?:exhaust|reach|exceed)/i.test(result.message))return 'quota';
  return 'failed';
 }
 function directEnvironment(){return Object.fromEntries(Object.entries(process.env).filter(([key])=>!/(?:^|_)(?:https?|all|no)_proxy$/i.test(key)));}
@@ -419,13 +424,9 @@ class SoutijiangManager{
   fs.mkdirSync(this.home,{recursive:true});const temporary=confined(this.root,this.bindingFile+'.tmp-'+crypto.randomBytes(6).toString('hex'));
   try{fs.writeFileSync(temporary,JSON.stringify(this.bindings),{flag:'wx'});fs.renameSync(temporary,this.bindingFile);}finally{if(fs.existsSync(temporary))fs.unlinkSync(temporary);}
  }
- extension(){
+ extension(options){
   const directory=confined(this.runtimeRoot,path.join(this.runtimeRoot,'ocs-profile/downloads/extensions/daxuesoutijiang'));
-  let manifest;try{manifest=JSON.parse(fs.readFileSync(path.join(directory,'manifest.json'),'utf8'));}catch{return {installed:false,directory,version:'',compatible:false};}
-  const publicKey=typeof manifest.key==='string'?Buffer.from(manifest.key,'base64'):Buffer.alloc(0);
-  const id=crypto.createHash('sha256').update(publicKey).digest('hex').slice(0,32).replace(/[0-9a-f]/g,n=>String.fromCharCode(97+parseInt(n,16)));
-  const compatible=manifest.manifest_version===3&&manifest.version===SUPPORTED_VERSION&&id===EXTENSION_ID&&manifest.background?.service_worker==='static/background/index.js';
-  return {installed:true,directory,version:String(manifest.version||''),compatible};
+  return inspectExtension(directory,options);
  }
  view(uid){
   uidOf(uid);const ext=this.extension(),state=this.states.get(uid)||{},day=dayKey(this.clock()),quota=this.quotas[state.providerUid]||{};
@@ -434,7 +435,7 @@ class SoutijiangManager{
  }
  async state(uid,{refresh=false,connect=false}={}){
   uidOf(uid);if(connect){try{return await this.probe(uid);}catch(error){if(!['soutijiang_extension_missing','soutijiang_extension_incompatible'].includes(error.code))throw error;this.states.set(uid,{...this.states.get(uid),status:'attention',error:error.code,message:error.message});return this.view(uid);}}const session=this.sessions.get(uid);
-  if(session&&(refresh||this.clock()-(this.states.get(uid)?.checkedAt||0)>=3000)){
+  if(session&&this.extension().compatible&&(refresh||this.clock()-(this.states.get(uid)?.checkedAt||0)>=3000)){
    try{const user=await session.user(),old=this.states.get(uid)||{};this.setConfigured(uid,user.loggedIn===true);this.states.set(uid,{...old,...user,loginChannel:confirmedLoginChannel(old,user),checkedAt:this.clock(),...(user.loggedIn?{qrImage:'',...(old.blocked||old.status==='attention'?{}:{status:'ready',error:'',message:''})}:old.status==='ready'?{status:'login-required',message:'请先扫码登录该账号的搜题酱'}:{})});}
    catch{this.states.set(uid,{...this.states.get(uid),loggedIn:false,status:'unavailable',error:'soutijiang_session_unavailable',message:'搜题酱辅助窗口已关闭，可通过连接检查恢复已保存的登录。'});}
   }
@@ -447,10 +448,11 @@ class SoutijiangManager{
  }
  async ensure(uid,{visible=false}={}){
   uidOf(uid);if(this.closed)throw new SoutijiangError('soutijiang_closed','搜题酱服务已关闭',503);
+  const ext=this.extension();
+  if(!ext.installed)throw new SoutijiangError('soutijiang_extension_missing',ext.message||'请先在应用中心安装大学搜题酱官方扩展',409);
+  if(!ext.compatible)throw new SoutijiangError('soutijiang_extension_incompatible',ext.message||'搜题酱扩展未通过兼容性自检',409);
   const existing=this.sessions.get(uid);if(existing&&!existing.closed?.())return existing;
   if(this.pending.has(uid))return this.pending.get(uid);
-  const ext=this.extension();if(!ext.installed)throw new SoutijiangError('soutijiang_extension_missing','请先在应用中心安装大学搜题酱官方扩展',409);
-  if(!ext.compatible)throw new SoutijiangError('soutijiang_extension_incompatible','当前搜题酱扩展版本尚未验证，已停止接管以避免错误请求',409);
   const generation=this.generations.get(uid)||0;
   const profile=this.prepareProfile(uid);
   const pending=(async()=>{
@@ -510,10 +512,20 @@ class SoutijiangManager{
   const status=this.view(uid),restricted=()=>this.states.get(uid)?.methodRestrictions||{};
   const unavailable=()=>{if(Object.keys(methods).some(method=>methods[method]&&restricted()[method]))return new SoutijiangError('soutijiang_answer_restricted','已启用的搜题方式均不可用，请检查官方权益或启用其他方式',409);return new SoutijiangError('soutijiang_daily_exhausted','已启用的搜题方式今日额度已耗尽，今日跳过',429);};
   if(Object.keys(methods).every(method=>!methods[method]||status[method+'Exhausted']||restricted()[method]))throw unavailable();
-  const image=await session.image(question),ms=Math.min(120000,Math.max(1000,Number(question.timeoutMs)||60000));
+  const hasImages=(question.images||[]).length||require('./question-images.cjs').imageUrls([question.title,...question.options.map(o=>o.text)].join('\n')).length;
+  const ms=Math.min(120000,Math.max(1000,Number(question.timeoutMs)||60000));
+  let image,useScreenshot=methods.screenshot&&!status.screenshotExhausted&&!restricted().screenshot;
+  try{image=await session.image(question);}
+  catch(error){
+   // A long passage may exceed the screenshot height. Only pure text can
+   // use the official text-only request without discarding question data.
+   if(error.code!=='soutijiang_image_too_large'||hasImages)throw error;
+   if(!methods.solve||status.solveExhausted||restricted().solve){error.textOnlyFallback=true;throw error;}
+   image='';useScreenshot=false;
+  }
   let screenshotError;
   const accept=result=>{this.states.set(uid,{...this.states.get(uid),status:'ready',error:'',message:''});return result;};
-  if(methods.screenshot&&!status.screenshotExhausted&&!restricted().screenshot){
+  if(useScreenshot){
    const response=await this.request(uid,session,'ScreenshotSearch',{image},ms);let result;
    try{result=parseScreenshot(question,response);}catch(error){
     if(error.code==='soutijiang_answer_restricted')this.restrictMethod(uid,'screenshot');
@@ -542,7 +554,6 @@ class SoutijiangManager{
   const options=question.options.map(o=>o.label+'. '+plain(o.text));
   // The official extension includes choices in questionText as well as options.
   // A stem alone can match another question with a different choice order.
-  const hasImages=(question.images||[]).length||require('./question-images.cjs').imageUrls([question.title,...question.options.map(o=>o.text)].join('\n')).length;
   const data={base64:image,historyResult:'',questionText:[plain(question.title),...options].join('\n'),options,questionType:TYPE_NAMES[question.type],blankNum:question.blankCount||0,llmType:hasImages?'img':'',courseName:String(question.courseName||''),questionFrom:'',index:0};
   let result;try{result=parseSolve(question,await this.request(uid,session,'SolveExercise',data,ms));}catch(error){if(error.code==='soutijiang_answer_restricted')this.restrictMethod(uid,'solve');throw error;}
   if(result.kind){this.markUsage(uid,'solve');this.states.set(uid,{...this.states.get(uid),status:'ready',error:'',message:''});return result;}
@@ -555,7 +566,7 @@ class SoutijiangManager{
   this.states.set(uid,{...this.states.get(uid),error:code,message,status:'attention'});return new SoutijiangError(code,message,409);
  }
  query(uid,question){
-  uidOf(uid);const key=uid+'\0'+crypto.createHash('sha256').update(JSON.stringify(question)).digest('hex');
+  const key=queryKey(uidOf(uid),question);
   if(this.inFlight.has(key))return this.inFlight.get(key);
   if(this.inFlight.size>=32)return Promise.reject(new SoutijiangError('soutijiang_busy','搜题酱等待队列已满，请稍后重试',429));
   const generation=this.generations.get(uid)||0;
@@ -566,4 +577,4 @@ class SoutijiangManager{
  async logout(uid){const session=await this.ensure(uid);const response=await session.message('LogOut',undefined,15000);if(response?.success!==true)throw new SoutijiangError('soutijiang_logout_failed','搜题酱退出未成功，请稍后重试');this.setConfigured(uid,false);this.states.set(uid,{loggedIn:false,status:'idle'});await this.stop(uid);return this.view(uid);}
  async dispose(){this.closed=true;await Promise.all([...new Set([...this.sessions.keys(),...this.pending.keys()])].map(uid=>this.stop(uid)));await Promise.allSettled([...this.pending.values()]);}
 }
-module.exports={createManager:options=>new SoutijiangManager(options),SoutijiangManager,SoutijiangError,createChromeSession,readOfficialQr,parseScreenshot,parseScreenshotAi,parseSolve,classifyError,normalizedAnswer,dayKey,EXTENSION_ID,SUPPORTED_VERSION};
+module.exports={createManager:options=>new SoutijiangManager(options),SoutijiangManager,SoutijiangError,createChromeSession,readOfficialQr,parseScreenshot,parseScreenshotAi,parseSolve,classifyError,normalizedAnswer,dayKey,queryKey,EXTENSION_ID,SUPPORTED_VERSION};

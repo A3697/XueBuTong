@@ -1,11 +1,12 @@
 #define ProductName "学不通"
+#define ProductVersion "2.6.3"
 #define ProductUpdateRevision 0
 #include "release-privacy-check.iss"
 [Setup]
 AppId={{7C772933-217C-4D40-A8CF-D4E3BCF6B845}
 AppName={#ProductName}
-AppVersion=2.6.2
-AppVerName={#ProductName} 2.6.2
+AppVersion=2.6.3
+AppVerName={#ProductName} 2.6.3
 AppPublisher={#ProductName}
 DefaultDirName={code:GetDefaultInstallDir}
 UsePreviousAppDir=yes
@@ -18,7 +19,7 @@ ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.17763
 WizardStyle=modern
 OutputDir=output
-OutputBaseFilename=XueBuTong-2.6.2-win-x64-setup
+OutputBaseFilename=XueBuTong-2.6.3-win-x64-setup
 Compression=lzma2/ultra64
 LZMADictionarySize=262144
 LZMAUseSeparateProcess=yes
@@ -30,15 +31,15 @@ CloseApplicationsFilter=*.exe,*.dll,*.pyd
 RestartApplications=no
 UninstallDisplayIcon={app}\学不通.exe
 InfoBeforeFile=release-docs\使用说明.txt
-VersionInfoVersion=2.6.2.0
+VersionInfoVersion=2.6.3.0
 SetupIconFile=candidate\assets\fusion.ico
 VersionInfoDescription=学不通安装程序
 VersionInfoCompany={#ProductName}
 VersionInfoProductName={#ProductName}
-VersionInfoProductVersion=2.6.2.0
-VersionInfoProductTextVersion=2.6.2
-VersionInfoTextVersion=2.6.2
-VersionInfoOriginalFileName=XueBuTong-2.6.2-win-x64-setup.exe
+VersionInfoProductVersion=2.6.3.0
+VersionInfoProductTextVersion=2.6.3
+VersionInfoTextVersion=2.6.3
+VersionInfoOriginalFileName=XueBuTong-2.6.3-win-x64-setup.exe
 AllowNoIcons=yes
 [Languages]
 Name: "chinesesimp"; MessagesFile: "compiler:Default.isl,build-tools\ChineseSimplified.isl"
@@ -993,9 +994,9 @@ begin
       Break;
     end;
   if InstallerHash = '' then
-    Result := '{"schema":1,"version":"2.6.2","updateRevision":{#ProductUpdateRevision},"installerSha256":null,"sourceStatus":"unavailable"}'
+    Result := '{"schema":1,"version":"{#ProductVersion}","updateRevision":{#ProductUpdateRevision},"installerSha256":null,"sourceStatus":"unavailable"}'
   else
-    Result := '{"schema":1,"version":"2.6.2","updateRevision":{#ProductUpdateRevision},"installerSha256":"' + InstallerHash + '","sourceStatus":"recorded"}';
+    Result := '{"schema":1,"version":"{#ProductVersion}","updateRevision":{#ProductUpdateRevision},"installerSha256":"' + InstallerHash + '","sourceStatus":"recorded"}';
 end;
 
 procedure WriteInstallationProvenance;

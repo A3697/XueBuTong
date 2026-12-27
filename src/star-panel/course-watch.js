@@ -17,7 +17,7 @@
   latestStatus=value;statusRevision++;refreshActive?.(value);
  }
  function open(options){
-  if(activeDialog?.isConnected){activeDialog.focus();return Promise.resolve(activeDialog);}
+  if(activeDialog?.open&&activeDialog.isConnected){activeDialog.focus();return Promise.resolve(activeDialog);}
   if(pendingOpen)return pendingOpen;
   pendingOpen=showDialog(options).then(dialog=>{activeDialog=dialog;dialog.addEventListener('close',()=>{if(activeDialog===dialog)activeDialog=null;},{once:true});return dialog;}).finally(()=>{pendingOpen=null;});
   return pendingOpen;

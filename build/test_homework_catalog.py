@@ -146,6 +146,115 @@ class HomeworkQueue(unittest.TestCase):
         self.load({i+1:page(list(range(i*12+1,min(i*12+13,28))),19,27,i+1,3,states[i*12:(i+1)*12]) for i in range(3)})
         self.assertEqual(self.item.status,'ready');self.assertEqual(len(self.item.tasks),8)
         self.assertEqual([x.extra['work_id'] for x in self.item.tasks],[str(i) for i in range(20,28)])
+    def test_append_and_reload_behind_running_course(self):
+        """Exercise the shipped serial loader, queue and run worker, entirely offline."""
+        from types import SimpleNamespace
+        from core.models import Course, TaskPoint
+        from engine.models import QueueItem
+        from integration_state import IntegrationState
+        from queue_prune import install as install_prune
+
+        engine = self.engine
+        engine.session = Session({1: page([1, 2, 3, 4], 3)})
+        engine.user = SimpleNamespace(uid='fixture', name='Synthetic')
+        engine.course_face_check = lambda value: False
+        engine.course_face_known = lambda value: True
+        current = QueueItem(course=Course(course_id='20', clazz_id='99', name='Video'),
+                            mode='task', status='ready',
+                            tasks=[TaskPoint(chapter_id='1', name='Video', task_type='video', index=0)])
+        engine.queue = [current]
+        started, release, finished = threading.Event(), threading.Event(), threading.Event()
+        runs = []
+        def hold_video(row, index, args):
+            runs.append(row.course.course_id)
+            started.set()
+            release.wait(5)
+            row.status = 'done'
+        def receive(event):
+            self.events.append(event)
+            if event['type'] == 'queue.item' and event['payload']['item'].get('homework_state') == 'ready':
+                finished.set()
+        engine._emit_fn = receive
+        state = IntegrationState(engine, engine.store, instrument_video=False)
+        install_prune(engine, engine.store, state)
+        engine._run_one = hold_video
+        try:
+            engine.start_run({'auto_submit': False})
+            self.assertTrue(started.wait(2))
+            item = engine.queue_add(self.item.course, mode='homework')
+            engine.request_load(item, force=True)
+            self.assertEqual(engine.snapshot()['queue'][1]['homework_state'], 'waiting')
+            self.assertEqual(state.task_payload(1, {'tasks': []})['homework_state'], 'waiting')
+            self.assertEqual(engine.session.calls, [])
+            self.assertTrue(engine.is_running)
+            release.set()
+            self.assertTrue(finished.wait(4))
+            self.assertEqual(runs, ['20'])
+            self.assertEqual(len(engine.session.calls), 2)  # entry + one page, no duplicate reload
+            self.assertEqual(engine.snapshot()['queue'][1]['homework_state'], 'ready')
+            self.assertEqual([t.extra['work_id'] for t in item.tasks], ['4'])
+            self.assertTrue(any(e['type'] == 'queue.changed' and
+                                e['payload']['items'][-1].get('homework_state') == 'waiting' for e in self.events))
+            self.assertEqual([e['payload']['item']['homework_state'] for e in self.events
+                              if e['type'] == 'queue.item' and e['payload']['index'] == 1],
+                             ['loading', 'ready'])
+            self.assertEqual(state.persistence_error, '')
+        finally:
+            release.set()
+            engine.stop_and_wait(timeout=1)
+
+    def test_manual_stop_is_retryable_and_does_not_fail_the_chapter(self):
+        from integration_state import IntegrationState
+        state = IntegrationState(self.engine, self.engine.store, instrument_video=False)
+        for mode in ('homework', 'both'):
+            with self.subTest(mode=mode):
+                self.item.mode, self.item.status = mode, 'ready'
+                self.engine.session = Session({1: page([1])})
+                def read():
+                    if mode == 'both':
+                        self.engine._load_homework_into(self.item)
+                    else:
+                        self.engine._load_item(self.item, force=True)
+                self.engine.stop()
+                read()
+                payload = self.engine.item_payload(self.item)
+                self.assertEqual(payload['homework_state'], 'stopped')
+                self.assertEqual(payload['status'], 'stopped' if mode == 'homework' else 'ready')
+                self.assertFalse(payload.get('error'))
+                if mode == 'both':
+                    self.assertEqual(state.homework_tasks(0)['homework_state'], 'stopped')
+                self.engine._stop_requested = False
+                read()
+                self.assertEqual(self.engine.item_payload(self.item)['homework_state'], 'ready')
+
+    def test_mixed_course_keeps_chapter_status_independent_of_homework_read(self):
+        from integration_state import IntegrationState
+        item = self.item
+        item.mode, item.status = 'both', 'loading'
+        state = IntegrationState(self.engine, self.engine.store, instrument_video=False)
+        self.assertEqual(state.homework_tasks(0)['homework_state'], 'waiting')
+        item.status = 'ready'
+        for body, expected, count in [(page([1, 2, 3, 4], 3), 'ready', 1),
+                                      (page([1], 1), 'empty', 0),
+                                      ('<html>error</html>', 'failed', 0),
+                                      (page([]), 'empty', 0)]:
+            with self.subTest(expected=expected):
+                self.engine.session = Session({1: body})
+                self.engine._load_homework_into(item)
+                self.assertEqual(item.status, 'ready')
+                rows = state.homework_tasks(0)
+                self.assertEqual((rows['homework_state'], len(rows['tasks'])), (expected, count))
+                self.assertEqual(self.engine.item_payload(item)['homework_state'], expected)
+                self.assertEqual([e['payload']['item']['homework_state'] for e in self.events
+                                  if e['type'] == 'queue.item'][-2:], ['loading', expected])
+
+    def test_removed_pending_item_cannot_publish_into_equal_replacement(self):
+        import copy
+        replacement = copy.deepcopy(self.item)
+        self.engine.queue = [replacement]
+        self.load({1: page([1])})
+        self.assertEqual(self.engine.session.calls, [])
+        self.assertFalse(any(e['type'] == 'queue.item' for e in self.events))
     def test_failed_reload_cannot_reuse_verified_empty_flag(self):
         self.load({1:page([])})
         self.engine.session=Session({},(202,'verify','https://mooc1.chaoxing.com/antispiderShowVerify.ac'))

@@ -45,6 +45,20 @@ function fixture({readyAt=0,count=14}={}){
  const options={uid:'A',controller,starMonitor:monitor,preferences,getPreferences:()=>preferences,clock:()=>now,sleep:async ms=>{now+=ms;}};
  return {options,runtime,controller,monitor,preferences,logs,calls,get now(){return now;},get reads(){return reads;},starts:()=>calls.filter(x=>x==='POST /api/run/start').length};
 }
+test('startup keeps account speed and only imports an unset or explicitly staged speed',async()=>{
+ for(const [configured,pending,write] of [[true,null,false],[false,null,true],[true,5,true],[true,4,false]]){
+  const f=fixture(),original=f.controller.request,writes=[];
+  f.preferences.speeds.A=6;
+  if(pending!==null)f.preferences.pendingSpeeds={A:{speed:6,revision:pending}};
+  f.controller.request=async(r,m,url,body)=>{
+   if(url!=='/api/integration/playback')return original(r,m,url,body);
+   if(m==='GET')return {beisu:2,configured,revision:5};
+   writes.push(body);
+  };
+  await applyStarStartup(f.options);
+  assert.deepEqual(writes,write?[{beisu:6,expected_revision:5,initialize:!configured}]:[]);
+ }
+});
 test('late queue restoration still auto-starts once after 90 seconds (14 courses)',async()=>{
  const f=fixture({readyAt:90000});await Promise.all([applyStarStartup(f.options),applyStarStartup(f.options)]);
  assert.equal(f.starts(),1);assert(f.now>=90000);assert(!f.calls.includes('panel'));assert.equal(f.runtime.startupSetup.state,'done');

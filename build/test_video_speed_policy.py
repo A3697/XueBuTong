@@ -95,4 +95,68 @@ class RawCardPermissionTests(unittest.TestCase):
             ({'objectid':'synthetic-object','jobid':'synthetic-job'},'','unknown')]:
             with self.subTest(data=data):self.assertEqual(policy.permission(self.task(data,attrs))[0],expected)
 
+    def test_top_and_nested_ids_have_the_same_explicit_permission(self):
+        for school,expected in [(0,1),(1,2),(2,2)]:
+            for layout in ('top','nested','both','conflict','missing'):
+                with self.subTest(layout=layout,school=school):
+                    extra={'job_id':'job','property':{'doublespeed':1},'is_job':True}
+                    if layout in ('top','both','conflict'):extra['objectId']='object'
+                    if layout in ('nested','both','conflict'):
+                        extra['property']['objectid']='foreign' if layout=='conflict' else 'object'
+                    task=SimpleNamespace(extra=extra)
+                    data={'defaults':{'cFid':'12345','schooldoublespeed':school},
+                          policy.CARD_KEY:policy._frames('<iframe module="video" objectid="object" jobid="job" data="{&quot;doublespeed&quot;:1}"></iframe>')}
+                    extra[policy.POLICY_KEY]=policy._metadata(data,task)
+                    with tempfile.TemporaryDirectory(dir=Path(__file__).resolve().parent) as directory:
+                        prefs=Path(directory)/'preferences.json'
+                        prefs.write_text('{"autoVideo2x":true}')
+                        speed=policy.select_speed(task,6,prefs)
+                    self.assertEqual(speed['beisu'],1 if layout in ('missing','conflict') else expected)
+
+    def test_explicit_school_permission_does_not_require_a_player_frame(self):
+        for layout in ('top','nested'):
+            extra={'job_id':'job','property':{},'is_job':True}
+            if layout=='top':extra['objectId']='object'
+            else:extra['property']['objectid']='object'
+            task=SimpleNamespace(extra=extra)
+            for school in [1,0,2]:
+                data={'defaults':{'cFid':'12345','schooldoublespeed':school}}
+                extra[policy.POLICY_KEY]=policy._metadata(data,task)
+                self.assertEqual(policy.permission(task)[0],{1:'allowed',0:'disallowed',2:'unknown'}[school])
+
+    def test_nested_player_job_cannot_override_the_executed_job(self):
+        data={'defaults':{'cFid':'12345','schooldoublespeed':1}}
+        for key in ('jobid','_jobid'):
+            for nested,expected in [('job','allowed'),('other','unknown')]:
+                with self.subTest(key=key,nested=nested):
+                    task=SimpleNamespace(extra={'job_id':'job','property':{'objectid':'object',key:nested}})
+                    task.extra[policy.POLICY_KEY]=policy._metadata(data,task)
+                    self.assertEqual(policy.permission(task)[0],expected)
+                    task.extra['property'][key]='changed'
+                    self.assertEqual(policy.permission(task)[0],'unknown')
+
+    def test_stale_unbound_or_incomplete_permission_falls_back(self):
+        for edit in ('object','job','both','removed','old','blank'):
+            with self.subTest(edit=edit):
+                task=self.task({'objectid':'synthetic-object','jobid':'synthetic-job','doublespeed':1})
+                self.assertEqual(policy.permission(task)[0],'allowed')
+                if edit=='object':task.extra['property']['objectid']='different'
+                if edit=='job':task.extra['job_id']='different'
+                if edit=='both':task.extra['objectId']='different'
+                if edit=='removed':del task.extra['job_id']
+                if edit=='old':task.extra[policy.POLICY_KEY].pop('object_id',None)
+                if edit=='blank':task.extra['job_id']=' '
+                self.assertEqual(policy.permission(task)[0],'unknown')
+
+    def test_conflicting_or_missing_identifiers_never_select_two(self):
+        for job,frame in [('job','<iframe module="video" objectid="object" jobid="other"></iframe>'),
+                          ('job','<iframe module="video" objectid="other" jobid="job"></iframe>'),
+                          ('job','<iframe module="video" objectid="object" jobid="job"></iframe>'*2),
+                          ('',''),(None,''),(' job','')]:
+            with self.subTest(job=job,frame=frame):
+                task=SimpleNamespace(extra={'job_id':job,'property':{'objectid':'object'},'is_job':True})
+                data={'defaults':{'cFid':'12345','schooldoublespeed':1},policy.CARD_KEY:policy._frames(frame)}
+                task.extra[policy.POLICY_KEY]=policy._metadata(data,task)
+                self.assertEqual(policy.permission(task)[0],'unknown')
+
 if __name__=='__main__':unittest.main()

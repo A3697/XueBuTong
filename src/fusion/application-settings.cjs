@@ -1,5 +1,6 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),https=require('node:https');
+const {inspectExtension}=require('./soutijiang-compat.cjs');
 const PUBLIC_PAGE='https://cdn.daxuesoutijiang.com/pc',STORE_ID='egfkhocobmgeafdbjbphhfdfbmlobgdc';
 const valid=value=>typeof value==='string'&&/^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$/.test(value);
 const manager=id=>String(id).match(/^(scriptcat|tampermonkey)(?:[-_].*)?$/i)?.[1].toLowerCase()||'';
@@ -11,7 +12,7 @@ function officialAddress(value){
 }
 function getBytes(url,limit,redirects=0){return new Promise((resolve,reject)=>{
  let address;try{address=officialAddress(url);}catch(error){reject(error);return;}
- const request=https.get(address,{agent:false,headers:{'User-Agent':'XueBuTong/2.6.2','Accept-Encoding':'identity'}},response=>{
+ const request=https.get(address,{agent:false,headers:{'User-Agent':'XueBuTong/2.6.3','Accept-Encoding':'identity'}},response=>{
   if([301,302,303,307,308].includes(response.statusCode)){
    response.resume();if(redirects>=3||!response.headers.location){reject(Error('官方下载重定向异常'));return;}
    let next;try{next=new URL(response.headers.location,address);}catch(_){reject(Error('官方下载地址无效'));return;}
@@ -60,10 +61,13 @@ class ApplicationSettings{
   try{fs.writeFileSync(temporary,JSON.stringify(next,null,2),{flag:'wx'});fs.renameSync(temporary,this.file);this.data=next;}
   finally{if(fs.existsSync(temporary))fs.unlinkSync(temporary);}
  }
+ checkSoutijiang(force=false){
+  const target=this.assertDirectory(path.join(this.extensions,'daxuesoutijiang'));
+  const {installed,version,compatible,status,message,supportedVersion,checks,checkedAt}=inspectExtension(target,{force});
+  return {installed,version,compatible,status,message,supportedVersion,checks,checkedAt};
+ }
  state(){
-  const target=path.join(this.extensions,'daxuesoutijiang');this.assertDirectory(target);
-  let installed=false,version='';try{const manifest=JSON.parse(fs.readFileSync(path.join(target,'manifest.json'),'utf8'));installed=!!manifest.version;version=manifest.version||'';}catch(_){}
-  return{schema:1,items:{...this.data.items},soutijiang:{installed,enabled:this.data.items['extensions:daxuesoutijiang']!==false,version,storeId:STORE_ID,homepage:PUBLIC_PAGE}};
+  return{schema:1,items:{...this.data.items},soutijiang:{...this.checkSoutijiang(),enabled:this.data.items['extensions:daxuesoutijiang']!==false,storeId:STORE_ID,homepage:PUBLIC_PAGE}};
  }
  conflicts(id){
   const type=manager(id);if(!type)return[];
@@ -121,10 +125,13 @@ class ApplicationSettings{
      if(entry.isDirectory)fs.mkdirSync(destination,{recursive:true});
      else{const content=entry.getData();total+=content.length;if(content.length!==entry.header.size||total>128*1024*1024)throw Error('扩展包解压大小异常');fs.mkdirSync(path.dirname(destination),{recursive:true});fs.writeFileSync(destination,content,{flag:'wx'});}
     }
+    // Validate the staged files before replacing a working extension.
+    const report=inspectExtension(temporary,{force:true});
+    if(!report.compatible)throw Error(report.message+' 本次安装已取消，原有文件未变动。');
     if(fs.existsSync(target)){fs.renameSync(target,previous);moved=true;}fs.renameSync(temporary,target);published=true;
     const next=clone(this.data);next.items['extensions:daxuesoutijiang']=next.items['extensions:daxuesoutijiang']!==false;this.persist(next);committed=true;
     let cleanupPending=false;if(moved)try{this.safeRemove(previous);}catch(_){cleanupPending=true;}
-    return{installed:true,enabled:this.data.items['extensions:daxuesoutijiang'],version:manifest.version,storeId:STORE_ID,source:PUBLIC_PAGE,sha256:crypto.createHash('sha256').update(bytes).digest('hex'),restartRequired:true,cleanupPending};
+    return{installed:true,enabled:this.data.items['extensions:daxuesoutijiang'],version:manifest.version,compatibility:this.checkSoutijiang(),storeId:STORE_ID,source:PUBLIC_PAGE,sha256:crypto.createHash('sha256').update(bytes).digest('hex'),restartRequired:true,cleanupPending};
    }catch(error){if(!committed){if(published&&fs.existsSync(target))this.safeRemove(target);if(moved&&fs.existsSync(previous))fs.renameSync(previous,target);}throw error;}
    finally{if(fs.existsSync(temporary))this.safeRemove(temporary);}
   })().finally(()=>this.installing=null);return this.installing;

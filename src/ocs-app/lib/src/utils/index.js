@@ -15,13 +15,10 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.sleep = exports.getCurrentWebContents = exports.moveWindowToTop = exports.exportExcel = exports.getProjectPath = exports.unzip = exports.zip = exports.downloadFile = exports.task = void 0;
 const electron_1 = require("electron");
 const path_1 = __importDefault(require("path"));
-const adm_zip_1 = __importDefault(require("adm-zip"));
 const axios_1 = __importDefault(require("axios"));
 const fs_1 = require("fs");
 const promises_1 = require("stream/promises");
 const logger_1 = require("../logger");
-const xlsx_1 = __importDefault(require("xlsx"));
-const unzipper_1 = __importDefault(require("unzipper"));
 const taskLogger = (0, logger_1.Logger)('task');
 const logger = (0, logger_1.Logger)('utils');
 function task(name, func) {
@@ -66,7 +63,8 @@ exports.downloadFile = downloadFile;
  */
 function zip(input, output) {
     return new Promise((resolve, reject) => {
-        const zip = new adm_zip_1.default();
+        const Zip = require('adm-zip');
+        const zip = new Zip();
         zip.addLocalFile(input, './');
         zip.writeZip(output, (err) => {
             if (err) {
@@ -84,7 +82,7 @@ exports.zip = zip;
  */
 function unzip(input, output) {
     return __awaiter(this, void 0, void 0, function* () {
-        const directory = yield unzipper_1.default.Open.file(input);
+        const directory = yield require('unzipper').Open.file(input);
         yield directory.extract({ path: output });
     });
 }
@@ -105,11 +103,12 @@ function exportExcel(excel, filename) {
     })
         .then(({ canceled, filePath }) => {
         if (!canceled && filePath) {
-            const book = xlsx_1.default.utils.book_new();
+            const xlsx = require('xlsx');
+            const book = xlsx.utils.book_new();
             for (const item of excel) {
-                xlsx_1.default.utils.book_append_sheet(book, xlsx_1.default.utils.json_to_sheet(item.list), item.sheetName);
+                xlsx.utils.book_append_sheet(book, xlsx.utils.json_to_sheet(item.list), item.sheetName);
             }
-            xlsx_1.default.writeFile(book, filePath);
+            xlsx.writeFile(book, filePath);
         }
     });
 }

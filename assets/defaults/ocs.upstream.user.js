@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name       				OCS 网课助手
-// @version    				5.8.0
+// @version    				5.10.7
 // @description				OCS(online-course-script) 网课助手，官网 https://docs.ocsjs.com ，专注于帮助大学生从网课中释放出来 让自己的时间把握在自己的手中，拥有人性化的操作页面，流畅的步骤提示，支持  【超星学习通】 【知到智慧树】 【职教云】 【智慧职教】 【中国大学MOOC】 【雨课堂】 等网课的学习，作业。具体的功能请查看脚本悬浮窗中的教程页面。
 // @author     				enncy
 // @license    				MIT
@@ -23,11 +23,13 @@
 // @match      				*://*.zhihui-yun.com/*
 // @match      				*://*.cqie.cn/*
 // @match      				*://*.ccqmxx.com/*
+// @match      				*://*.ccqmxx.cn/*
 // @match      				*://*.jxgmxy.com/*
 // @match      				*://*.jnzyjsxy.cn/*
 // @match      				*://*.smjyxy.cn/*
 // @match      				*://*.sslibrary.com/*
 // @match      				*://*.xuexi365.com/*
+// @match      				*://*.xatzy.cn/*
 // @match      				*://*.icve.com.cn/*
 // @match      				*://*.ai.icve.com.cn/*
 // @match      				*://*.course.icve.com.cn/*
@@ -61,216 +63,180 @@
 // @connect    				enncy.cn
 // @connect    				icodef.com
 // @connect    				ocsjs.com
-// @connect    				zaizhexue.top
+// @connect    				zerrorai.com
 // @connect    				localhost
 // @connect    				127.0.0.1
 // @connect    				aliyuncs.com
 // @antifeature				payment
 // ==/UserScript==
 
-var __defProp = Object.defineProperty;
-var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
-var __publicField = (obj, key, value) => {
-  __defNormalProp(obj, typeof key !== "symbol" ? key + "" : key, value);
-  return value;
-};
+// ── [资源] STYLE: 界面样式表（单行压缩，源码: packages/scripts/assets/css/style.less） ──
+const STYLE = `ul,ol{line-height:26px;padding-left:22px;margin:0px}a{color:#2b67ff}hr{border-style:solid;border-color:#63636346;border-width:0px;border-bottom:1px solid #63636346;margin-block-start:1em;margin-block-end:1em}.base-style-active-form-control{border:1px solid #ffffff00}.base-style-active-form-control:focus{border:1px solid #2b67ff;box-shadow:0px 0px 4px rgba(43,103,255,0.32)}.base-style-active-form-control:focus:not([type=checkbox],[type=radio]){border:1px solid #2b67ff;box-shadow:0px 0px 4px rgba(43,103,255,0.32);background-color:white!important}.base-style-active-form-control:hover{background-color:#ebeef4}.base-style-input{outline:none;border:1px solid #ffffff00;padding:2px 8px;margin:0px;background-color:#eef2f7;border-radius:8px;color:black}.base-style-input::placeholder{color:#bababa}.base-style-switch{appearance:none;-moz-appearance:none;-webkit-appearance:none;width:fit-content;min-width:48px;height:20px;border-radius:100px;display:flex;align-items:center;padding:2px 4px;transition:all 0.2s ease-in-out;width:auto;background:gainsboro}.base-style-switch:checked{background:#2b67ff}.base-style-switch:disabled{background-color:#f7f7f78b}.base-style-switch:checked::before{transform:translate(24px,0px)}.base-style-switch::before{background-color:#fff;border-radius:9px;box-shadow:0 2px 4px #00230b33;width:14px;height:14px;content:""}.base-style-button{appearance:none;-moz-appearance:none;-webkit-appearance:none;border-radius:4px;background-color:#2b67ff;border:1px solid #2b67ff;color:white;cursor:pointer!important;transition:all 0.2s ease}.base-style-button:active{box-shadow:0px 0px 8px rgba(43,103,255,0.65)}.base-style-button+.base-style-button{margin-left:12px}.base-style-button:hover{background-color:#5e8cff;border-color:#5e8cff}.base-style-button.danger{background-color:#f56c6c;border-color:#f56c6c;color:white}.base-style-button.danger:hover{background-color:#f78989;border-color:#f78989}.base-style-button:disabled{background-color:#abc2ff;border-color:#abc2ff;color:white;cursor:not-allowed!important}.base-style-button:disabled:active{box-shadow:none}.base-style-button-secondary{appearance:none;-moz-appearance:none;-webkit-appearance:none;border-radius:4px;background-color:#2b67ff;border:1px solid #2b67ff;color:white;cursor:pointer!important;transition:all 0.2s ease;color:#606266;background-color:white;border:1px solid #dcdcdc}.base-style-button-secondary:active{box-shadow:0px 0px 8px rgba(43,103,255,0.65)}.base-style-button-secondary+.base-style-button-secondary{margin-left:12px}.base-style-button-secondary:hover{background-color:#5e8cff;border-color:#5e8cff}.base-style-button-secondary.danger{background-color:#f56c6c;border-color:#f56c6c;color:white}.base-style-button-secondary.danger:hover{background-color:#f78989;border-color:#f78989}.base-style-button-secondary:disabled{background-color:#abc2ff;border-color:#abc2ff;color:white;cursor:not-allowed!important}.base-style-button-secondary:disabled:active{box-shadow:none}.base-style-button-secondary:hover{color:#2b67ff;border-color:#c4d5ff;background-color:rgba(43,103,255,0.06)}container-element.hidden{display:none}container-element.minimize{min-width:unset}container-element{position:fixed;top:10%;left:10%;z-index:99999;text-align:left;min-width:300px;width:max-content;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;color:#636363;box-shadow:0 0 24px -12px #3f3f3f;border-radius:12px;letter-spacing:0.5px;border:1px solid #c1c1c1;background-color:#f5f5f5}header-element{display:flex;align-items:center;border-radius:12px 12px 0px 0px;user-select:none;padding-bottom:0px}header-element .extra-menu-bar{width:100%;padding:4px;padding-bottom:4px;background-color:white;border-top:1px solid #e8e8e8;display:none}header-element .extra-menu-bar .script-panel-link{appearance:none;-moz-appearance:none;-webkit-appearance:none;border-radius:4px;background-color:#2b67ff;border:1px solid #2b67ff;color:white;cursor:pointer!important;transition:all 0.2s ease;color:#606266;background-color:white;border:1px solid #dcdcdc;padding-bottom:2px;margin-bottom:0px}header-element .extra-menu-bar .script-panel-link:active{box-shadow:0px 0px 8px rgba(43,103,255,0.65)}header-element .extra-menu-bar .script-panel-link+header-element .extra-menu-bar .script-panel-link{margin-left:12px}header-element .extra-menu-bar .script-panel-link:hover{background-color:#5e8cff;border-color:#5e8cff}header-element .extra-menu-bar .script-panel-link.danger{background-color:#f56c6c;border-color:#f56c6c;color:white}header-element .extra-menu-bar .script-panel-link.danger:hover{background-color:#f78989;border-color:#f78989}header-element .extra-menu-bar .script-panel-link:disabled{background-color:#abc2ff;border-color:#abc2ff;color:white;cursor:not-allowed!important}header-element .extra-menu-bar .script-panel-link:disabled:active{box-shadow:none}header-element .extra-menu-bar .script-panel-link:hover{color:#2b67ff;border-color:#c4d5ff;background-color:rgba(43,103,255,0.06)}header-element .extra-menu-bar .script-panel-link.active{background-color:rgba(43,103,255,0.1);border-color:#2b67ff;color:#2b67ff}header-element .extra-menu-bar .script-panel-link+.script-panel-link{margin-left:4px}header-element .header-menu-bar{padding-top:4px;border-top-left-radius:12px;border-top-right-radius:12px;background-color:#f5f7fa;align-items:center;gap:0px}header-element .profile{cursor:move;margin-right:4px}header-element .switch:hover{background-color:#e4e9f0}header-element .close:hover{background-color:#ff000038}header-element .switch,header-element .close{cursor:pointer}header-element .dropdown{line-height:20px}header-element .dropdown .dropdown-trigger-element{padding:2px 12px;border:none;border-top:1px solid #00000000;border-radius:8px 8px 0px 0px;font-weight:500;color:#606266;background-color:transparent;cursor:pointer;transition:background-color 0.2s ease,color 0.2s ease}header-element .dropdown .dropdown-trigger-element:hover{background-color:#ffffff80;color:#2b67ff}header-element .dropdown.active .dropdown-trigger-element{--tab-border: 1px;--tab-border-color: #e8ecf1;--tab-bg: #ffffff;--tab-radius-limit: 8px;--tab-radius-grad: #0000 calc(69% - var(--tab-border)), var(--tab-border-color) calc(69% - var(--tab-border) + 0.25px), var(--tab-border-color) 69%, var(--tab-bg) calc(69% + 0.25px);--radius-start: radial-gradient(circle at top left, var(--tab-radius-grad));--radius-end: radial-gradient(circle at top right, var(--tab-radius-grad));position:relative;color:#2b67ff;font-weight:600;padding:2px 11px;background-color:var(--tab-bg);border:var(--tab-border) solid var(--tab-border-color);border-bottom:none;border-radius:var(--tab-radius-limit) var(--tab-radius-limit) 0 0;box-shadow:0 1px 0 var(--tab-bg)}header-element .dropdown.active .dropdown-trigger-element::before{content:"";z-index:1;position:absolute;inset:auto calc(-1 * var(--tab-radius-limit)) -1px calc(-1 * var(--tab-radius-limit));height:calc(var(--tab-radius-limit) + var(--tab-border));transform:translate(0px,1px);pointer-events:none;background-image:var(--radius-start),var(--radius-end),linear-gradient(var(--tab-bg),var(--tab-bg));background-size:var(--tab-radius-limit) var(--tab-radius-limit),var(--tab-radius-limit) var(--tab-radius-limit),100% var(--tab-border);background-position:top left,top right,bottom left;background-repeat:no-repeat}header-element .switch{border-radius:8px;line-height:20px;margin-left:auto;transition:background-color 0.2s ease}header-element .switch,header-element .close,header-element .profile{display:inline-flex;align-items:center;padding:0px 8px}.logo{width:18px;height:18px;cursor:pointer}.project-selector{display:flex;align-items:center}.project-selector select{background:#ffffff00;border-radius:4px;border:1px solid #63636346;padding:4px}.project-selector.expand-all{display:none}.body{overflow:auto;width:auto;height:100%;overscroll-behavior:contain}script-panel-element{display:block;background-color:white;border-radius:0px 0px 12px 12px;padding:0px 8px 12px 8px;overflow:auto}script-panel-element .script-panel-body{padding:0px 8px}script-panel-element+script-panel-element{margin-top:12px}.card+.card{margin-top:12px}.card{background-color:white;border-radius:10px;padding:0px 8px}.notes{background:rgba(43,103,255,0.06);border-left:4px solid rgba(43,103,255,0.4);border-radius:4px 10px 10px 4px;width:-webkit-fill-available;margin:0px 8px;line-height:26px;letter-spacing:1px}.notes .notes-header{display:flex;justify-content:space-between;align-items:center;cursor:pointer;user-select:none;font-weight:bold}.notes .notes-header .notes-title{display:inline-flex;align-items:center;gap:4px}.notes .notes-header .notes-info-icon{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;border-radius:50%;background-color:#2b67ff;color:white;font-size:10px;font-weight:bold;font-style:italic;line-height:1;user-select:none}.notes .notes-collapse-icon{font-size:12px;transition:transform 0.2s}.notes.collapsed .notes-body{display:none}.notes.collapsed .notes-collapse-icon{transform:rotate(-90deg)}.secondary{font-size:12px;color:#8b8b8b}.tooltip-container{z-index:99999999999999;padding:6px 10px;color:white;background:rgba(0,0,0);box-shadow:0 2px 8px rgba(0,0,0,0.15);position:fixed;white-space:normal;width:fit-content;max-width:400px;height:auto;border-radius:6px;line-height:18px;touch-action:manipulation;visibility:hidden;opacity:0;pointer-events:none;transition:opacity 0.15s ease,transform 0.15s ease,visibility 0.15s}.tooltip-container.tooltip-bottom{transform:translateY(-4px)}.tooltip-container.tooltip-top{transform:translateY(4px)}.tooltip-container.show{visibility:visible;opacity:1;transform:translateY(0);pointer-events:auto}.tooltip-container::before{content:"";position:absolute;left:var(--tooltip-arrow-left, 10px);width:8px;height:8px;background:inherit;transform:rotate(45deg)}.tooltip-container.tooltip-bottom::before{top:-4px}.tooltip-container.tooltip-top::before{bottom:-4px}@media(pointer:coarse){.tooltip-container{max-width:min(400px,80vw);padding:8px 12px}}.configs-container.lock{filter:blur(1px);user-select:none;-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none}.configs-container .lock-wrapper{cursor:not-allowed!important;border-radius:4px;position:absolute;left:0px;z-index:1;display:inline-flex;align-items:center;justify-content:center}.configs-container .lock-message{background-color:#ffffff7d;border-radius:4px;box-shadow:0px 0px 12px #6a6a6a98;padding:2px}.configs{display:table;background:#e1e1e107;width:-webkit-fill-available}.configs .configs-body{display:table-row-group}.configs .configs-body config-element+config-element label{padding-top:4px}.configs .configs-body config-element+config-element .config-wrapper{padding-top:4px}.configs .configs-body config-element{width:100%;display:table-row;line-height:26px}.configs .configs-body config-element label{white-space:nowrap;color:#4e5969;display:table-cell;padding-right:12px;text-align:left;vertical-align:top;margin-right:12px}.configs .configs-body config-element .config-wrapper{display:table-cell;vertical-align:middle}.configs .configs-body config-element .config-wrapper select{outline:none;border:none;border:1px solid #e4e4e4;border-radius:8px;padding:2px 8px;border:1px solid #ffffff00}.configs .configs-body config-element .config-wrapper select:focus{border:1px solid #2b67ff;box-shadow:0px 0px 4px rgba(43,103,255,0.32)}.configs .configs-body config-element .config-wrapper select:focus:not([type=checkbox],[type=radio]){border:1px solid #2b67ff;box-shadow:0px 0px 4px rgba(43,103,255,0.32);background-color:white!important}.configs .configs-body config-element .config-wrapper select:hover{background-color:#ebeef4}.configs .configs-body config-element .config-wrapper textarea{padding:2px 8px;outline:none;border:none;border:1px solid #ffffff00}.configs .configs-body config-element .config-wrapper textarea:focus{border:1px solid #2b67ff;box-shadow:0px 0px 4px rgba(43,103,255,0.32)}.configs .configs-body config-element .config-wrapper textarea:focus:not([type=checkbox],[type=radio]){border:1px solid #2b67ff;box-shadow:0px 0px 4px rgba(43,103,255,0.32);background-color:white!important}.configs .configs-body config-element .config-wrapper textarea:hover{background-color:#ebeef4}.configs .configs-body config-element .config-wrapper input:not([type=button]){outline:none;padding:2px 8px;margin:0px;background-color:#eef2f7;border-radius:8px;color:black;border:1px solid #ffffff00}.configs .configs-body config-element .config-wrapper input:not([type=button])::placeholder{color:#bababa}.configs .configs-body config-element .config-wrapper input:not([type=button]):focus{border:1px solid #2b67ff;box-shadow:0px 0px 4px rgba(43,103,255,0.32)}.configs .configs-body config-element .config-wrapper input:not([type=button]):focus:not([type=checkbox],[type=radio]){border:1px solid #2b67ff;box-shadow:0px 0px 4px rgba(43,103,255,0.32);background-color:white!important}.configs .configs-body config-element .config-wrapper input:not([type=button]):hover{background-color:#ebeef4}.configs .configs-body config-element .config-wrapper input[type=range]{padding:0px}.configs .configs-body config-element .config-wrapper input[type=button]{appearance:none;-moz-appearance:none;-webkit-appearance:none;border-radius:4px;background-color:#2b67ff;border:1px solid #2b67ff;color:white;cursor:pointer!important;transition:all 0.2s ease;width:auto;padding:4px 12px}.configs .configs-body config-element .config-wrapper input[type=button]:active{box-shadow:0px 0px 8px rgba(43,103,255,0.65)}.configs .configs-body config-element .config-wrapper input[type=button]+.configs .configs-body config-element .config-wrapper input[type=button]{margin-left:12px}.configs .configs-body config-element .config-wrapper input[type=button]:hover{background-color:#5e8cff;border-color:#5e8cff}.configs .configs-body config-element .config-wrapper input[type=button].danger{background-color:#f56c6c;border-color:#f56c6c;color:white}.configs .configs-body config-element .config-wrapper input[type=button].danger:hover{background-color:#f78989;border-color:#f78989}.configs .configs-body config-element .config-wrapper input[type=button]:disabled{background-color:#abc2ff;border-color:#abc2ff;color:white;cursor:not-allowed!important}.configs .configs-body config-element .config-wrapper input[type=button]:disabled:active{box-shadow:none}.configs .configs-body config-element .config-wrapper input[type=checkbox]{appearance:none;-moz-appearance:none;-webkit-appearance:none;width:fit-content;min-width:48px;height:20px;border-radius:100px;display:flex;align-items:center;padding:2px 4px;transition:all 0.2s ease-in-out;width:auto;background:gainsboro}.configs .configs-body config-element .config-wrapper input[type=checkbox]:checked{background:#2b67ff}.configs .configs-body config-element .config-wrapper input[type=checkbox]:disabled{background-color:#f7f7f78b}.configs .configs-body config-element .config-wrapper input[type=checkbox]:checked::before{transform:translate(24px,0px)}.configs .configs-body config-element .config-wrapper input[type=checkbox]::before{background-color:#fff;border-radius:9px;box-shadow:0 2px 4px #00230b33;width:14px;height:14px;content:""}.configs .configs-body config-element .config-wrapper input:not([type=checkbox],[type=radio],[type=button]),.configs .configs-body config-element .config-wrapper textarea,.configs .configs-body config-element .config-wrapper select{width:-webkit-fill-available;font-size:inherit}.configs .configs-body config-element .config-wrapper input[type=checkbox],.configs .configs-body config-element .config-wrapper input[type=radio],.configs .configs-body config-element .config-wrapper input[type=range]{accent-color:#2b67ff}.configs .configs-body config-element .config-wrapper>*:not(.tooltip){background-color:#eef2f7;border-radius:8px;color:black;float:right}.configs .configs-body config-element .config-wrapper>.config-provider-container{display:inline-flex;align-items:center;gap:6px;background-color:transparent;border-radius:0px;padding:0px}.configs .configs-body config-element .config-wrapper>.config-provider-container .config-prefix,.configs .configs-body config-element .config-wrapper>.config-provider-container .config-suffix{display:inline-flex;align-items:center;white-space:nowrap;line-height:20px;flex-shrink:0}.configs .configs-body config-element .config-wrapper>.config-provider-container .base-style-button,.configs .configs-body config-element .config-wrapper>.config-provider-container .base-style-button-secondary{margin-bottom:0px;white-space:nowrap;flex-shrink:0}.configs .configs-body config-element .config-wrapper>.config-provider-container>input:not([type=checkbox],[type=radio],[type=button]),.configs .configs-body config-element .config-wrapper>.config-provider-container>select,.configs .configs-body config-element .config-wrapper>.config-provider-container>textarea{width:auto;min-width:60px;background-color:#eef2f7}.configs .configs-body config-element .config-wrapper>*:disabled{cursor:not-allowed;background-color:#f7f7f78b}.message-container{margin-bottom:4px;position:absolute;bottom:100%;left:50%;width:100%;transform:translate(-50%,0px);min-width:300px;z-index:2}.message-container message-element{display:flex;border-radius:8px;padding:4px 12px;margin-bottom:4px}.message-container message-element .message-content-container{margin-right:8px;flex:auto}.message-container message-element .message-text{letter-spacing:1px;font-weight:bold}.message-container message-element .message-closer{width:18px;min-width:18px;cursor:pointer;background-color:#ffffffb3;color:#a1a1a1;border-radius:100%;text-align:center;height:18px;vertical-align:middle;font-size:12px}.message-container message-element.error{background-color:#ffe6e6;color:#c70208;border:1px solid #ff6b6ded}.message-container message-element.info{background-color:#d5e1ff;color:#002991;border:1px solid #aac2ff}.message-container message-element.success{background-color:#e8ffe0;color:#3e8d0d;border:1px solid #6fd91d}.message-container message-element.warn{background-color:#ffefc8;color:#9b7400;border:1px solid #ffc107}modal-element{position:absolute;top:50%;left:50%;background-color:white;border-radius:14px;box-shadow:0px 0px 24px -12px black;border:1px solid #929292;height:fit-content;transform:translate(-50%,-50%);padding:12px 18px 18px 18px;font-family:Menlo,Monaco,Consolas,"Courier New",monospace;z-index:99999999999;line-height:24px}modal-element .modal-profile{zoom:0.9;color:#969696;user-select:none;margin-bottom:4px}modal-element .modal-title{font-size:18px;font-weight:bold;user-select:none}modal-element .modal-body{margin:12px 0px;overflow:auto}modal-element .modal-footer{display:flex;white-space:nowrap;justify-content:end;align-items:end}modal-element .modal-footer>*+*{margin-left:12px}modal-element .modal-input{outline:none;padding:2px 8px;margin:0px;background-color:#eef2f7;border-radius:8px;color:black;border:1px solid #ffffff00;width:-webkit-fill-available}modal-element .modal-input::placeholder{color:#bababa}modal-element .modal-input:focus{border:1px solid #2b67ff;box-shadow:0px 0px 4px rgba(43,103,255,0.32)}modal-element .modal-input:focus:not([type=checkbox],[type=radio]){border:1px solid #2b67ff;box-shadow:0px 0px 4px rgba(43,103,255,0.32);background-color:white!important}modal-element .modal-input:hover{background-color:#ebeef4}modal-element .modal-cancel-button{appearance:none;-moz-appearance:none;-webkit-appearance:none;border-radius:4px;background-color:#2b67ff;border:1px solid #2b67ff;color:white;cursor:pointer!important;transition:all 0.2s ease;color:gray;background-color:white;border:1px solid #dcdcdc}modal-element .modal-cancel-button:active{box-shadow:0px 0px 8px rgba(43,103,255,0.65)}modal-element .modal-cancel-button+modal-element .modal-cancel-button{margin-left:12px}modal-element .modal-cancel-button:hover{background-color:#5e8cff;border-color:#5e8cff}modal-element .modal-cancel-button.danger{background-color:#f56c6c;border-color:#f56c6c;color:white}modal-element .modal-cancel-button.danger:hover{background-color:#f78989;border-color:#f78989}modal-element .modal-cancel-button:disabled{background-color:#abc2ff;border-color:#abc2ff;color:white;cursor:not-allowed!important}modal-element .modal-cancel-button:disabled:active{box-shadow:none}modal-element .modal-confirm-button{appearance:none;-moz-appearance:none;-webkit-appearance:none;border-radius:4px;background-color:#2b67ff;border:1px solid #2b67ff;color:white;cursor:pointer!important;transition:all 0.2s ease}modal-element .modal-confirm-button:active{box-shadow:0px 0px 8px rgba(43,103,255,0.65)}modal-element .modal-confirm-button+modal-element .modal-confirm-button{margin-left:12px}modal-element .modal-confirm-button:hover{background-color:#5e8cff;border-color:#5e8cff}modal-element .modal-confirm-button.danger{background-color:#f56c6c;border-color:#f56c6c;color:white}modal-element .modal-confirm-button.danger:hover{background-color:#f78989;border-color:#f78989}modal-element .modal-confirm-button:disabled{background-color:#abc2ff;border-color:#abc2ff;color:white;cursor:not-allowed!important}modal-element .modal-confirm-button:disabled:active{box-shadow:none}modal-element.alert .modal-input,modal-element.alert .modal-cancel-button{display:none}modal-element.alert .modal-confirm-button{margin:0}modal-element.prompt .modal-input,modal-element.prompt .modal-cancel-button,modal-element.prompt .modal-confirm-button{display:block}modal-element.confirm .modal-input{display:none}.modal-wrapper{width:100%;height:100%;z-index:9999;position:fixed;top:0px;left:0px;z-index:9999999;background-color:rgba(0,0,0,0.265);color:#636363;font:14px Menlo,Monaco,Consolas,"Courier New",monospace}.pointer{cursor:pointer}.separator{display:flex;align-items:center;text-align:center;padding:4px 0px 8px 0px}.separator::before,.separator::after{content:"";flex:1;border-bottom:1px solid #63636346}.separator:not(:empty)::before{margin-right:0.25em}.separator:not(:empty)::after{margin-left:0.25em}container-element.minimize .body,container-element.minimize header-element .dropdown,container-element.minimize .footer{display:none}container-element.minimize header-element{border-radius:12px;padding-bottom:8px;box-shadow:0px 0px 24px -12px black}.dropdown{position:relative;display:inline-block}.dropdown.active .dropdown-trigger-element{color:#2b67ff}.dropdown-trigger-element{cursor:pointer}.dropdown-content{position:absolute;background-color:#ffffff;overflow:auto;box-shadow:0 6px 16px 0 #00000014,0 3px 6px -4px #0000001f;z-index:1;border:1px solid #e8ecf1;border-radius:12px;padding:4px;min-width:120px;display:block;visibility:hidden;opacity:0;transform:translateY(-6px) scale(0.98);transform-origin:top center;pointer-events:none;transition:opacity 0.15s ease,transform 0.15s ease,visibility 0.15s}.dropdown-content.show{visibility:visible;opacity:1;transform:translateY(0) scale(1);pointer-events:auto}.dropdown-content{cursor:pointer;z-index:999}.dropdown-content .dropdown-option{padding:4px 12px;white-space:nowrap;border-radius:8px;transition:background-color 0.2s ease,color 0.2s ease}.dropdown-content .dropdown-option:hover{background-color:#f5f5f5}.dropdown-content .dropdown-option.active{background-color:rgba(43,103,255,0.1);color:#2b67ff;font-weight:500}.space{display:inline-flex}.config-details{animation:fade-in 0.5s}.config-details label{padding-left:12px}message-element{animation:show 0.5s}script-panel-element>div,script-panel-link,container-element,modal-element{animation:fade-in 0.3s}@keyframes show{0%{transform:translateY(20px);opacity:0}100%{transform:translateY(0);opacity:1}}@keyframes fade-in{0%{opacity:0}100%{opacity:1}}@keyframes fade-out{0%{opacity:1}100%{opacity:0}}.checkbox-label{display:inline-block!important;position:relative;cursor:pointer;font-size:16px;color:#2c3e50}.checkbox-input{position:absolute;opacity:0;width:0;height:0}.checkbox-label::after{content:"";display:inline-block;border-radius:50%;transition:all 0.1s ease;position:relative;margin-left:4px;vertical-align:middle}.checkbox-label::before{content:"\\1f53d";position:absolute;width:0;height:0;right:8px;transition:all 0.1s ease;z-index:2}.checked .checkbox-label::before{content:"\\1f53c"}message-element.message-viewport-top{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:99999;max-width:90vw;animation:message-viewport-top-slide-down 0.25s ease;transition:top 0.2s ease}@keyframes message-viewport-top-slide-down{from{transform:translateX(-50%) translateY(-100%);opacity:0}to{transform:translateX(-50%) translateY(0);opacity:1}}container-element.desktop-layout{background-color:#ffffff;color:#1f1f1f;border:1px solid rgba(0,0,0,0.3);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,0.16),0 2px 6px rgba(0,0,0,0.08);line-height:1.5;letter-spacing:normal}container-element.desktop-layout .desktop-title-bar{position:relative;display:flex;align-items:stretch;width:100%;height:32px;user-select:none;background:#ececec;box-sizing:border-box;border-top-left-radius:8px;border-top-right-radius:8px;overflow:hidden}container-element.desktop-layout .desktop-title-bar .profile{flex:1;display:flex;align-items:center;min-width:0;margin-right:0;padding:0 10px;font-size:12px;font-weight:normal;color:#1f1f1f;letter-spacing:normal;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;cursor:default}container-element.desktop-layout .traffic-lights{display:flex;align-items:center}container-element.desktop-layout .traffic-light{display:flex;align-items:center;justify-content:center;cursor:default;box-sizing:border-box;color:#1f1f1f}container-element.desktop-layout .traffic-light .tl-icon{display:flex;align-items:center;justify-content:center}container-element.desktop-layout .header-menu-bar{display:flex;align-items:center;width:100%;min-height:28px;padding:0 4px;box-sizing:border-box;background:#ffffff;border-top-left-radius:0px;border-top-right-radius:0px}container-element.desktop-layout .header-menu-bar .dropdown-trigger-element{margin:2px 0;border:none;border-radius:0;background:transparent;font-size:12px;font-weight:normal;line-height:20px;color:#1f1f1f;transition:none}container-element.desktop-layout .header-menu-bar .dropdown:hover .dropdown-trigger-element{background:rgba(0,0,0,0.08);color:#1f1f1f}container-element.desktop-layout .header-menu-bar .dropdown.active .dropdown-trigger-element{background:rgba(0,0,0,0.05);border:none;border-radius:0;box-shadow:none;color:#1f1f1f;padding:2px 12px}container-element.desktop-layout .header-menu-bar .dropdown.active .dropdown-trigger-element::before{content:none}container-element.desktop-layout .header-menu-bar .dropdown-content{background:#ffffff;border:1px solid #000000;border-radius:0;box-shadow:2px 4px 10px rgba(0,0,0,0.28);padding:2px 0;min-width:180px;transition:none;transform:none}container-element.desktop-layout .header-menu-bar .dropdown-content.show{transform:none}container-element.desktop-layout .header-menu-bar .dropdown-content .dropdown-option{position:relative;border-radius:0;font-size:12px;line-height:20px;font-weight:normal;color:#1f1f1f;white-space:nowrap;cursor:default;transition:none}container-element.desktop-layout .header-menu-bar .dropdown-content .dropdown-option:hover{background:#0067c0;color:#ffffff}container-element.desktop-layout .header-menu-bar .dropdown-content .dropdown-option.active{background:#0066c036;font-weight:bold}container-element.desktop-layout .header-menu-bar .dropdown-content .dropdown-option.active:hover{background:#0067c0;color:#ffffff}container-element.desktop-layout:not(.desktop-mac-layout) .traffic-lights{margin-left:auto;height:100%}container-element.desktop-layout:not(.desktop-mac-layout) .traffic-light{width:46px;height:100%}container-element.desktop-layout:not(.desktop-mac-layout) .traffic-light:hover{background:rgba(0,0,0,0.06)}container-element.desktop-layout:not(.desktop-mac-layout) .traffic-light:active{background:rgba(0,0,0,0.12)}container-element.desktop-layout:not(.desktop-mac-layout) .traffic-light.tl-close:hover{background:#e81123;color:#ffffff}container-element.desktop-layout:not(.desktop-mac-layout) .traffic-light.tl-close:active{background:#f1707a;color:#ffffff}container-element.desktop-layout.desktop-mac-layout .desktop-title-bar .profile{justify-content:center;text-align:center}container-element.desktop-layout.desktop-mac-layout .traffic-lights{position:absolute;left:10px;top:50%;transform:translateY(-50%);gap:8px}container-element.desktop-layout.desktop-mac-layout .traffic-lights:hover .tl-symbol{opacity:1}container-element.desktop-layout.desktop-mac-layout .traffic-light{width:12px;height:12px;border-radius:50%}container-element.desktop-layout.desktop-mac-layout .traffic-light.tl-close{background:#ff5f57}container-element.desktop-layout.desktop-mac-layout .traffic-light.tl-minimize{background:#febc2e}container-element.desktop-layout.desktop-mac-layout .traffic-light.tl-maximize{background:#28c840}container-element.desktop-layout.desktop-mac-layout .traffic-light .tl-symbol{opacity:0;font-size:10px;font-weight:bold;line-height:14px;color:rgba(0,0,0,0.55);pointer-events:none}container-element .edge-minimize-icon{display:none}container-element.edge-minimize{min-width:unset;width:64px}container-element.edge-minimize header-element{display:none}container-element.edge-minimize .message-container{left:0;transform:none}container-element.edge-minimize .edge-minimize-icon{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:64px;height:64px;cursor:pointer;user-select:none;touch-action:none}container-element.edge-minimize .edge-minimize-icon svg{width:42px;height:42px}container-element.edge-minimize .edge-minimize-icon .edge-minimize-dot{width:42px;height:42px;border-radius:50%;background:#2b67ff}container-element.edge-minimize .edge-minimize-icon .edge-minimize-version{margin-top:4px;font-size:11px;font-weight:bold;line-height:1;color:black;white-space:nowrap}container-element.edge-minimize.edge-left{border-radius:0 12px 12px 0}container-element.edge-minimize.edge-right{border-radius:12px 0 0 12px}container-element.edge-snapping{transition:left 0.2s ease,top 0.2s ease}.edge-drop-zone{position:fixed;top:0;bottom:0;width:100px;z-index:99998;pointer-events:none;opacity:0;transition:opacity 0.15s ease;display:flex;align-items:center;justify-content:center}.edge-drop-zone .edge-drop-zone-tip{writing-mode:vertical-rl;font-size:20px;font-weight:bold;letter-spacing:6px;color:rgba(43,103,255,0.9);text-shadow:0 0 8px rgba(255,255,255,0.9);user-select:none}.edge-drop-zone.show{opacity:1}.edge-drop-zone.zone-left{left:0;background:linear-gradient(to right,rgba(43,103,255,0.25),transparent);border-right:2px solid rgba(43,103,255,0.6)}.edge-drop-zone.zone-right{right:0;background:linear-gradient(to left,rgba(43,103,255,0.25),transparent);border-left:2px solid rgba(43,103,255,0.6)}a{color:#2b67ff}.base-style-active-form-control:focus{border:1px solid #2b67ff;box-shadow:0px 0px 4px rgba(43,103,255,0.32)}.base-style-active-form-control:focus:not([type=checkbox],[type=radio]){border:1px solid #2b67ff;box-shadow:0px 0px 4px rgba(43,103,255,0.32);background-color:white!important}.base-style-switch:checked{background:#2b67ff}.base-style-button{appearance:none;-moz-appearance:none;-webkit-appearance:none;border-radius:4px;background-color:#2b67ff;border:1px solid #2b67ff;color:white;cursor:pointer!important;transition:all 0.2s ease}.base-style-button:active{box-shadow:0px 0px 8px rgba(43,103,255,0.65)}.base-style-button:hover{background-color:#5e8cff;border-color:#5e8cff}.base-style-button:disabled{background-color:#abc2ff;border-color:#abc2ff;color:white;cursor:not-allowed!important}.base-style-button-secondary{appearance:none;-moz-appearance:none;-webkit-appearance:none;border-radius:4px;background-color:#2b67ff;border:1px solid #2b67ff;color:white;cursor:pointer!important;transition:all 0.2s ease;color:#606266;background-color:white;border:1px solid #dcdcdc}.base-style-button-secondary:active{box-shadow:0px 0px 8px rgba(43,103,255,0.65)}.base-style-button-secondary:hover{background-color:#5e8cff;border-color:#5e8cff}.base-style-button-secondary:disabled{background-color:#abc2ff;border-color:#abc2ff;color:white;cursor:not-allowed!important}.base-style-button-secondary:hover{color:#2b67ff;border-color:#91b0ff;background-color:rgba(43,103,255,0.06)}header-element .extra-menu-bar .script-panel-link{appearance:none;-moz-appearance:none;-webkit-appearance:none;border-radius:4px;background-color:#2b67ff;border:1px solid #2b67ff;color:white;cursor:pointer!important;transition:all 0.2s ease;color:#606266;background-color:white;border:1px solid #dcdcdc;padding-bottom:2px;margin-bottom:0px}header-element .extra-menu-bar .script-panel-link:active{box-shadow:0px 0px 8px rgba(43,103,255,0.65)}header-element .extra-menu-bar .script-panel-link:hover{background-color:#5e8cff;border-color:#5e8cff}header-element .extra-menu-bar .script-panel-link:disabled{background-color:#abc2ff;border-color:#abc2ff;color:white;cursor:not-allowed!important}header-element .extra-menu-bar .script-panel-link:hover{color:#2b67ff;border-color:#91b0ff;background-color:rgba(43,103,255,0.06)}header-element .extra-menu-bar .script-panel-link.active{background-color:rgba(43,103,255,0.1);border-color:#2b67ff;color:#2b67ff}header-element .dropdown .dropdown-trigger-element:hover{background-color:#ffffff80;color:#2b67ff}header-element .dropdown.active .dropdown-trigger-element{--tab-border: 1px;--tab-border-color: #e8ecf1;--tab-bg: #ffffff;--tab-radius-limit: 8px;--tab-radius-grad: #0000 calc(69% - var(--tab-border)), var(--tab-border-color) calc(69% - var(--tab-border) + 0.25px), var(--tab-border-color) 69%, var(--tab-bg) calc(69% + 0.25px);--radius-start: radial-gradient(circle at top left, var(--tab-radius-grad));--radius-end: radial-gradient(circle at top right, var(--tab-radius-grad));position:relative;color:#2b67ff;font-weight:600;padding:2px 11px;background-color:var(--tab-bg);border:var(--tab-border) solid var(--tab-border-color);border-bottom:none;border-radius:var(--tab-radius-limit) var(--tab-radius-limit) 0 0;box-shadow:0 1px 0 var(--tab-bg)}.notes{background:rgba(43,103,255,0.06);border-left:4px solid rgba(43,103,255,0.4);border-radius:4px 10px 10px 4px;width:-webkit-fill-available;margin:0px 8px;line-height:26px;letter-spacing:1px}.notes .notes-header .notes-info-icon{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;border-radius:50%;background-color:#2b67ff;color:white;font-size:10px;font-weight:bold;font-style:italic;line-height:1;user-select:none}.configs .configs-body config-element .config-wrapper select:focus{border:1px solid #2b67ff;box-shadow:0px 0px 4px rgba(43,103,255,0.32)}.configs .configs-body config-element .config-wrapper select:focus:not([type=checkbox],[type=radio]){border:1px solid #2b67ff;box-shadow:0px 0px 4px rgba(43,103,255,0.32);background-color:white!important}.configs .configs-body config-element .config-wrapper textarea:focus{border:1px solid #2b67ff;box-shadow:0px 0px 4px rgba(43,103,255,0.32)}.configs .configs-body config-element .config-wrapper textarea:focus:not([type=checkbox],[type=radio]){border:1px solid #2b67ff;box-shadow:0px 0px 4px rgba(43,103,255,0.32);background-color:white!important}.configs .configs-body config-element .config-wrapper input:not([type=button]):focus{border:1px solid #2b67ff;box-shadow:0px 0px 4px rgba(43,103,255,0.32)}.configs .configs-body config-element .config-wrapper input:not([type=button]):focus:not([type=checkbox],[type=radio]){border:1px solid #2b67ff;box-shadow:0px 0px 4px rgba(43,103,255,0.32);background-color:white!important}.configs .configs-body config-element .config-wrapper input[type=button]{appearance:none;-moz-appearance:none;-webkit-appearance:none;border-radius:4px;background-color:#2b67ff;border:1px solid #2b67ff;color:white;cursor:pointer!important;transition:all 0.2s ease;width:auto;padding:4px 12px}.configs .configs-body config-element .config-wrapper input[type=button]:active{box-shadow:0px 0px 8px rgba(43,103,255,0.65)}.configs .configs-body config-element .config-wrapper input[type=button]:hover{background-color:#5e8cff;border-color:#5e8cff}.configs .configs-body config-element .config-wrapper input[type=button]:disabled{background-color:#abc2ff;border-color:#abc2ff;color:white;cursor:not-allowed!important}.configs .configs-body config-element .config-wrapper input[type=checkbox]:checked{background:#2b67ff}.configs .configs-body config-element .config-wrapper input[type=checkbox],.configs .configs-body config-element .config-wrapper input[type=radio],.configs .configs-body config-element .config-wrapper input[type=range]{accent-color:#2b67ff}.config-provider-container.reset-config{width:100%}.config-provider-container.reset-config input{flex:1 1 auto}.config-provider-container.reset-config button{flex:0 0 24px}.message-container message-element.info{background-color:#d5e1ff;color:#002991;border:1px solid #aac2ff}modal-element .modal-input:focus{border:1px solid #2b67ff;box-shadow:0px 0px 4px rgba(43,103,255,0.32)}modal-element .modal-input:focus:not([type=checkbox],[type=radio]){border:1px solid #2b67ff;box-shadow:0px 0px 4px rgba(43,103,255,0.32);background-color:white!important}modal-element .modal-cancel-button{appearance:none;-moz-appearance:none;-webkit-appearance:none;border-radius:4px;background-color:#2b67ff;border:1px solid #2b67ff;color:white;cursor:pointer!important;transition:all 0.2s ease;color:gray;background-color:white;border:1px solid #dcdcdc}modal-element .modal-cancel-button:active{box-shadow:0px 0px 8px rgba(43,103,255,0.65)}modal-element .modal-cancel-button:hover{background-color:#5e8cff;border-color:#5e8cff}modal-element .modal-cancel-button:disabled{background-color:#abc2ff;border-color:#abc2ff;color:white;cursor:not-allowed!important}modal-element .modal-confirm-button{appearance:none;-moz-appearance:none;-webkit-appearance:none;border-radius:4px;background-color:#2b67ff;border:1px solid #2b67ff;color:white;cursor:pointer!important;transition:all 0.2s ease}modal-element .modal-confirm-button:active{box-shadow:0px 0px 8px rgba(43,103,255,0.65)}modal-element .modal-confirm-button:hover{background-color:#5e8cff;border-color:#5e8cff}modal-element .modal-confirm-button:disabled{background-color:#abc2ff;border-color:#abc2ff;color:white;cursor:not-allowed!important}.answerer-status-list{display:flex;flex-direction:column;gap:6px;margin-top:8px}.answerer-status-list .answerer-status-item{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border:1px solid #e8e8e8;border-radius:8px;background-color:#fafafa}.answerer-status-list .answerer-status-item .name{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.answerer-status-list .answerer-status-item .status{display:flex;align-items:center;gap:8px;font-size:12px;flex-shrink:0}.answerer-status-list .answerer-status-item .status .latency{color:#8c8c8c}.answerer-status-list .answerer-status-item .status .badge{padding:2px 8px;border-radius:10px}.answerer-status-list .answerer-status-item .status .badge.success{color:#52c41a;background-color:#f6ffed;border:1px solid #b7eb8f}.answerer-status-list .answerer-status-item .status .badge.error{color:#ff4d4f;background-color:#fff1f0;border:1px solid #ffa39e}.answerer-status-list .answerer-status-item .status .badge.timeout{color:#faad14;background-color:#fffbe6;border:1px solid #ffe58f}.answerer-status-list .answerer-status-item .status .badge.disabled{color:#8c8c8c;background-color:#f5f5f5;border:1px solid #d9d9d9}.dropdown.active .dropdown-trigger-element{color:#2b67ff}.dropdown-content .dropdown-option.active{background-color:rgba(43,103,255,0.1);color:#2b67ff;font-weight:500}.search-infos-num{width:26px;margin:2px;height:20px;border-radius:4px;display:inline-block;background-color:white;text-align:center;cursor:pointer;border:1px solid #b6b6b6}.search-infos-num.requested{border:1px solid #789eff;color:#789eff}.search-infos-num.searching{border:1px solid rgba(43,103,255,0.4);border-radius:4px;color:#2b67ff;animation:ocs-searching-pulse 1.2s ease-in-out infinite}@keyframes ocs-searching-pulse{0%,100%{box-shadow:0 0 3px 1px rgba(43,103,255,0.55)}50%{box-shadow:0 0 1px 0px rgba(43,103,255,0.2)}}.search-infos-num.active{background-color:#2b67ff!important;color:white}.search-infos-num.error{border:1px solid #ff8789ed;background-color:#ff6b6ded;color:white}.search-infos-num.finish{background-color:#789eff;border:1px solid #789eff;color:white}search-infos-element{display:block;overflow:auto}search-infos-element .search-result .question{font-weight:bold;max-height:200px;overflow:auto}search-infos-element .search-result .answer{color:#7c7c7c}search-infos-element .search-result .answer code{padding:2px 0px;margin:4px;line-height:22px;color:black}search-infos-element .search-result .answer code+code{padding:2px 0px 2px 8px;border-left:2px solid #d5d5d5}search-infos-element .search-result .search-result-answer-tag{padding:2px 6px;border-radius:2px;font-size:12px;cursor:pointer;margin-right:6px}search-infos-element .search-result .search-result-answer-tag+.search-result-answer-tag{margin-left:4px}search-infos-element .search-result .search-result-answer-tag.blue{color:#2b67ff;background-color:rgba(43,103,255,0.08);border:1px solid rgba(43,103,255,0.4)}search-infos-element .search-result .search-result-answer-tag.green{color:#52c41a;background-color:#f6ffed;border:1px solid #b7eb8f}search-infos-element .search-result .search-result-answer-tag.gray{color:#595959;background-color:#fafafa;border:1px solid #d9d9d9}search-infos-element .search-result .search-result-answer-tag.red{color:#ff4d4f;background-color:#fff1f0;border:1px solid #ffa39e}search-infos-element .search-result .search-result-answer-tag.yellow{color:#faad14;background-color:#fffbe6;border:1px solid #ffe58f}search-infos-element .search-result-question-type{background-color:rgba(43,103,255,0.08);border:1px solid rgba(43,103,255,0.4);color:#2b67ff;margin-right:8px;padding:0px 4px;border-radius:4px}search-infos-element .error{color:#ff6b6ded;display:inline-block;padding-left:12px}.work-result-list{max-height:110px;overflow:auto;padding:4px 0px}.work-result-question-container{position:absolute;width:400px;left:-100%;top:0px;background:white;border:1px solid #cbcbcb;border-radius:4px;box-shadow:0px 0px 12px #d1cfcf;padding:12px}.work-result-question-container .close-search-result{font-size:12px;margin-left:8px;text-decoration:underline;color:gray;cursor:pointer}.search-info-title{border:1px solid #e1e1e1;border-radius:8px;padding:8px 12px;margin-bottom:12px;line-height:20px;overflow:auto}.search-info-title .title-content{max-height:200px;overflow:auto}.alert-info-wrapper{margin-bottom:8px;margin-top:8px}.alert-info-wrapper .result-info{padding:6px;text-align:center;border-radius:6px}.alert-info-wrapper .unresolved,.alert-info-wrapper .no-answer{color:#a1a1a1;background-color:#f7f7f7}.alert-info-wrapper .warn{color:#d48806;background-color:#fffbe6;border:1px solid #ffe58f}.alert-info-wrapper .error{color:#ff4d4f;background-color:#fff1f0;border:1px solid #ffa39e}.user-guide>li{padding:4px 0px}.copy,.question-title-extra-btn{margin-left:4px;padding:2px 4px;border-radius:2px;box-shadow:0 0 4px #b1b1b1;cursor:pointer!important;font-weight:normal;font-size:12px}.console{max-height:300px;max-width:400px;overflow:auto;background-color:#292929;padding:12px 6px;color:#ececec;font-size:12px}.console .item{padding:3px 0px;border-radius:2px}.console .item .time{color:#757575}.console .item .info{background-color:rgba(43,103,255,0.64)}.console .item .warn{background-color:#ffc107db}.console .item .error{background-color:#f36c71cc}.console .item .debug,.console .item .log{background-color:#9e9e9ec4}.console *::selection{background-color:#ffffff6b}.markdown{max-width:400px;max-height:50vh;overflow:auto}.markdown code{padding:2px 4px;background-color:#f0f0f0;border-radius:6px;font-size:12px}.markdown blockquote{padding:4px 4px 4px 12px;margin:0px;color:#b5b5b5;border-left:#ababab 2px solid}.markdown blockquote p{margin:0px}.markdown h1,.markdown h2,.markdown h3,.markdown h4,.markdown h5,.markdown h6,.markdown p{margin:8px 0px}@keyframes show{0%{transform:translateY(20px);opacity:0}100%{transform:translateY(0);opacity:1}}@keyframes fade-in{0%{opacity:0}100%{opacity:1}}@keyframes fade-out{0%{opacity:1}100%{opacity:0}}header-element .profile{gap:8px}modal-element .modal-cancel-button:hover{color:white}.accordion-card{border:1px solid #e3e8ee;border-radius:8px;background-color:#fff;margin-bottom:8px;overflow:hidden;transition:box-shadow 0.2s ease,border-color 0.2s ease}.accordion-card:hover{border-color:#b6c6dd;box-shadow:0 2px 8px rgba(31,35,41,0.08)}.accordion-card-header{display:flex;align-items:center;gap:8px;padding:8px 12px;cursor:pointer;transition:background-color 0.15s ease}.accordion-card-header:hover{background-color:#f5f8fb}.accordion-card-spacer{flex:1}.accordion-card-chevron{display:inline-flex;align-items:center;justify-content:center;flex:none;width:20px;height:20px;color:#9aa4b2;border-radius:4px;transition:transform 0.2s ease;transform:rotate(-90deg)}.accordion-card.expanded .accordion-card-chevron{transform:rotate(0deg)}.accordion-card-body{display:none;border-top:1px solid #eef2f7;background-color:#f8fafc;padding:8px 12px;max-height:300px;overflow:auto}.accordion-card.expanded .accordion-card-body{display:block}.aw-card-name{font-weight:600;font-size:14px;color:#1f2329;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transition:opacity 0.2s ease}.aw-card.disabled .aw-card-name{opacity:0.45}.aw-card-badge{flex:none;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;line-height:18px;color:#5a6b85;background-color:#eef2f7;border-radius:999px;padding:0 8px}.aw-card-home{flex:none;text-decoration:none;font-size:13px;line-height:1}.aw-card-home.no-home{opacity:0.4;cursor:default}.aw-card-status-group{display:inline-flex;align-items:center;gap:6px;flex:none}.aw-card-status{flex:none;font-size:11px;line-height:18px;padding:0 8px;border-radius:999px;background-color:#eef2f7;color:#5a6b85;white-space:nowrap}.aw-card-status.probing{color:#9aa4b2}.aw-card-status.success{background-color:#e8f7ee;color:#2e7d4f}.aw-card-status.error,.aw-card-status.invalid{background-color:#fdeeee;color:#c0392b}.aw-card-status.timeout{background-color:#fdf3e5;color:#b26a00}.aw-card-status.disabled{background-color:#eef2f7;color:#8a94a6}.aw-card-status.latency{background-color:#eef2f7;color:#5a6b85}.aw-card-rows{list-style:none;padding:0;margin:0}.aw-card-row{display:flex;align-items:flex-start;line-height:22px;font-size:13px}.aw-card-label{flex:none;width:64px;margin-right:8px;color:#8a94a6}.aw-card-value{word-break:break-all;color:#1f2329}.aw-section-header{margin-top:12px;margin-bottom:8px;display:flex;align-items:center;flex-wrap:wrap;gap:8px}.aw-section-copy{padding:2px 8px;font-size:12px;margin-left:auto}.aw-steps{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;margin:12px 0}.aw-step{display:flex;align-items:center;gap:4px;font-size:12px;color:#5a6b85}.aw-step-num{flex:none;width:16px;height:16px;border-radius:50%;background-color:#2b67ff;color:#fff;font-size:11px;line-height:16px;text-align:center}.aw-step-arrow{color:#c1c9d4;font-size:12px}.aw-method-cards{display:flex;gap:12px;margin-bottom:12px}.aw-method-card{flex:1;display:flex;align-items:center;gap:10px;padding:12px 14px;background:linear-gradient(180deg,#ffffff 0%,#f1f4f8 100%);border:1px solid #dfe5ec;border-radius:10px;cursor:pointer;user-select:none;box-shadow:0 3px 0 #d3dae3,0 6px 12px rgba(31,35,41,0.06);transition:transform 0.12s ease,box-shadow 0.12s ease,border-color 0.15s ease,background 0.15s ease}.aw-method-card:hover{transform:translateY(-2px);border-color:#91b0ff;box-shadow:0 5px 0 #d3dae3,0 12px 20px rgba(31,35,41,0.1)}.aw-method-card:hover .aw-method-card-title{color:#2b67ff}.aw-method-card:active{transform:translateY(1px);box-shadow:0 1px 0 #d3dae3,0 3px 6px rgba(31,35,41,0.08)}.aw-method-card.primary{background:linear-gradient(180deg,#5484ff 0%,#2b67ff 100%);border-color:#2b67ff;box-shadow:0 3px 0 #0040e3,0 6px 14px rgba(43,103,255,0.3)}.aw-method-card.primary .aw-method-card-title{color:#fff}.aw-method-card.primary .aw-method-card-desc{color:rgba(255,255,255,0.78)}.aw-method-card.primary:hover{background:linear-gradient(180deg,#729aff 0%,#3a72ff 100%);border-color:#3a72ff;box-shadow:0 5px 0 #0040e3,0 12px 22px rgba(43,103,255,0.38)}.aw-method-card.primary:hover .aw-method-card-title{color:#fff}.aw-method-card.primary:active{transform:translateY(1px);box-shadow:0 1px 0 #0040e3,0 3px 6px rgba(43,103,255,0.25)}.aw-method-card-icon{font-size:22px;flex:none;filter:drop-shadow(0 1px 1px rgba(31,35,41,0.25))}.aw-method-card-body{min-width:0}.aw-method-card-title{font-size:13px;font-weight:600;line-height:18px;transition:color 0.15s ease}.aw-method-card-desc{font-size:12px;color:#969696;line-height:16px;margin-top:2px;word-break:break-all}.aw-method-card-link{color:#2b67ff}@keyframes ocs-spin{to{transform:rotate(360deg)}}.aw-spin{animation:ocs-spin 0.8s linear infinite;margin-right:6px}.script-panel-link{animation:ocs-menu-fade-in 0.3s ease both;transition:opacity 0.25s ease,background-color 0.25s ease,color 0.25s ease,box-shadow 0.25s ease,transform 0.25s ease}.script-panel-link:hover{opacity:0.85}.script-panel-link.active{transition:opacity 0.25s ease,background-color 0.25s ease,color 0.25s ease,box-shadow 0.25s ease}@keyframes ocs-menu-fade-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}.search-infos-help{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;margin-right:4px;border-radius:50%;border:1px solid #c1c9d4;color:#9aa4b2;font-weight:bold;cursor:help;user-select:none}.search-infos-help:hover{border-color:#2b67ff;color:#2b67ff}.work-control-panel{display:flex;margin:12px 0px}.text-secondary{color:#606266;font-size:12px}`;
+
 (function(global2, factory) {
   typeof exports === "object" && typeof module !== "undefined" ? factory(exports) : typeof define === "function" && define.amd ? define(["exports"], factory) : (global2 = typeof globalThis !== "undefined" ? globalThis : global2 || self, factory(global2.OCS = {}));
 })(this, function(exports2) {
   "use strict";
   var commonjsGlobal = typeof globalThis !== "undefined" ? globalThis : typeof window !== "undefined" ? window : typeof global !== "undefined" ? global : typeof self !== "undefined" ? self : {};
-  function isObject$2(value) {
-    var type = typeof value;
-    return value != null && (type == "object" || type == "function");
+  var lib = {};
+  var start$1 = {};
+  var interfaces = {};
+  var common$1 = {};
+  var events = { exports: {} };
+// ════════════════════════════════════════════════════════════
+// 以下为第三方开源库（为节省篇幅单行展示，可读源码见对应 npm 包）
+// ════════════════════════════════════════════════════════════
+// ── [模块] npm包: events/events.js ──
+var R=typeof Reflect==="object"?Reflect:null;var ReflectApply=R&&typeof R.apply==="function"?R.apply:function ReflectApply2(target,receiver,args){return Function.prototype.apply.call(target,receiver,args)};var ReflectOwnKeys;if(R&&typeof R.ownKeys==="function"){ReflectOwnKeys=R.ownKeys}else if(Object.getOwnPropertySymbols){ReflectOwnKeys=function ReflectOwnKeys2(target){return Object.getOwnPropertyNames(target).concat(Object.getOwnPropertySymbols(target))}}else{ReflectOwnKeys=function ReflectOwnKeys2(target){return Object.getOwnPropertyNames(target)}}function ProcessEmitWarning(warning){if(console&&console.warn)console.warn(warning)}var NumberIsNaN=Number.isNaN||function NumberIsNaN2(value){return value!==value};function EventEmitter(){EventEmitter.init.call(this)}events.exports=EventEmitter;events.exports.once=once;EventEmitter.EventEmitter=EventEmitter;EventEmitter.prototype._events=void 0;EventEmitter.prototype._eventsCount=0;EventEmitter.prototype._maxListeners=void 0;var defaultMaxListeners=10;function checkListener(listener){if(typeof listener!=="function"){throw new TypeError('The "listener" argument must be of type Function. Received type '+typeof listener)}}Object.defineProperty(EventEmitter,"defaultMaxListeners",{enumerable:true,get:function(){return defaultMaxListeners},set:function(arg){if(typeof arg!=="number"||arg<0||NumberIsNaN(arg)){throw new RangeError('The value of "defaultMaxListeners" is out of range. It must be a non-negative number. Received '+arg+".")}defaultMaxListeners=arg}});EventEmitter.init=function(){if(this._events===void 0||this._events===Object.getPrototypeOf(this)._events){this._events=Object.create(null);this._eventsCount=0}this._maxListeners=this._maxListeners||void 0};EventEmitter.prototype.setMaxListeners=function setMaxListeners(n){if(typeof n!=="number"||n<0||NumberIsNaN(n)){throw new RangeError('The value of "n" is out of range. It must be a non-negative number. Received '+n+".")}this._maxListeners=n;return this};function _getMaxListeners(that){if(that._maxListeners===void 0)return EventEmitter.defaultMaxListeners;return that._maxListeners}EventEmitter.prototype.getMaxListeners=function getMaxListeners(){return _getMaxListeners(this)};EventEmitter.prototype.emit=function emit(type){var args=[];for(var i=1;i<arguments.length;i++)args.push(arguments[i]);var doError=type==="error";var events2=this._events;if(events2!==void 0)doError=doError&&events2.error===void 0;else if(!doError)return false;if(doError){var er;if(args.length>0)er=args[0];if(er instanceof Error){throw er}var err=new Error("Unhandled error."+(er?" ("+er.message+")":""));err.context=er;throw err}var handler=events2[type];if(handler===void 0)return false;if(typeof handler==="function"){ReflectApply(handler,this,args)}else{var len=handler.length;var listeners2=arrayClone(handler,len);for(var i=0;i<len;++i)ReflectApply(listeners2[i],this,args)}return true};function _addListener(target,type,listener,prepend){var m;var events2;var existing;checkListener(listener);events2=target._events;if(events2===void 0){events2=target._events=Object.create(null);target._eventsCount=0}else{if(events2.newListener!==void 0){target.emit("newListener",type,listener.listener?listener.listener:listener);events2=target._events}existing=events2[type]}if(existing===void 0){existing=events2[type]=listener;++target._eventsCount}else{if(typeof existing==="function"){existing=events2[type]=prepend?[listener,existing]:[existing,listener]}else if(prepend){existing.unshift(listener)}else{existing.push(listener)}m=_getMaxListeners(target);if(m>0&&existing.length>m&&!existing.warned){existing.warned=true;var w=new Error("Possible EventEmitter memory leak detected. "+existing.length+" "+String(type)+" listeners added. Use emitter.setMaxListeners() to increase limit");w.name="MaxListenersExceededWarning";w.emitter=target;w.type=type;w.count=existing.length;ProcessEmitWarning(w)}}return target}EventEmitter.prototype.addListener=function addListener(type,listener){return _addListener(this,type,listener,false)};EventEmitter.prototype.on=EventEmitter.prototype.addListener;EventEmitter.prototype.prependListener=function prependListener(type,listener){return _addListener(this,type,listener,true)};function onceWrapper(){if(!this.fired){this.target.removeListener(this.type,this.wrapFn);this.fired=true;if(arguments.length===0)return this.listener.call(this.target);return this.listener.apply(this.target,arguments)}}function _onceWrap(target,type,listener){var state2={fired:false,wrapFn:void 0,target,type,listener};var wrapped=onceWrapper.bind(state2);wrapped.listener=listener;state2.wrapFn=wrapped;return wrapped}EventEmitter.prototype.once=function once2(type,listener){checkListener(listener);this.on(type,_onceWrap(this,type,listener));return this};EventEmitter.prototype.prependOnceListener=function prependOnceListener(type,listener){checkListener(listener);this.prependListener(type,_onceWrap(this,type,listener));return this};EventEmitter.prototype.removeListener=function removeListener(type,listener){var list,events2,position,i,originalListener;checkListener(listener);events2=this._events;if(events2===void 0)return this;list=events2[type];if(list===void 0)return this;if(list===listener||list.listener===listener){if(--this._eventsCount===0)this._events=Object.create(null);else{delete events2[type];if(events2.removeListener)this.emit("removeListener",type,list.listener||listener)}}else if(typeof list!=="function"){position=-1;for(i=list.length-1;i>=0;i--){if(list[i]===listener||list[i].listener===listener){originalListener=list[i].listener;position=i;break}}if(position<0)return this;if(position===0)list.shift();else{spliceOne(list,position)}if(list.length===1)events2[type]=list[0];if(events2.removeListener!==void 0)this.emit("removeListener",type,originalListener||listener)}return this};EventEmitter.prototype.off=EventEmitter.prototype.removeListener;EventEmitter.prototype.removeAllListeners=function removeAllListeners(type){var listeners2,events2,i;events2=this._events;if(events2===void 0)return this;if(events2.removeListener===void 0){if(arguments.length===0){this._events=Object.create(null);this._eventsCount=0}else if(events2[type]!==void 0){if(--this._eventsCount===0)this._events=Object.create(null);else delete events2[type]}return this}if(arguments.length===0){var keys=Object.keys(events2);var key;for(i=0;i<keys.length;++i){key=keys[i];if(key==="removeListener")continue;this.removeAllListeners(key)}this.removeAllListeners("removeListener");this._events=Object.create(null);this._eventsCount=0;return this}listeners2=events2[type];if(typeof listeners2==="function"){this.removeListener(type,listeners2)}else if(listeners2!==void 0){for(i=listeners2.length-1;i>=0;i--){this.removeListener(type,listeners2[i])}}return this};function _listeners(target,type,unwrap){var events2=target._events;if(events2===void 0)return[];var evlistener=events2[type];if(evlistener===void 0)return[];if(typeof evlistener==="function")return unwrap?[evlistener.listener||evlistener]:[evlistener];return unwrap?unwrapListeners(evlistener):arrayClone(evlistener,evlistener.length)}EventEmitter.prototype.listeners=function listeners(type){return _listeners(this,type,true)};EventEmitter.prototype.rawListeners=function rawListeners(type){return _listeners(this,type,false)};EventEmitter.listenerCount=function(emitter,type){if(typeof emitter.listenerCount==="function"){return emitter.listenerCount(type)}else{return listenerCount.call(emitter,type)}};EventEmitter.prototype.listenerCount=listenerCount;function listenerCount(type){var events2=this._events;if(events2!==void 0){var evlistener=events2[type];if(typeof evlistener==="function"){return 1}else if(evlistener!==void 0){return evlistener.length}}return 0}EventEmitter.prototype.eventNames=function eventNames(){return this._eventsCount>0?ReflectOwnKeys(this._events):[]};function arrayClone(arr,n){var copy=new Array(n);for(var i=0;i<n;++i)copy[i]=arr[i];return copy}function spliceOne(list,index){for(;index+1<list.length;index++)list[index]=list[index+1];list.pop()}function unwrapListeners(arr){var ret=new Array(arr.length);for(var i=0;i<ret.length;++i){ret[i]=arr[i].listener||arr[i]}return ret}function once(emitter,name){return new Promise(function(resolve,reject){function errorListener(err){emitter.removeListener(name,resolver);reject(err)}function resolver(){if(typeof emitter.removeListener==="function"){emitter.removeListener("error",errorListener)}resolve([].slice.call(arguments))}eventTargetAgnosticAddListener(emitter,name,resolver,{once:true});if(name!=="error"){addErrorHandlerIfEventEmitter(emitter,errorListener,{once:true})}})}function addErrorHandlerIfEventEmitter(emitter,handler,flags){if(typeof emitter.on==="function"){eventTargetAgnosticAddListener(emitter,"error",handler,flags)}}function eventTargetAgnosticAddListener(emitter,name,listener,flags){if(typeof emitter.on==="function"){if(flags.once){emitter.once(name,listener)}else{emitter.on(name,listener)}}else if(typeof emitter.addEventListener==="function"){emitter.addEventListener(name,function wrapListener(arg){if(flags.once){emitter.removeEventListener(name,wrapListener)}listener(arg)})}else{throw new TypeError('The "emitter" argument must be of type EventEmitter. Received type '+typeof emitter)}}
+// ── [模块] npm包: easy-us/lib/interfaces/common.js ──
+var __importDefault$2=commonjsGlobal&&commonjsGlobal.__importDefault||function(mod){return mod&&mod.__esModule?mod:{"default":mod}};Object.defineProperty(common$1,"__esModule",{value:true});common$1.CommonEventEmitter=void 0;const events_1$1=__importDefault$2(events.exports);class CommonEventEmitter extends events_1$1.default{on(eventName,listener){return super.on(eventName.toString(),listener)}once(eventName,listener){return super.once(eventName.toString(),listener)}emit(eventName,...args){return super.emit(eventName.toString(),...args)}off(eventName,listener){return super.off(eventName.toString(),listener)}}common$1.CommonEventEmitter=CommonEventEmitter;var config$1={};
+// ── [模块] npm包: easy-us/lib/interfaces/config.js ──
+Object.defineProperty(config$1,"__esModule",{value:true});var cors={};var utils={};var common={};
+// ── [模块] npm包: lodash/isObject.js ──
+function isObject$2(value){var type=typeof value;return value!=null&&(type=="object"||type=="function")}var isObject_1=isObject$2;
+// ── [模块] npm包: lodash/_freeGlobal.js ──
+var freeGlobal$1=typeof commonjsGlobal=="object"&&commonjsGlobal&&commonjsGlobal.Object===Object&&commonjsGlobal;var _freeGlobal=freeGlobal$1;
+// ── [模块] npm包: lodash/_root.js ──
+var freeGlobal=_freeGlobal;var freeSelf=typeof self=="object"&&self&&self.Object===Object&&self;var root$2=freeGlobal||freeSelf||Function("return this")();var _root=root$2;
+// ── [模块] npm包: lodash/now.js ──
+var root$1=_root;var now$1=function(){return root$1.Date.now()};var now_1=now$1;
+// ── [模块] npm包: lodash/_trimmedEndIndex.js ──
+var reWhitespace=/\s/;function trimmedEndIndex$1(string){var index=string.length;while(index--&&reWhitespace.test(string.charAt(index))){}return index}var _trimmedEndIndex=trimmedEndIndex$1;
+// ── [模块] npm包: lodash/_baseTrim.js ──
+var trimmedEndIndex=_trimmedEndIndex;var reTrimStart=/^\s+/;function baseTrim$1(string){return string?string.slice(0,trimmedEndIndex(string)+1).replace(reTrimStart,""):string}var _baseTrim=baseTrim$1;
+// ── [模块] npm包: lodash/_Symbol.js ──
+var root=_root;var Symbol$3=root.Symbol;var _Symbol=Symbol$3;
+// ── [模块] npm包: lodash/_getRawTag.js ──
+var Symbol$2=_Symbol;var objectProto$1=Object.prototype;var hasOwnProperty=objectProto$1.hasOwnProperty;var nativeObjectToString$1=objectProto$1.toString;var symToStringTag$1=Symbol$2?Symbol$2.toStringTag:void 0;function getRawTag$1(value){var isOwn=hasOwnProperty.call(value,symToStringTag$1),tag=value[symToStringTag$1];try{value[symToStringTag$1]=void 0;var unmasked=true}catch(e){}var result=nativeObjectToString$1.call(value);if(unmasked){if(isOwn){value[symToStringTag$1]=tag}else{delete value[symToStringTag$1]}}return result}var _getRawTag=getRawTag$1;
+// ── [模块] npm包: lodash/_objectToString.js ──
+var objectProto=Object.prototype;var nativeObjectToString=objectProto.toString;function objectToString$2(value){return nativeObjectToString.call(value)}var _objectToString=objectToString$2;
+// ── [模块] npm包: lodash/_baseGetTag.js ──
+var Symbol$1=_Symbol,getRawTag=_getRawTag,objectToString$1=_objectToString;var nullTag="[object Null]",undefinedTag="[object Undefined]";var symToStringTag=Symbol$1?Symbol$1.toStringTag:void 0;function baseGetTag$1(value){if(value==null){return value===void 0?undefinedTag:nullTag}return symToStringTag&&symToStringTag in Object(value)?getRawTag(value):objectToString$1(value)}var _baseGetTag=baseGetTag$1;
+// ── [模块] npm包: lodash/isObjectLike.js ──
+function isObjectLike$1(value){return value!=null&&typeof value=="object"}var isObjectLike_1=isObjectLike$1;
+// ── [模块] npm包: lodash/isSymbol.js ──
+var baseGetTag=_baseGetTag,isObjectLike=isObjectLike_1;var symbolTag="[object Symbol]";function isSymbol$1(value){return typeof value=="symbol"||isObjectLike(value)&&baseGetTag(value)==symbolTag}var isSymbol_1=isSymbol$1;
+// ── [模块] npm包: lodash/toNumber.js ──
+var baseTrim=_baseTrim,isObject$1=isObject_1,isSymbol=isSymbol_1;var NAN=0/0;var reIsBadHex=/^[-+]0x[0-9a-f]+$/i;var reIsBinary=/^0b[01]+$/i;var reIsOctal=/^0o[0-7]+$/i;var freeParseInt=parseInt;function toNumber$1(value){if(typeof value=="number"){return value}if(isSymbol(value)){return NAN}if(isObject$1(value)){var other=typeof value.valueOf=="function"?value.valueOf():value;value=isObject$1(other)?other+"":other}if(typeof value!="string"){return value===0?value:+value}value=baseTrim(value);var isBinary=reIsBinary.test(value);return isBinary||reIsOctal.test(value)?freeParseInt(value.slice(2),isBinary?2:8):reIsBadHex.test(value)?NAN:+value}var toNumber_1=toNumber$1;
+// ── [模块] npm包: lodash/debounce.js ──
+var isObject=isObject_1,now=now_1,toNumber=toNumber_1;var FUNC_ERROR_TEXT="Expected a function";var nativeMax=Math.max,nativeMin=Math.min;function debounce$2(func,wait,options){var lastArgs,lastThis,maxWait,result,timerId,lastCallTime,lastInvokeTime=0,leading=false,maxing=false,trailing=true;if(typeof func!="function"){throw new TypeError(FUNC_ERROR_TEXT)}wait=toNumber(wait)||0;if(isObject(options)){leading=!!options.leading;maxing="maxWait"in options;maxWait=maxing?nativeMax(toNumber(options.maxWait)||0,wait):maxWait;trailing="trailing"in options?!!options.trailing:trailing}function invokeFunc(time){var args=lastArgs,thisArg=lastThis;lastArgs=lastThis=void 0;lastInvokeTime=time;result=func.apply(thisArg,args);return result}function leadingEdge(time){lastInvokeTime=time;timerId=setTimeout(timerExpired,wait);return leading?invokeFunc(time):result}function remainingWait(time){var timeSinceLastCall=time-lastCallTime,timeSinceLastInvoke=time-lastInvokeTime,timeWaiting=wait-timeSinceLastCall;return maxing?nativeMin(timeWaiting,maxWait-timeSinceLastInvoke):timeWaiting}function shouldInvoke(time){var timeSinceLastCall=time-lastCallTime,timeSinceLastInvoke=time-lastInvokeTime;return lastCallTime===void 0||timeSinceLastCall>=wait||timeSinceLastCall<0||maxing&&timeSinceLastInvoke>=maxWait}function timerExpired(){var time=now();if(shouldInvoke(time)){return trailingEdge(time)}timerId=setTimeout(timerExpired,remainingWait(time))}function trailingEdge(time){timerId=void 0;if(trailing&&lastArgs){return invokeFunc(time)}lastArgs=lastThis=void 0;return result}function cancel(){if(timerId!==void 0){clearTimeout(timerId)}lastInvokeTime=0;lastArgs=lastCallTime=lastThis=timerId=void 0}function flush(){return timerId===void 0?result:trailingEdge(now())}function debounced(){var time=now(),isInvoking=shouldInvoke(time);lastArgs=arguments;lastThis=this;lastCallTime=time;if(isInvoking){if(timerId===void 0){return leadingEdge(lastCallTime)}if(maxing){clearTimeout(timerId);timerId=setTimeout(timerExpired,wait);return invokeFunc(lastCallTime)}}if(timerId===void 0){timerId=setTimeout(timerExpired,wait)}return result}debounced.cancel=cancel;debounced.flush=flush;return debounced}var debounce_1$1=debounce$2;var store={};var store_provider={};var _const={};
+// ── [模块] npm包: easy-us/lib/utils/const.js ──
+Object.defineProperty(_const,"__esModule",{value:true});_const.$const=void 0;_const.$const={TAB_UID:"_uid_",TAB_URLS:"_urls_",TAB_CURRENT_PANEL_NAME:"_current_panel_name_"};
+// ── [模块] npm包: easy-us/lib/interfaces/store.provider.js ──
+var __awaiter$3=commonjsGlobal&&commonjsGlobal.__awaiter||function(thisArg,_arguments,P,generator){function adopt(value){return value instanceof P?value:new P(function(resolve){resolve(value)})}return new(P||(P=Promise))(function(resolve,reject){function fulfilled(value){try{step(generator.next(value))}catch(e){reject(e)}}function rejected(value){try{step(generator["throw"](value))}catch(e){reject(e)}}function step(result){result.done?resolve(result.value):adopt(result.value).then(fulfilled,rejected)}step((generator=generator.apply(thisArg,_arguments||[])).next())})};Object.defineProperty(store_provider,"__esModule",{value:true});store_provider.GMStoreProvider=store_provider.MemoryStoreProvider=store_provider.LocalStoreChangeEvent=void 0;const const_1$1=_const;class LocalStoreChangeEvent extends Event{constructor(){super(...arguments);this.key=""}}store_provider.LocalStoreChangeEvent=LocalStoreChangeEvent;class MemoryStoreProvider{get(key,defaultValue){var _a;return(_a=Reflect.get(MemoryStoreProvider._source.store,key))!==null&&_a!==void 0?_a:defaultValue}set(key,value){var _a;const pre=Reflect.get(MemoryStoreProvider._source.store,key);Reflect.set(MemoryStoreProvider._source.store,key,value);(_a=MemoryStoreProvider.storeListeners.get(key))===null||_a===void 0?void 0:_a.forEach(lis=>lis(value,pre))}delete(key){Reflect.deleteProperty(MemoryStoreProvider._source.store,key)}list(){return Object.keys(MemoryStoreProvider._source.store)}getTab(key){return __awaiter$3(this,void 0,void 0,function*(){return Reflect.get(MemoryStoreProvider._source.tab,key)})}setTab(key,value,_opts){var _a;return __awaiter$3(this,void 0,void 0,function*(){Reflect.set(MemoryStoreProvider._source.tab,key,value);(_a=MemoryStoreProvider.tabListeners.get(key))===null||_a===void 0?void 0:_a.forEach(lis=>lis(value,this.getTab(key)))})}addChangeListener(key,listener){const listeners2=MemoryStoreProvider.storeListeners.get(key)||[];listeners2.push(listener);MemoryStoreProvider.storeListeners.set(key,listeners2)}removeChangeListener(listener){MemoryStoreProvider.storeListeners.forEach((lis,key)=>{const index=lis.findIndex(l=>l===listener);if(index!==-1){lis.splice(index,1);MemoryStoreProvider.storeListeners.set(key,lis)}})}addTabChangeListener(key,listener){const listeners2=MemoryStoreProvider.tabListeners.get(key)||[];listeners2.push(listener);MemoryStoreProvider.tabListeners.set(key,listeners2)}removeTabChangeListener(key,listener){const listeners2=MemoryStoreProvider.tabListeners.get(key)||[];const index=listeners2.findIndex(l=>l===listener);if(index!==-1){listeners2.splice(index,1);MemoryStoreProvider.tabListeners.set(key,listeners2)}}}MemoryStoreProvider._source={store:{},tab:{}};MemoryStoreProvider.storeListeners=new Map;MemoryStoreProvider.tabListeners=new Map;store_provider.MemoryStoreProvider=MemoryStoreProvider;class GMStoreProvider{constructor(){this.tabPendingWrites=new Map;this.tabFlushTimer=void 0;this.tabChangeToken=Date.now();if(self===top&&typeof globalThis.GM_listValues!=="undefined"){for(const val of GM_listValues()){if(val.startsWith("_tab_change_")){GM_deleteValue(val)}}}window.addEventListener("beforeunload",()=>this.flushTabWrites())}nextTabChangeToken(){this.tabChangeToken=Math.max(this.tabChangeToken+1,Date.now());return this.tabChangeToken}flushTabWrites(){this.tabFlushTimer=void 0;if(this.tabPendingWrites.size===0){return}const entries2=Array.from(this.tabPendingWrites.entries());this.tabPendingWrites.clear();GM_getTab((tab={})=>{for(const[key,pending]of entries2){Reflect.set(tab,key,pending.value)}GM_saveTab(tab);for(const[key,pending]of entries2){if(pending.notify){this.set(this.getTabChangeHandleKey(Reflect.get(tab,const_1$1.$const.TAB_UID),key),this.nextTabChangeToken())}}for(const[,pending]of entries2){pending.resolves.forEach(resolve=>resolve())}})}getTabChangeHandleKey(tabUid,key){return`_tab_change_${tabUid}_${key}`}get(key,defaultValue){return GM_getValue(key,defaultValue)}set(key,value){GM_setValue(key,value)}delete(key){GM_deleteValue(key)}list(){return GM_listValues()}getTab(key){return new Promise((resolve,reject)=>{const pending=this.tabPendingWrites.get(key);if(pending){resolve(pending.value);return}GM_getTab((tab={})=>resolve(Reflect.get(tab,key)))})}setTab(key,value,opts){return new Promise((resolve,reject)=>{const notify=(opts===null||opts===void 0?void 0:opts.notify)!==false;const pending=this.tabPendingWrites.get(key);if(pending){pending.value=value;pending.notify=pending.notify||notify;pending.resolves.push(resolve)}else{this.tabPendingWrites.set(key,{value,notify,resolves:[resolve]})}if(this.tabFlushTimer===void 0){this.tabFlushTimer=setTimeout(()=>this.flushTabWrites(),0)}})}addChangeListener(key,listener){return GM_addValueChangeListener(key,(_,pre,curr,remote)=>{listener(curr,pre,remote)})}removeChangeListener(listenerId){if(typeof listenerId==="number"){GM_removeValueChangeListener(listenerId)}}addTabChangeListener(key,listener){return __awaiter$3(this,void 0,void 0,function*(){const uid=yield this.getTab(const_1$1.$const.TAB_UID);return GM_addValueChangeListener(this.getTabChangeHandleKey(uid,key),()=>{this.getTab(key).then(curr=>listener(curr,void 0))})})}removeTabChangeListener(key,listener){return this.removeChangeListener(listener)}}store_provider.GMStoreProvider=GMStoreProvider;(function(exports3){
+// ── [模块] npm包: easy-us/lib/utils/store.js ──
+Object.defineProperty(exports3,"__esModule",{value:true});exports3.$store=exports3.MemoryStoreProvider=exports3.GMStoreProvider=void 0;const store_provider_1=store_provider;var store_provider_2=store_provider;Object.defineProperty(exports3,"GMStoreProvider",{enumerable:true,get:function(){return store_provider_2.GMStoreProvider}});Object.defineProperty(exports3,"MemoryStoreProvider",{enumerable:true,get:function(){return store_provider_2.MemoryStoreProvider}});exports3.$store=typeof globalThis.unsafeWindow==="undefined"?new store_provider_1.MemoryStoreProvider:new store_provider_1.GMStoreProvider})(store);var dom={};
+// ── [模块] npm包: easy-us/lib/utils/dom.js ──
+Object.defineProperty(dom,"__esModule",{value:true});dom.enableElementTouchDraggable=dom.enableElementDraggable=dom.$qsa=dom.$qs=dom.h=void 0;const common_1$5=common;function h(element,attrsOrChildren,childrenOrHandler){let name="";if(typeof element==="function"){name=(0,common_1$5.resolveCustomElementName)(element,"-")}else{name=element}const el=document.createElement(name);if(attrsOrChildren){if(Array.isArray(attrsOrChildren)){for(const child of attrsOrChildren){if(typeof child==="function"){el.append(document.createElement(child.name))}else{el.append(child)}}}else if(typeof attrsOrChildren==="string"){el.append(attrsOrChildren)}else{const attrs=attrsOrChildren;for(const key in attrs){if(Object.prototype.hasOwnProperty.call(attrs,key)){if(key==="style"){Object.assign(el.style,attrs[key])}else{const value=attrs[key];Reflect.set(el,key,value)}}}}}if(childrenOrHandler){if(typeof childrenOrHandler==="function"){childrenOrHandler.call(el,el)}else if(Array.isArray(childrenOrHandler)){for(const child of childrenOrHandler){if(typeof child==="function"){el.append(document.createElement(child.name))}else{el.append(child)}}}else if(typeof childrenOrHandler==="string"){el.append(childrenOrHandler)}}return el}dom.h=h;function $qs(selectorOrRoot,selector){if(typeof selectorOrRoot==="string"){return document.querySelector(selectorOrRoot)}return selectorOrRoot.querySelector(selector)}dom.$qs=$qs;function $qsa(selectorOrRoot,selector){if(typeof selectorOrRoot==="string"){return Array.from(document.querySelectorAll(selectorOrRoot))}return Array.from(selectorOrRoot.querySelectorAll(selector))}dom.$qsa=$qsa;function enableElementDraggable(header2,target,ondrag){let pos1=0;let pos2=0;let pos3=0;let pos4=0;header2.addEventListener("mousedown",dragMouseDown);function dragMouseDown(e){e=e||window.event;pos3=e.clientX;pos4=e.clientY;document.addEventListener("mouseup",closeDragElement);document.addEventListener("mousemove",elementDrag)}function elementDrag(e){e.stopPropagation();e=e||window.event;pos1=pos3-e.clientX;pos2=pos4-e.clientY;pos3=e.clientX;pos4=e.clientY;target.style.top=Math.max(target.offsetTop-pos2,10)+"px";target.style.left=target.offsetLeft-pos1+"px"}function closeDragElement(){ondrag===null||ondrag===void 0?void 0:ondrag();document.removeEventListener("mouseup",closeDragElement);document.removeEventListener("mousemove",elementDrag)}}dom.enableElementDraggable=enableElementDraggable;function enableElementTouchDraggable(header2,target,ondrag){let pos1=0;let pos2=0;let pos3=0;let pos4=0;header2.addEventListener("touchstart",dragTouchStart);function dragTouchStart(e){e=e||window.event;const touch=e.touches[0];pos3=touch.clientX;pos4=touch.clientY;document.addEventListener("touchend",closeDragElement);document.addEventListener("touchcancel",closeDragElement);document.addEventListener("touchmove",elementDrag,{capture:true,passive:false})}function elementDrag(e){e.stopPropagation();e.preventDefault();e=e||window.event;const touch=e.touches[0];pos1=pos3-touch.clientX;pos2=pos4-touch.clientY;pos3=touch.clientX;pos4=touch.clientY;target.style.top=Math.max(target.offsetTop-pos2,10)+"px";target.style.left=target.offsetLeft-pos1+"px"}function closeDragElement(){ondrag===null||ondrag===void 0?void 0:ondrag();document.removeEventListener("touchend",closeDragElement);document.removeEventListener("touchcancel",closeDragElement);document.removeEventListener("touchmove",elementDrag,{capture:true})}}dom.enableElementTouchDraggable=enableElementTouchDraggable;(function(exports3){
+// ── [模块] npm包: easy-us/lib/utils/common.js ──
+var __awaiter2=commonjsGlobal&&commonjsGlobal.__awaiter||function(thisArg,_arguments,P,generator){function adopt(value){return value instanceof P?value:new P(function(resolve){resolve(value)})}return new(P||(P=Promise))(function(resolve,reject){function fulfilled(value){try{step(generator.next(value))}catch(e){reject(e)}}function rejected(value){try{step(generator["throw"](value))}catch(e){reject(e)}}function step(result){result.done?resolve(result.value):adopt(result.value).then(fulfilled,rejected)}step((generator=generator.apply(thisArg,_arguments||[])).next())})};var __rest2=commonjsGlobal&&commonjsGlobal.__rest||function(s,e){var t={};for(var p in s)if(Object.prototype.hasOwnProperty.call(s,p)&&e.indexOf(p)<0)t[p]=s[p];if(s!=null&&typeof Object.getOwnPropertySymbols==="function")for(var i=0,p=Object.getOwnPropertySymbols(s);i<p.length;i++){if(e.indexOf(p[i])<0&&Object.prototype.propertyIsEnumerable.call(s,p[i]))t[p[i]]=s[p[i]]}return t};var __importDefault2=commonjsGlobal&&commonjsGlobal.__importDefault||function(mod){return mod&&mod.__esModule?mod:{"default":mod}};Object.defineProperty(exports3,"__esModule",{value:true});exports3.resolveCustomElementName=exports3.$=void 0;const debounce_12=__importDefault2(debounce_1$1);const store_12=store;const dom_12=dom;exports3.$={createConfigProxy(script2){var _a,_b;const declaredKeys=new Set;for(const key in script2.configs){if(Object.prototype.hasOwnProperty.call(script2.configs,key)){declaredKeys.add(exports3.$.namespaceKey(script2.namespace,key))}}const cache=Object.create(null);const dirtyKeys=new Set;let flushTimer=void 0;const flush=()=>{flushTimer=void 0;for(const key of dirtyKeys){dirtyKeys.delete(key);store_12.$store.set(key,cache[key])}};const scheduleFlush=()=>{if(flushTimer===void 0){flushTimer=setTimeout(flush,0)}};window.addEventListener("beforeunload",flush);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"){flush()}});const rawCfg=script2.cfg;const proxy=new Proxy(rawCfg,{set(target,propertyKey,value){const key=exports3.$.namespaceKey(script2.namespace,propertyKey);if(declaredKeys.has(key)){cache[key]=value;dirtyKeys.add(key);scheduleFlush()}else{store_12.$store.set(key,value)}return Reflect.set(target,propertyKey,value)},get(target,propertyKey){const key=exports3.$.namespaceKey(script2.namespace,propertyKey);if(declaredKeys.has(key)){if(!(key in cache)){cache[key]=store_12.$store.get(key)}Reflect.set(target,propertyKey,cache[key]);return cache[key]}const value=store_12.$store.get(key);Reflect.set(target,propertyKey,value);return value}});for(const key in script2.configs){if(Object.prototype.hasOwnProperty.call(script2.configs,key)){const element=Reflect.get(script2.configs,key);const storeKey=exports3.$.namespaceKey(script2.namespace,key);const value=store_12.$store.get(storeKey,element.defaultValue);cache[storeKey]=value;Reflect.set(rawCfg,key,value);store_12.$store.addChangeListener(storeKey,curr=>{cache[storeKey]=curr;Reflect.set(rawCfg,key,curr)})}}if(script2.namespace){proxy.notes=(_b=(_a=script2.configs)===null||_a===void 0?void 0:_a.notes)===null||_b===void 0?void 0:_b.defaultValue}return proxy},createPanelStoreAdapter(script2,store2){const declaredPropOf=key=>{const prefix=script2.namespace?script2.namespace+".":"";if(prefix&&key.startsWith(prefix)===false){return void 0}const prop=prefix?key.slice(prefix.length):key;return Object.prototype.hasOwnProperty.call(script2.configs,prop)?prop:void 0};return{get:(key,defaultValue)=>{var _a;const prop=declaredPropOf(key);return prop===void 0?store2.get(key,defaultValue):(_a=Reflect.get(script2.cfg,prop))!==null&&_a!==void 0?_a:defaultValue},set:(key,value)=>{const prop=declaredPropOf(key);if(prop===void 0){store2.set(key,value)}else{Reflect.set(script2.cfg,prop,value)}},delete:key=>store2.delete(key),list:()=>store2.list(),getTab:key=>store2.getTab(key),setTab:(key,value,opts)=>store2.setTab(key,value,opts),addChangeListener:(key,listener)=>store2.addChangeListener(key,listener),removeChangeListener:listener=>store2.removeChangeListener(listener),addTabChangeListener:(key,listener)=>store2.addTabChangeListener(key,listener),removeTabChangeListener:(key,listener)=>store2.removeTabChangeListener(key,listener)}},getAllRawConfigs(scripts){const object={};for(const script2 of scripts){for(const key in script2.configs){if(Object.prototype.hasOwnProperty.call(script2.configs,key)){const _a=script2.configs[key],element=__rest2(_a,["label"]);Reflect.set(object,exports3.$.namespaceKey(script2.namespace,key),Object.assign({label:exports3.$.namespaceKey(script2.namespace,key)},element))}}}return object},getMatchedScripts(projects,urls){const scripts=[];for(const project2 of projects){for(const key in project2.scripts){if(Object.prototype.hasOwnProperty.call(project2.scripts,key)){const script2=project2.scripts[key];const script_matches_urls=script2.matches.map(u=>Array.isArray(u)?u[1]:u);const script_excludes_urls=(script2.excludes||[]).map(u=>Array.isArray(u)?u[1]:u);if(project2.domains===void 0||project2.domains.length===0||urls.some(url=>project2.domainMatches(url))){if(script_excludes_urls.some(u=>urls.some(url=>RegExp(u).test(url)))){continue}if(script_matches_urls.some(u=>urls.some(url=>RegExp(u).test(url)))){scripts.push(script2)}}}}}return scripts},namespaceKey(namespace,key){return namespace?namespace+"."+key.toString():key.toString()},uuid(){return"xxxxxxxxxxxx4xxxyxxxxxxxxxxxxxxx".replace(/[xy]/g,function(c){const r=Math.random()*16|0;const v=c==="x"?r:r&3|8;return v.toString(16)})},random(min,max){return Math.round(Math.random()*(max-min))+min},sleep(period){return __awaiter2(this,void 0,void 0,function*(){return new Promise(resolve=>{setTimeout(resolve,period)})})},isInBrowser(){return typeof window!=="undefined"&&typeof window.document!=="undefined"},onresize(el,handler){const resize=(0,debounce_12.default)(()=>{if(el.parentNode===null){window.removeEventListener("resize",resize)}else{handler(el)}},200);resize();window.addEventListener("resize",resize)},loadCustomElements(elements2){for(const element of elements2){const name=resolveCustomElementName(element,"-");if(customElements.get(name)===void 0){customElements.define(name,element)}}},isInTopWindow(){return self===top},createCenteredPopupWindow(url,winName,opts){const{width,height,scrollbars,resizable}=opts;const LeftPosition=screen.width?(screen.width-width)/2:0;const TopPosition=screen.height?(screen.height-height)/2:0;const settings="height="+height+",width="+width+",top="+TopPosition+",left="+LeftPosition+",scrollbars="+(scrollbars?"yes":"no")+",resizable="+(resizable?"yes":"no");return window.open(url,winName,settings)},waitForElement(selector,opts){return this.waitFor(()=>{return typeof selector==="function"?selector():(0,dom_12.$qs)(selector)},opts)},waitFor(predicate,opts){return new Promise((resolve,reject)=>{let timeout;const interval=setInterval(()=>{const result=predicate();if(result){clearInterval(interval);timeout&&clearTimeout(timeout);resolve(result)}},(opts===null||opts===void 0?void 0:opts.check_period_ms)||1e3);if(opts===null||opts===void 0?void 0:opts.timeout_seconds){timeout=setTimeout(()=>{clearInterval(interval);resolve(void 0)},((opts===null||opts===void 0?void 0:opts.timeout_seconds)||10)*1e3)}})}};function resolveCustomElementName(el,target){return el.name.replace(/([A-Z])/g,target+"$1").toLowerCase().split(target).slice(1).join(target)}exports3.resolveCustomElementName=resolveCustomElementName})(common);var ui={};var elements$1={};
+// ── [模块] npm包: easy-us/lib/utils/elements.js ──
+Object.defineProperty(elements$1,"__esModule",{value:true});elements$1.$elements=void 0;elements$1.$elements={tooltipContainer:void 0,root:void 0,currentScriptPanel:void 0,wrapper:void 0};var tampermonkey={};(function(exports3){
+// ── [模块] npm包: easy-us/lib/utils/tampermonkey.js ──
+Object.defineProperty(exports3,"__esModule",{value:true});exports3.$gm=void 0;exports3.$gm={unsafeWindow:typeof globalThis.unsafeWindow==="undefined"?globalThis.window:globalThis.unsafeWindow,isInGMContext(){return typeof GM_info!=="undefined"},getInfos(){return typeof GM_info==="undefined"?void 0:GM_info},getTab(callback){return typeof GM_getTab==="undefined"?void 0:GM_getTab(callback)},notification(content,options){var _a;const{onclick,ondone,important,duration=30,silent=true,extraTitle=""}=options||{};const{icon,name}=((_a=exports3.$gm.getInfos())===null||_a===void 0?void 0:_a.script)||{};GM_notification({title:name+(extraTitle?"-"+extraTitle:""),text:content,image:icon||"",highlight:important,onclick,ondone,silent,timeout:duration*1e3})},getMetadataFromScriptHead(key){var _a,_b;const metadataString=(_a=this.getInfos())===null||_a===void 0?void 0:_a.scriptMetaStr;if(!metadataString){return[]}else{const metadata=((_b=metadataString.match(/\/\/\s+==UserScript==([\s\S]+)\/\/\s+==\/UserScript==/))===null||_b===void 0?void 0:_b[1])||"";const metadataList=(metadata.match(/\/\/\s+@(.+?)\s+(.*?)(?:\n|$)/g)||[]).map(line=>{const words=line.match(/[\S]+/g)||[];return{key:(words[1]||"").replace("@",""),value:words.slice(2).join(" ")}});return metadataList.filter(l=>l.key===key).map(l=>l.value)}}}})(tampermonkey);
+// ── [模块] npm包: easy-us/lib/utils/ui.js ──
+Object.defineProperty(ui,"__esModule",{value:true});ui.$ui=void 0;const common_1$4=common;const dom_1$7=dom;const elements_1$2=elements$1;const tampermonkey_1$1=tampermonkey;function getPageZoom(){const zoom=parseFloat(getComputedStyle(document.documentElement).getPropertyValue("zoom")||"1");return Number.isFinite(zoom)&&zoom>0?zoom:1}const notesListenerBoundScripts=new WeakSet;let activeTooltipHide;ui.$ui={tooltip(target,position){target.setAttribute("data-title",target.title);if(tampermonkey_1$1.$gm.isInGMContext()){target.removeAttribute("title")}const container2=()=>elements_1$2.$elements.tooltipContainer;const isVisible=()=>{var _a;return(_a=container2())===null||_a===void 0?void 0:_a.classList.contains("show")};let showTimer;let autoHideTimer;let lastTouchTime=0;const computePlacement=()=>{const el=container2();if(!el){return}const zoom=getPageZoom();const margin=8;const rect=target.getBoundingClientRect();const tipRect=el.getBoundingClientRect();const vw=document.documentElement.clientWidth;const vh=document.documentElement.clientHeight;let placement=(position===null||position===void 0?void 0:position.startsWith("top"))?"top":"bottom";const fits=placement==="bottom"?rect.bottom+margin+tipRect.height<=vh-margin:rect.top-margin-tipRect.height>=margin;if(!fits){placement=placement==="bottom"?"top":"bottom"}const top2=placement==="bottom"?rect.bottom+margin:rect.top-margin-tipRect.height;const align=(position===null||position===void 0?void 0:position.endsWith("left"))?"left":(position===null||position===void 0?void 0:position.endsWith("right"))?"right":"center";let left;if(align==="left"){left=rect.left}else if(align==="right"){left=rect.right-tipRect.width}else{left=rect.left+rect.width/2-tipRect.width/2}left=Math.max(margin,Math.min(left,vw-margin-tipRect.width));const arrowLeft=Math.max(6,Math.min(rect.left+rect.width/2-left-4,tipRect.width-14));el.classList.remove("tooltip-top","tooltip-bottom");el.classList.add(placement==="bottom"?"tooltip-bottom":"tooltip-top");el.style.setProperty("--tooltip-arrow-left",arrowLeft+"px");el.style.top=top2/zoom+"px";el.style.left=left/zoom+"px"};const onScrollOrResize=()=>{if(!target.isConnected){hide();return}computePlacement()};const onDocumentMouseOver=e=>{if(!target.contains(e.target)){hide()}};const onDocumentTouchStart=e=>{const el=container2();const path=e.composedPath();if(!path.includes(target)&&!(el&&path.includes(el))){hide()}};const bindWhileVisible=()=>{window.addEventListener("scroll",onScrollOrResize,true);window.addEventListener("resize",onScrollOrResize);document.addEventListener("mouseover",onDocumentMouseOver,true);document.addEventListener("touchstart",onDocumentTouchStart,true)};const unbindWhileVisible=()=>{window.removeEventListener("scroll",onScrollOrResize,true);window.removeEventListener("resize",onScrollOrResize);document.removeEventListener("mouseover",onDocumentMouseOver,true);document.removeEventListener("touchstart",onDocumentTouchStart,true)};const show=()=>{const el=container2();const dataTitle=target.getAttribute("data-title");if(!el||!dataTitle){hide();return}el.innerHTML=dataTitle.split("\n").join("<br>")||"";el.__owner=target;computePlacement();void el.offsetWidth;el.classList.add("show");bindWhileVisible();activeTooltipHide=()=>hide()};function hide(owner){const el=container2();if(!el){return}if(owner&&el.__owner!==owner){return}el.classList.remove("show");el.__owner=void 0;clearTimeout(autoHideTimer);unbindWhileVisible();activeTooltipHide=void 0}target.addEventListener("mouseenter",()=>{if(Date.now()-lastTouchTime<500){return}clearTimeout(showTimer);showTimer=setTimeout(show,100)});target.addEventListener("mouseleave",()=>{clearTimeout(showTimer);hide(target)});target.addEventListener("click",show);target.addEventListener("blur",()=>hide(target));target.addEventListener("touchstart",()=>{var _a;lastTouchTime=Date.now();clearTimeout(autoHideTimer);if(isVisible()&&((_a=container2())===null||_a===void 0?void 0:_a.__owner)===target){hide(target)}else{show();autoHideTimer=setTimeout(()=>hide(target),3e3)}});return target},hideTooltip(){const el=elements_1$2.$elements.tooltipContainer;if(!el){return}if(activeTooltipHide){activeTooltipHide()}else{el.classList.remove("show");el.__owner=void 0}},scriptPanel(script2,store2,opts){var _a,_b,_c,_d;const scriptPanel=(0,dom_1$7.h)("script-panel-element",{name:script2.name});const notesExpandedKey=`_notes_expanded_${script2.fullName()}`;scriptPanel.setNotesExpanded(store2.get(notesExpandedKey,true));scriptPanel.notesHeader.addEventListener("click",()=>{const expanded=!scriptPanel.isNotesExpanded();scriptPanel.setNotesExpanded(expanded);store2.set(notesExpandedKey,expanded)});scriptPanel.notesHeader.title="\u70B9\u51FB\u6536\u7F29 / \u5C55\u5F00";this.tooltip(scriptPanel.notesHeader);const updateNotesVisibility=content=>{scriptPanel.notesContainer.style.display=(content===null||content===void 0?void 0:content.trim())?"":"none"};if(!notesListenerBoundScripts.has(script2)){notesListenerBoundScripts.add(script2);script2.onConfigChange("notes",()=>{var _a2;const panel=script2.panel;if(panel){panel.notesBody.innerHTML=script2.cfg.notes||"";panel.notesContainer.style.display=((_a2=script2.cfg.notes)===null||_a2===void 0?void 0:_a2.trim())?"":"none"}})}script2.panel=scriptPanel;scriptPanel.notesBody.innerHTML=((_b=(_a=script2.configs)===null||_a===void 0?void 0:_a.notes)===null||_b===void 0?void 0:_b.defaultValue)||"";updateNotesVisibility((_d=(_c=script2.configs)===null||_c===void 0?void 0:_c.notes)===null||_d===void 0?void 0:_d.defaultValue);let configs=Object.create({});const elList=[];for(const key in script2.configs){if(Object.prototype.hasOwnProperty.call(script2.configs,key)){const cfg=script2.configs[key];if(cfg.separator){elList.push(this.configsArea(this.configs(script2.namespace,store2,configs||{},opts===null||opts===void 0?void 0:opts.onload,script2)));elList.push((0,dom_1$7.h)("div",{className:"separator",style:{margin:"0px 8px"}},cfg.separator));configs=Object.create({})}configs[key]=cfg}}if(Object.keys(configs).length>0){elList.push(this.configsArea(this.configs(script2.namespace,store2,configs||{},opts===null||opts===void 0?void 0:opts.onload,script2)))}scriptPanel.configsContainer.replaceChildren(...elList);return scriptPanel},configsArea(configElements){const configsContainer=(0,dom_1$7.h)("div",{className:"configs card"});const configsBody=(0,dom_1$7.h)("div",{className:"configs-body"});configsBody.append(...Object.entries(configElements).map(([key,el])=>el));configsContainer.append(configsBody);return configsContainer},configs(namespace,store2,configs,onload,script2){const resolveSlot=(slot,element)=>typeof slot==="function"?slot.call(script2,script2===null||script2===void 0?void 0:script2.cfg,element):slot;const elements2=Object.create({});for(const key in configs){if(Object.prototype.hasOwnProperty.call(configs,key)){const config2=configs[key];if(config2.label!==void 0){const element=(0,dom_1$7.h)("config-element",{key:common_1$4.$.namespaceKey(namespace,key),tag:config2.tag,sync:config2.sync,attrs:config2.attrs,_onload:function(el){var _a;(_a=config2.onload)===null||_a===void 0?void 0:_a.call(this,el);onload===null||onload===void 0?void 0:onload(el)},defaultValue:config2.defaultValue,options:config2.options,showIf:config2.showIf,elementClassName:config2.elementClassName,labelClassName:config2.labelClassName,providerClassName:config2.providerClassName,enableForAttribute:config2.enableForAttribute});element.prefixSlotElement=resolveSlot(config2.prefixSlot,element);element.suffixSlotElement=resolveSlot(config2.suffixSlot,element);element.store=store2;element.label.textContent=config2.label;elements2[key]=element}}}return elements2},notes(lines,tag="ul"){return(0,dom_1$7.h)(tag,lines.map(line=>(0,dom_1$7.h)("li",Array.isArray(line)?line.map(node=>typeof node==="string"?(0,dom_1$7.h)("div",{innerHTML:node}):node):[typeof line==="string"?(0,dom_1$7.h)("div",{innerHTML:line}):line])))},copy(name,value){return(0,dom_1$7.h)("span","\u{1F4C4}"+name,btn=>{btn.className="copy";btn.addEventListener("click",()=>{btn.innerText="\u5DF2\u590D\u5236\u221A";navigator.clipboard.writeText(value);setTimeout(()=>{btn.innerText="\u{1F4C4}"+name},500)})})},preventText(opts){const{name,delay=3,autoRemove=true,ondefault,onprevent}=opts;const span=(0,dom_1$7.h)("span",name);span.style.textDecoration="underline";span.style.cursor="pointer";span.onclick=()=>{clearTimeout(id);if(autoRemove){span.remove()}onprevent===null||onprevent===void 0?void 0:onprevent(span)};const id=setTimeout(()=>{if(autoRemove){span.remove()}ondefault(span)},delay*1e3);return span},space(children,options){return(0,dom_1$7.h)("div",{className:"space"},div=>{var _a,_b,_c;for(let index=0;index<children.length;index++){const child=(0,dom_1$7.h)("span",{className:"space-item"},[children[index]]);child.style.display="inline-block";const x=(_a=options===null||options===void 0?void 0:options.x)!==null&&_a!==void 0?_a:12;const y=(_b=options===null||options===void 0?void 0:options.y)!==null&&_b!==void 0?_b:0;if(index>0){child.style.marginLeft=x/2+"px";child.style.marginRight=x/2+"px";child.style.marginTop=y/2+"px";child.style.marginBottom=y/2+"px"}else{child.style.marginRight=x/2+"px";child.style.marginBottom=y/2+"px"}div.append(child);if(index!==children.length-1){div.append((0,dom_1$7.h)("span",[(_c=options===null||options===void 0?void 0:options.separator)!==null&&_c!==void 0?_c:" "]))}}})},button(text2,attrs,handler){return(0,dom_1$7.h)("input",Object.assign({type:"button"},attrs),function(btn){btn.value=text2||"";btn.classList.add("base-style-button");handler===null||handler===void 0?void 0:handler.apply(this,[btn])})}};(function(exports3){
+// ── [模块] npm包: easy-us/lib/utils/index.js ──
+var __createBinding=commonjsGlobal&&commonjsGlobal.__createBinding||(Object.create?function(o,m,k,k2){if(k2===void 0)k2=k;var desc=Object.getOwnPropertyDescriptor(m,k);if(!desc||("get"in desc?!m.__esModule:desc.writable||desc.configurable)){desc={enumerable:true,get:function(){return m[k]}}}Object.defineProperty(o,k2,desc)}:function(o,m,k,k2){if(k2===void 0)k2=k;o[k2]=m[k]});var __exportStar=commonjsGlobal&&commonjsGlobal.__exportStar||function(m,exports4){for(var p in m)if(p!=="default"&&!Object.prototype.hasOwnProperty.call(exports4,p))__createBinding(exports4,m,p)};Object.defineProperty(exports3,"__esModule",{value:true});__exportStar(common,exports3);__exportStar(ui,exports3);__exportStar(dom,exports3);__exportStar(elements$1,exports3);__exportStar(tampermonkey,exports3);__exportStar(store,exports3);__exportStar(_const,exports3)})(utils);(function(exports3){
+// ── [模块] npm包: easy-us/lib/interfaces/cors.js ──
+var __awaiter2=commonjsGlobal&&commonjsGlobal.__awaiter||function(thisArg,_arguments,P,generator){function adopt(value){return value instanceof P?value:new P(function(resolve){resolve(value)})}return new(P||(P=Promise))(function(resolve,reject){function fulfilled(value){try{step(generator.next(value))}catch(e){reject(e)}}function rejected(value){try{step(generator["throw"](value))}catch(e){reject(e)}}function step(result){result.done?resolve(result.value):adopt(result.value).then(fulfilled,rejected)}step((generator=generator.apply(thisArg,_arguments||[])).next())})};Object.defineProperty(exports3,"__esModule",{value:true});exports3.cors=exports3.CorsEventEmitter=void 0;const utils_12=utils;const common_12=common;const const_12=_const;const store_12=store;class CorsEventEmitter{constructor(){this.eventMap=new Map}eventKey(name){return"cors.events."+name}tempKey(...args){return["_temp_",...args].join(".")}keyOfRecord(id){return this.tempKey("event",id)}emit(name,args=[],callback){store_12.$store.getTab(const_12.$const.TAB_UID).then(uid=>{const id=common_12.$.uuid().replace(/-/g,"");const key=uid+"."+this.eventKey(name);const recordKey=this.keyOfRecord(id);store_12.$store.set(recordKey,{state:0,arguments:args,needReturn:!!callback});setTimeout(()=>{if(callback){const listenerId=store_12.$store.addChangeListener(recordKey,curr=>{if((curr===null||curr===void 0?void 0:curr.state)!==1){return}store_12.$store.removeChangeListener(listenerId);callback(curr.return);store_12.$store.delete(recordKey)})||0}const queue=store_12.$store.get(key);store_12.$store.set(key,(queue?String(queue).split(","):[]).concat(id).join(","))},100)}).catch(console.error)}on(name,handler){return new Promise(resolve=>{store_12.$store.getTab(const_12.$const.TAB_UID).then(uid=>{const key=uid+"."+this.eventKey(name);const originId=this.eventMap.get(key);if(originId){resolve(originId)}else{const id=store_12.$store.addChangeListener(key,(curr,pre,remote)=>__awaiter2(this,void 0,void 0,function*(){var _a;if(remote){if(curr===void 0){return}const list=String(curr).split(",");const eventId=list.pop();if(eventId){const recordKey=this.keyOfRecord(eventId);const record=store_12.$store.get(recordKey);const returnValue=yield handler((_a=record===null||record===void 0?void 0:record.arguments)!==null&&_a!==void 0?_a:[]);setTimeout(()=>{if(record===null||record===void 0?void 0:record.needReturn){store_12.$store.set(recordKey,Object.assign(Object.assign({},record),{state:1,return:returnValue}))}else{store_12.$store.delete(recordKey)}store_12.$store.set(key,list.join(","))},100)}}}))||0;this.eventMap.set(key,id);resolve(id)}}).catch(console.error)})}off(name){const key=this.eventKey(name);const originId=this.eventMap.get(key);if(originId){this.eventMap.delete(key);store_12.$store.removeChangeListener(originId)}}defineTopFunction(func){if(utils_12.$gm.isInGMContext()===false){return()=>{}}const event_name="_top_function_."+getFuncId(func);if(self===top){exports3.cors.on(event_name,args=>__awaiter2(this,void 0,void 0,function*(){return yield func(...args)}))}return(...args)=>__awaiter2(this,void 0,void 0,function*(){if(self===top){return yield func(...args)}const res=yield new Promise((resolve,reject)=>{try{exports3.cors.emit(event_name,args,val=>{resolve(val)})}catch(e){reject(e)}});return res})}}exports3.CorsEventEmitter=CorsEventEmitter;if(typeof GM_listValues!=="undefined"&&self===top){window.onload=()=>{store_12.$store.list().forEach(key=>{if(/_temp_.event.[0-9a-z]{32}/.test(key)){store_12.$store.delete(key)}if(/_top_function_.*/.test(key)){store_12.$store.delete(key)}if(/[0-9a-z]{32}.cors.events/.test(key)){store_12.$store.delete(key)}})}}exports3.cors=new CorsEventEmitter;function getFuncId(fn){if(typeof fn!=="function"){throw new Error("first argument in defineTopFunction() is not Function!")}const str=fn.toString();let hash=0;for(let i=0;i<str.length;i++){hash=(hash<<5)-hash+str.charCodeAt(i);hash|=0}return Math.abs(hash).toString(36).padStart(16,"0").slice(-16)}})(cors);var project={};
+// ── [模块] npm包: easy-us/lib/interfaces/project.js ──
+Object.defineProperty(project,"__esModule",{value:true});project.Project=void 0;class Project{constructor({name,domains,scripts}){this.name=name;this.domains=domains;for(const key in scripts){if(Object.prototype.hasOwnProperty.call(scripts,key)){const element=scripts[key];element.projectName=name}}this.scripts=scripts}static create(opts){return new Project(opts)}domainMatches(url){if(this.domains===void 0||this.domains.length===0){return true}return this.domains.some(d=>new URL(url).origin.includes(d))}}project.Project=Project;var script={};
+// ── [模块] npm包: easy-us/lib/interfaces/script.js ──
+var __importDefault$1=commonjsGlobal&&commonjsGlobal.__importDefault||function(mod){return mod&&mod.__esModule?mod:{"default":mod}};Object.defineProperty(script,"__esModule",{value:true});script.Script=script.BaseScript=void 0;const common_1$3=common;const start_1$1=start$1;const store_1$1=store;const common_2=common$1;const events_1=__importDefault$1(events.exports);class BaseScript extends common_2.CommonEventEmitter{}script.BaseScript=BaseScript;class Script extends BaseScript{get configs(){if(!this._resolvedConfigs){this._resolvedConfigs=typeof this._configs==="function"?this._configs():this._configs}return this._resolvedConfigs}set configs(c){this._configs=c}constructor({name,namespace,matches:matches2,excludes,configs,hideInPanel,onstart,onactive,oncomplete,onbeforeunload,onrender,onhistorychange,onhistorychanged,methods,priority}){super();this.excludes=[];this.cfg={};this.methods=Object.create({});this.event=new events_1.default;this.name=name;this.namespace=namespace;this.matches=matches2;this.excludes=excludes;this._configs=configs;this.hideInPanel=hideInPanel;this.onstart=this.errorHandler(onstart);this.onactive=this.errorHandler(onactive);this.oncomplete=this.errorHandler(oncomplete);this.onbeforeunload=this.errorHandler(onbeforeunload);this.onrender=this.errorHandler(onrender);this.onhistorychange=this.errorHandler(onhistorychange);this.onhistorychanged=this.errorHandler(onhistorychanged);this.methods=(methods===null||methods===void 0?void 0:methods.bind(this)())||Object.create({});this.priority=priority!==null&&priority!==void 0?priority:0;if(this.methods){for(const key in methods){if(Reflect.has(this.methods,key)&&typeof this.methods[key]!=="function"){Reflect.set(this.methods,key,this.errorHandler(this.methods[key]))}}}}onConfigChange(key,handler){const _key=common_1$3.$.namespaceKey(this.namespace,key.toString());return store_1$1.$store.addChangeListener(_key,(curr,pre,remote)=>{handler(curr,pre,!!remote)})}offConfigChange(listener){store_1$1.$store.removeChangeListener(listener)}fullName(){return this.projectName?`${this.projectName}-${this.name}`:this.name}withEvents(){return this}hidePanel(){this.setPanelHidden(true)}showPanel(){this.setPanelHidden(false)}togglePanel(){this.setPanelHidden(!this.hideInPanel)}isPanelHidden(){return!!this.hideInPanel}setPanelHidden(hidden){this.hideInPanel=hidden;start_1$1.$win===null||start_1$1.$win===void 0?void 0:start_1$1.$win.refreshPanel()}errorHandler(func){return(...args)=>{try{return func===null||func===void 0?void 0:func.apply(this,args)}catch(err){console.error(err);if(err instanceof Error){this.emit("scripterror",err.message)}else{this.emit("scripterror",String(err))}}}}}script.Script=Script;(function(exports3){
+// ── [模块] npm包: easy-us/lib/interfaces/index.js ──
+var __createBinding=commonjsGlobal&&commonjsGlobal.__createBinding||(Object.create?function(o,m,k,k2){if(k2===void 0)k2=k;var desc=Object.getOwnPropertyDescriptor(m,k);if(!desc||("get"in desc?!m.__esModule:desc.writable||desc.configurable)){desc={enumerable:true,get:function(){return m[k]}}}Object.defineProperty(o,k2,desc)}:function(o,m,k,k2){if(k2===void 0)k2=k;o[k2]=m[k]});var __exportStar=commonjsGlobal&&commonjsGlobal.__exportStar||function(m,exports4){for(var p in m)if(p!=="default"&&!Object.prototype.hasOwnProperty.call(exports4,p))__createBinding(exports4,m,p)};Object.defineProperty(exports3,"__esModule",{value:true});__exportStar(common$1,exports3);__exportStar(config$1,exports3);__exportStar(cors,exports3);__exportStar(project,exports3);__exportStar(script,exports3);__exportStar(store_provider,exports3)})(interfaces);var customWindow={};var elements={};var config={};var _interface={};
+// ── [模块] npm包: easy-us/lib/elements/interface.js ──
+Object.defineProperty(_interface,"__esModule",{value:true});_interface.IElement=void 0;class IElement extends HTMLElement{connectedCallback(){}disconnectedCallback(){}adoptedCallback(){}attributeChangedCallback(name,oldValue,newValue){}}_interface.IElement=IElement;
+// ── [模块] npm包: easy-us/lib/elements/config.js ──
+Object.defineProperty(config,"__esModule",{value:true});config.ConfigElement=void 0;const ui_1=ui;const dom_1$6=dom;const interface_1$6=_interface;class ConfigElement extends interface_1$6.IElement{constructor(store2){super();this.label=(0,dom_1$6.h)("label");this.wrapper=(0,dom_1$6.h)("div",{className:"config-wrapper"});this.key="";this.storeListeners=[];this.store=store2}addStoreListener(key,fn){const id=this.store.addChangeListener(key,fn);this.storeListeners.push({id,fn})}disconnectedCallback(){for(const{id,fn}of this.storeListeners){this.store.removeChangeListener(typeof id==="number"?id:fn)}this.storeListeners=[];this.dispatchEvent(new CustomEvent("config-unmount",{bubbles:true,composed:true,detail:{element:this,key:this.key}}))}get value(){return this.store.get(this.key,this.defaultValue)}set value(value){this.provider.value=value;this.store.set(this.key,value)}reset(){this.store.set(this.key,this.defaultValue);if(["checkbox","radio"].some(t=>{var _a;return t===((_a=this.attrs)===null||_a===void 0?void 0:_a.type)})){this.provider.checked=this.defaultValue}else{this.provider.value=this.defaultValue}}connectedCallback(){var _a,_b,_c;switch(this.tag){case"select":{this.provider=(0,dom_1$6.h)("select");const value=this.store.get(this.key,this.defaultValue);for(const item of this.options||[]){const option=ui_1.$ui.tooltip((0,dom_1$6.h)("option"));if(Array.isArray(item)){option.value=item[0];option.textContent=(_a=item[1])!==null&&_a!==void 0?_a:item[0];if(item[2]){option.title=item[2]}if(String(item[0])===String(value)){option.selected=true;option.toggleAttribute("selected")}this.provider.add(option)}else{option.value=item.value;option.textContent=(_b=item.label)!==null&&_b!==void 0?_b:item.value;if(item.title){option.title=item.title}if(String(item.value)===String(value)){option.selected=true;option.toggleAttribute("selected")}this.provider.add(option)}}this.provider.onchange=()=>{this.store.set(this.key,this.provider.value)};break}case"textarea":{this.provider=(0,dom_1$6.h)("textarea");this.provider.value=this.store.get(this.key,this.defaultValue);this.provider.onchange=()=>{this.store.set(this.key,this.provider.value)};break}default:{this.provider=(0,dom_1$6.h)("input");if(["checkbox","radio"].some(t=>{var _a2;return t===((_a2=this.attrs)===null||_a2===void 0?void 0:_a2.type)})){this.provider.checked=this.store.get(this.key,this.defaultValue);const provider=this.provider;provider.onchange=()=>{this.store.set(this.key,provider.checked)}}else{this.provider.value=this.store.get(this.key,this.defaultValue);this.provider.setAttribute("value",this.provider.value);this.provider.onchange=()=>{const{min,max,type}=this.attrs||{};if(type==="number"){if(this.provider.value.trim()===""){this.provider.value=this.defaultValue;this.store.set(this.key,this.defaultValue);return}const val=parseFloat(this.provider.value);const _min=min?parseFloat(min):void 0;const _max=max?parseFloat(max):void 0;if(_min&&val<_min){this.provider.value=_min.toString();this.store.set(this.key,parseFloat(this.provider.value))}else if(_max&&val>_max){this.provider.value=_max.toString();this.store.set(this.key,parseFloat(this.provider.value))}else{this.store.set(this.key,val)}}else{this.store.set(this.key,this.provider.value)}}}break}}if(this.enableForAttribute){this.provider.setAttribute("id",this.key);this.label.setAttribute("for",this.key)}if(this.labelClassName){this.label.className=this.labelClassName}if(this.providerClassName){this.provider.className=this.providerClassName}if(this.elementClassName){this.className=this.elementClassName}if(this.prefixSlotElement!==void 0||this.suffixSlotElement!==void 0){const toNode=(slot,className)=>typeof slot==="string"?(0,dom_1$6.h)("span",{className,innerHTML:slot}):slot;const children=[];if(this.prefixSlotElement!==void 0){children.push(toNode(this.prefixSlotElement,"config-prefix"))}children.push(this.provider);if(this.suffixSlotElement!==void 0){children.push(toNode(this.suffixSlotElement,"config-suffix"))}this.wrapper.replaceChildren((0,dom_1$6.h)("div",{className:"config-provider-container"},children))}else{this.wrapper.replaceChildren(this.provider)}this.append(this.label,this.wrapper);for(const key in this.attrs){if(key==="style"){Object.assign(this.provider.style,this.attrs[key]);continue}if(Object.prototype.hasOwnProperty.call(this.attrs,key)){Reflect.set(this.provider,key,Reflect.get(this.attrs,key))}}if(this.sync){this.addStoreListener(this.key,curr=>{this.provider.value=curr})}ui_1.$ui.tooltip(this.provider);if(this.showIf){const setVisible=show=>{this.style.display=show?"":"none"};if(typeof this.showIf==="function"){setVisible(Boolean(this.showIf.call(null,this.store)))}else{let show_if=false;if(Array.isArray(this.showIf)){if(typeof this.showIf[0]!=="string"){throw new Error("EUS Config.showIf first element must be a string")}const val=this.store.get(this.showIf[0],false)||false;const res=this.showIf[1].call(null,val,val,this.store);show_if=Boolean(res)}else{show_if=this.store.get(this.showIf,false)||false}setVisible(Boolean(show_if));if(Array.isArray(this.showIf)){if(typeof this.showIf[1]!=="function"){throw new Error("EUS Config.showIf second element must be a function")}this.addStoreListener(this.showIf[0],(curr,pre)=>{if(this.isConnected){if(this.showIf&&Array.isArray(this.showIf)){const res=this.showIf[1].call(null,curr,pre,this.store);setVisible(Boolean(res))}}})}else{this.addStoreListener(this.showIf,curr=>{if(this.isConnected){setVisible(Boolean(curr))}})}}}(_c=this._onload)===null||_c===void 0?void 0:_c.call(this.provider,this);this.dispatchEvent(new CustomEvent("config-mount",{bubbles:true,composed:true,detail:{element:this,key:this.key,value:this.value}}))}}config.ConfigElement=ConfigElement;var container={};
+// ── [模块] npm包: easy-us/lib/elements/container.js ──
+Object.defineProperty(container,"__esModule",{value:true});container.ContainerElement=void 0;const common_1$2=common;const dom_1$5=dom;const interface_1$5=_interface;class ContainerElement extends interface_1$5.IElement{constructor(){super(...arguments);this.header=(0,dom_1$5.h)("header-element");this.body=(0,dom_1$5.h)("div",{className:"body",clientHeight:window.innerHeight/2});this.footer=(0,dom_1$5.h)("div",{className:"footer"})}connectedCallback(){this.append(this.header,this.body,this.footer);const stopScrollPropagation=e=>e.stopPropagation();this.addEventListener("wheel",stopScrollPropagation);this.addEventListener("touchmove",stopScrollPropagation);common_1$2.$.onresize(this,cont=>{cont.body.style.maxHeight=window.innerHeight-this.header.clientHeight-64+"px";cont.body.style.maxWidth=window.innerWidth-50+"px"})}}container.ContainerElement=ContainerElement;var dropdown={};
+// ── [模块] npm包: easy-us/lib/elements/dropdown.js ──
+Object.defineProperty(dropdown,"__esModule",{value:true});dropdown.DropdownElement=void 0;const interface_1$4=_interface;const dom_1$4=dom;class DropdownElement extends interface_1$4.IElement{constructor(){super(...arguments);this.triggerElement=(0,dom_1$4.h)("button");this.content=(0,dom_1$4.h)("div",{className:"dropdown-content"});this.trigger="hover";this.hideDelay=50}connectedCallback(){this.append(this.triggerElement,this.content);this.classList.add("dropdown");if(this.trigger==="click"){this.triggerElement.onclick=()=>{this.content.classList.toggle("show")};this.removeDocumentClickHandler();this.documentClickHandler=e=>{if(this.content.classList.contains("show")&&e.composedPath().includes(this)===false){this.content.classList.remove("show")}};document.addEventListener("click",this.documentClickHandler)}else{let hideTimer;const show=()=>{if(hideTimer!==void 0){clearTimeout(hideTimer);hideTimer=void 0}this.content.classList.add("show")};const hide=()=>{if(hideTimer!==void 0){clearTimeout(hideTimer)}hideTimer=setTimeout(()=>{this.content.classList.remove("show");hideTimer=void 0},this.hideDelay)};this.triggerElement.onmouseenter=show;this.triggerElement.onmouseleave=hide;this.content.onmouseenter=show;this.content.onmouseleave=hide}this.content.onclick=()=>{this.content.classList.remove("show")}}disconnectedCallback(){this.removeDocumentClickHandler()}removeDocumentClickHandler(){if(this.documentClickHandler){document.removeEventListener("click",this.documentClickHandler);this.documentClickHandler=void 0}}}dropdown.DropdownElement=DropdownElement;var header={};
+// ── [模块] npm包: easy-us/lib/elements/header.js ──
+Object.defineProperty(header,"__esModule",{value:true});header.HeaderElement=void 0;const interface_1$3=_interface;class HeaderElement extends interface_1$3.IElement{connectedCallback(){this.append(this.visualSwitcher||"")}}header.HeaderElement=HeaderElement;var message={};
+// ── [模块] npm包: easy-us/lib/elements/message.js ──
+Object.defineProperty(message,"__esModule",{value:true});message.MessageElement=void 0;const dom_1$3=dom;const interface_1$2=_interface;class MessageElement extends interface_1$2.IElement{constructor(){super(...arguments);this.closer=(0,dom_1$3.h)("span",{className:"message-closer"},"x");this.contentContainer=(0,dom_1$3.h)("span",{className:"message-content-container"});this.type="info";this.content="";this.closeable=true}connectedCallback(){var _a;this.classList.add(this.type);if(typeof this.content==="string"){this.contentContainer.innerHTML=this.content}else{this.contentContainer.append(this.content)}this.duration=Math.max((_a=this.duration)!==null&&_a!==void 0?_a:5,0);this.append(this.contentContainer);if(this.closeable){this.append(this.closer);this.closer.addEventListener("click",()=>{var _a2;(_a2=this.onClose)===null||_a2===void 0?void 0:_a2.call(this);this.remove()})}if(this.duration){setTimeout(()=>{var _a2;(_a2=this.onClose)===null||_a2===void 0?void 0:_a2.call(this);this.remove()},this.duration*1e3)}}}message.MessageElement=MessageElement;var modal$1={};
+// ── [模块] npm包: easy-us/lib/elements/modal.js ──
+var __awaiter$2=commonjsGlobal&&commonjsGlobal.__awaiter||function(thisArg,_arguments,P,generator){function adopt(value){return value instanceof P?value:new P(function(resolve){resolve(value)})}return new(P||(P=Promise))(function(resolve,reject){function fulfilled(value){try{step(generator.next(value))}catch(e){reject(e)}}function rejected(value){try{step(generator["throw"](value))}catch(e){reject(e)}}function step(result){result.done?resolve(result.value):adopt(result.value).then(fulfilled,rejected)}step((generator=generator.apply(thisArg,_arguments||[])).next())})};Object.defineProperty(modal$1,"__esModule",{value:true});modal$1.ModalElement=void 0;const common_1$1=common;const dom_1$2=dom;const tampermonkey_1=tampermonkey;const interface_1$1=_interface;class ModalElement extends interface_1$1.IElement{constructor(){super(...arguments);this._title=(0,dom_1$2.h)("div",{className:"modal-title"});this.body=(0,dom_1$2.h)("div",{className:"modal-body"});this.footerContainer=(0,dom_1$2.h)("div",{className:"modal-footer"});this.modalInput=(0,dom_1$2.h)("input",{className:"modal-input"});this.modalInputType="input";this.type="alert";this.content="";this.inputDefaultValue="";this.placeholder="";this.modalStyle={}}connectedCallback(){var _a;this.classList.add(this.type);Object.assign(this.style,this.modalStyle||{});const profile=(0,dom_1$2.h)("div",{innerText:this.profile||"\u5F39\u7A97\u6765\u81EA: OCS "+(((_a=tampermonkey_1.$gm.getInfos())===null||_a===void 0?void 0:_a.script.version)||""),className:"modal-profile"});this._title.innerText=this.title;this.body.append(typeof this.content==="string"?(0,dom_1$2.h)("div",{innerHTML:this.content}):this.content);if(this.modalInputType==="textarea"){this.modalInput=(0,dom_1$2.h)("textarea",{className:"modal-input",style:{height:"100px"}})}this.modalInput.placeholder=this.placeholder||"";this.modalInput.value=this.inputDefaultValue||"";this.append(profile,this._title,this.body,this.footerContainer);this.style.width=(this.width||400)+"px";if(this.footer===void 0){this.footerContainer.append(this.modalInput);if(this.cancelButton===void 0){this.cancelButton=(0,dom_1$2.h)("button",{className:"modal-cancel-button"});this.cancelButton.innerText=this.cancelButtonText||"\u53D6\u6D88";this.cancelButton.onclick=()=>{var _a2,_b;(_a2=this.onCancel)===null||_a2===void 0?void 0:_a2.call(this);(_b=this.onClose)===null||_b===void 0?void 0:_b.call(this);this.remove()}}if(this.confirmButton===void 0){this.confirmButton=(0,dom_1$2.h)("button",{className:"modal-confirm-button"});this.confirmButton.innerText=this.confirmButtonText||"\u786E\u5B9A";this.confirmButton.onclick=()=>__awaiter$2(this,void 0,void 0,function*(){var _b,_c;if((yield(_b=this.onConfirm)===null||_b===void 0?void 0:_b.call(this,this.modalInput.value))!==false){this.remove();(_c=this.onClose)===null||_c===void 0?void 0:_c.call(this,this.modalInput.value)}})}this.cancelButton&&this.footerContainer.append(this.cancelButton);this.confirmButton&&this.footerContainer.append(this.confirmButton);if(this.type==="simple"){this.footerContainer.remove()}else if(this.type==="prompt"){this.modalInput.focus()}}else{this.footerContainer.append(this.footer)}common_1$1.$.onresize(this.body,modal2=>{this.body.style.maxHeight=window.innerHeight-100+"px";this.body.style.maxWidth=window.innerWidth-50+"px"})}}modal$1.ModalElement=ModalElement;var script_panel={};
+// ── [模块] npm包: easy-us/lib/elements/script.panel.js ──
+Object.defineProperty(script_panel,"__esModule",{value:true});script_panel.ScriptPanelElement=void 0;const dom_1$1=dom;const interface_1=_interface;class ScriptPanelElement extends interface_1.IElement{constructor(){super(...arguments);this.separator=(0,dom_1$1.h)("div",{className:"separator"});this.notesContainer=(0,dom_1$1.h)("div",{className:"notes card"});this.notesHeader=(0,dom_1$1.h)("div",{className:"notes-header"});this.notesBody=(0,dom_1$1.h)("div",{className:"notes-body"});this.configsContainer=(0,dom_1$1.h)("div",{className:"configs-container card"});this.body=(0,dom_1$1.h)("div",{className:"script-panel-body"});this.lockWrapper=(0,dom_1$1.h)("div",{className:"lock-wrapper"})}connectedCallback(){this.separator.innerText=this.name||"";this.notesHeader.append((0,dom_1$1.h)("span",{className:"notes-title"},[(0,dom_1$1.h)("span",{className:"notes-info-icon"},"i"),"\u63D0\u793A"]),(0,dom_1$1.h)("span",{className:"notes-collapse-icon"},"\u25BC"));this.notesContainer.append(this.notesHeader);this.notesContainer.append(this.notesBody);this.append(this.separator);this.append(this.notesContainer);this.append(this.configsContainer);this.append(this.body)}setNotesExpanded(expanded){this.notesContainer.classList.toggle("collapsed",!expanded)}isNotesExpanded(){return!this.notesContainer.classList.contains("collapsed")}}script_panel.ScriptPanelElement=ScriptPanelElement;(function(exports3){
+// ── [模块] npm包: easy-us/lib/elements/index.js ──
+Object.defineProperty(exports3,"__esModule",{value:true});exports3.definedCustomElements=exports3.ScriptPanelElement=exports3.ModalElement=exports3.MessageElement=exports3.HeaderElement=exports3.ContainerElement=exports3.ConfigElement=void 0;const config_1=config;const container_1=container;const dropdown_1=dropdown;const header_1=header;const message_1=message;const modal_1=modal$1;const script_panel_1=script_panel;var config_2=config;Object.defineProperty(exports3,"ConfigElement",{enumerable:true,get:function(){return config_2.ConfigElement}});var container_2=container;Object.defineProperty(exports3,"ContainerElement",{enumerable:true,get:function(){return container_2.ContainerElement}});var header_2=header;Object.defineProperty(exports3,"HeaderElement",{enumerable:true,get:function(){return header_2.HeaderElement}});var message_2=message;Object.defineProperty(exports3,"MessageElement",{enumerable:true,get:function(){return message_2.MessageElement}});var modal_2=modal$1;Object.defineProperty(exports3,"ModalElement",{enumerable:true,get:function(){return modal_2.ModalElement}});var script_panel_2=script_panel;Object.defineProperty(exports3,"ScriptPanelElement",{enumerable:true,get:function(){return script_panel_2.ScriptPanelElement}});exports3.definedCustomElements=[config_1.ConfigElement,container_1.ContainerElement,header_1.HeaderElement,modal_1.ModalElement,message_1.MessageElement,script_panel_1.ScriptPanelElement,dropdown_1.DropdownElement]})(elements);
+// ── [模块] npm包: easy-us/lib/interfaces/custom-window.js ──
+var __awaiter$1=commonjsGlobal&&commonjsGlobal.__awaiter||function(thisArg,_arguments,P,generator){function adopt(value){return value instanceof P?value:new P(function(resolve){resolve(value)})}return new(P||(P=Promise))(function(resolve,reject){function fulfilled(value){try{step(generator.next(value))}catch(e){reject(e)}}function rejected(value){try{step(generator["throw"](value))}catch(e){reject(e)}}function step(result){result.done?resolve(result.value):adopt(result.value).then(fulfilled,rejected)}step((generator=generator.apply(thisArg,_arguments||[])).next())})};var __rest=commonjsGlobal&&commonjsGlobal.__rest||function(s,e){var t={};for(var p in s)if(Object.prototype.hasOwnProperty.call(s,p)&&e.indexOf(p)<0)t[p]=s[p];if(s!=null&&typeof Object.getOwnPropertySymbols==="function")for(var i=0,p=Object.getOwnPropertySymbols(s);i<p.length;i++){if(e.indexOf(p[i])<0&&Object.prototype.propertyIsEnumerable.call(s,p[i]))t[p[i]]=s[p[i]]}return t};Object.defineProperty(customWindow,"__esModule",{value:true});customWindow.modal=customWindow.CustomWindow=void 0;const _1=interfaces;const elements_1$1=elements;const utils_1=utils;const start_1=start$1;const minimizeSvg='<svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0V0z" fill="none"/><path d="M19 13H5v-2h14v2z"/></svg>';const expandSvg='<svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0V0z" fill="none"/><path d="M18 4H6c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 14H6V6h12v12z"/></svg>';const tlMinimizeSvg='<svg width="12" height="12" viewBox="0 0 10 10"><path d="M1 5.5h8" stroke="currentColor" stroke-width="1"/></svg>';const tlMaximizeSvg='<svg width="12" height="12" viewBox="0 0 10 10"><rect x="1.5" y="1.5" width="7" height="7" fill="none" stroke="currentColor"/></svg>';const tlCloseSvg='<svg width="12" height="12" viewBox="0 0 10 10"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor"/></svg>';const EDGE_WIDTH=100;const EDGE_ICON_SIZE=64;const EDGE_SNAP_ANIMATION_MS=250;const windowLayoutStyle=`
+/* \u7A97\u53E3\u63A7\u5236\u52A8\u753B\uFF08\u4EFF\u684C\u9762\u8F6F\u4EF6\u5E03\u5C40\uFF09 */
+container-element.desktop-anim-minimize {
+	transition: opacity 0.22s ease-in, transform 0.22s ease-in;
+	opacity: 0 !important;
+	transform: translateX(-100vw) scale(0.3) !important;
+	transform-origin: left center;
+	pointer-events: none;
+}
+container-element.desktop-anim-close {
+	transition: opacity 0.2s ease-in, transform 0.2s ease-in;
+	opacity: 0 !important;
+	transform: scale(0.5) !important;
+	transform-origin: center center;
+	pointer-events: none;
+}
+container-element.desktop-anim-restore {
+	animation: desktop-window-restore 0.22s ease-out;
+}
+@keyframes desktop-window-restore {
+	from { opacity: 0; transform: translateY(24px) scale(0.85); }
+	to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* \u7B80\u6D01\u5E03\u5C40\uFF1A\u9690\u85CF $menu \u5FEB\u6377\u83DC\u5355\u5165\u53E3\u3001\u811A\u672C\u540D\u5206\u9694\u7B26\u4E0E\u63D0\u793A\u533A\u57DF */
+container-element.simple-layout .extra-menu-bar { display: none !important; }
+container-element.simple-layout script-panel-element > .separator { display: none !important; }
+container-element.simple-layout script-panel-element > .notes { display: none !important; }
+`;class CustomWindow{constructor(projects,inputStoreProvider,config2){this.messageContainer=(0,utils_1.h)("div",{className:"message-container"});this.menuBar=(0,utils_1.h)("div",{className:"header-menu-bar",title:"\u83DC\u5355\u680F-\u53EF\u62D6\u52A8\u533A\u57DF",style:{display:"flex",width:"100%"}});this.extraMenuBar=(0,utils_1.h)("div",{className:"extra-menu-bar"});this.titleBar=(0,utils_1.h)("div",{className:"desktop-title-bar",title:"\u6807\u9898\u680F-\u53EF\u62D6\u52A8\u533A\u57DF",style:{display:"flex",width:"100%"}});this.edgeSnapping=false;this.edgeHeaderDragging=false;this.defaults={urls:urls=>urls&&urls.length?urls:[location.href],panelName:name=>name||this.config.render.defaultPanelName||""};this.projects=projects;this.inputStoreProvider=inputStoreProvider;this.config=config2;handleLowLevelBrowser();utils_1.$.loadCustomElements(elements_1$1.definedCustomElements);this.wrapper=(0,utils_1.h)("div");utils_1.$elements.tooltipContainer=(0,utils_1.h)("div",{className:"tooltip-container"});utils_1.$elements.wrapper=this.wrapper;this.root=this.wrapper.attachShadow({mode:"closed"});utils_1.$elements.root=this.root;this.container=(0,utils_1.h)("container-element");this.root.append(this.container);const styles=config2.render.styles.map(s=>(0,utils_1.h)("style",s));this.container.append(...styles,this.messageContainer);this.container.append((0,utils_1.h)("style",windowLayoutStyle));this.container.classList.toggle("desktop-layout",!!config2.render.desktopLayout);this.container.classList.toggle("desktop-mac-layout",!!config2.render.desktopLayout&&isMacPlatform());this.container.classList.toggle("simple-layout",!!config2.render.simpleLayout);new MutationObserver(()=>this.layoutViewportTopMessages()).observe(this.messageContainer,{childList:true});const handlePosition=()=>{const pos=config2.store.getPosition();if(pos.x>document.documentElement.clientWidth||pos.x<0){config2.store.setPosition(10,10)}if(pos.y>document.documentElement.clientHeight||pos.y<0){config2.store.setPosition(10,10)}this.container.style.left=pos.x+"px";this.container.style.top=pos.y+"px";const positionHandler=()=>{config2.store.setPosition(this.container.offsetLeft,this.container.offsetTop);this.updateEdgeMode()};(0,utils_1.enableElementDraggable)(this.menuBar,this.container,positionHandler);(0,utils_1.enableElementTouchDraggable)(this.menuBar,this.container,positionHandler);(0,utils_1.enableElementDraggable)(this.titleBar,this.container,positionHandler);(0,utils_1.enableElementTouchDraggable)(this.titleBar,this.container,positionHandler)};const handleVisible=()=>{window.addEventListener("click",e=>{if(e.composedPath().includes(this.wrapper)){return}if(e.detail===Math.max(config2.render.switchPoint,3)){this.container.style.top=e.y+"px";this.container.style.left=e.x+"px";config2.store.setPosition(e.x,e.y);this.setVisual("normal")}},{capture:true})};const initCorsModalSystem=()=>{_1.cors.on("modal",args=>__awaiter$1(this,void 0,void 0,function*(){const[type,_attrs]=args||[];return new Promise((resolve,reject)=>{const attrs=_attrs;attrs.onCancel=()=>resolve("");attrs.onConfirm=resolve;attrs.onClose=resolve;modal(type,attrs)})}))};const initCorsMessageSystem=()=>{_1.cors.on("message",args=>__awaiter$1(this,void 0,void 0,function*(){const[type,attrs]=args||[];console.log("message",type,attrs);this.message(type,attrs)}))};const switchVisual=()=>{this.setVisual(config2.store.getVisual()==="hidden"?"normal":"hidden")};window.addEventListener("keydown",e=>{if(e.ctrlKey&&e.key===config2.render.switchKey){e.stopPropagation();e.preventDefault();switchVisual()}},{capture:true});_1.cors.on("switch-visual",()=>{switchVisual()});handleVisible();this.setVisual(config2.store.getVisual());(()=>__awaiter$1(this,void 0,void 0,function*(){const urls=yield config2.store.getRenderURLs();const currentPanelName=yield config2.store.getCurrentPanelName();yield this.rerender(this.defaults.urls(urls),this.defaults.panelName(currentPanelName))}))();initCorsModalSystem();initCorsMessageSystem();handlePosition();this.setFontSize(config2.render.fontsize);if(config2.render.edgeMinimize){this.initEdgeMinimize()}}rerender(urls,currentPanelName){return __awaiter$1(this,void 0,void 0,function*(){this.initHeader(urls,currentPanelName);yield this.renderBody(currentPanelName)})}initHeader(urls,currentPanelName){var _a,_b,_c,_d,_e;const title=this.config.render.title;const profile=(0,utils_1.h)("div",{className:"profile",title:"\u83DC\u5355\u680F\uFF08\u53EF\u62D6\u52A8\u533A\u57DF\uFF09"},el=>{if(title instanceof HTMLElement){el.append(title)}else{el.innerHTML=title||"\u65E0\u6807\u9898"}});const scriptDropdowns=[];for(const project2 of this.projects){const dropdown2=(0,utils_1.h)("dropdown-element");let selected=false;const options=[];const scripts=utils_1.$.getMatchedScripts([project2],urls).filter(s=>!s.hideInPanel);if(scripts.length){for(const key in project2.scripts){if(Object.prototype.hasOwnProperty.call(project2.scripts,key)){const script2=project2.scripts[key];if(!script2.hideInPanel){const optionSelected=isCurrentPanel(project2.name,script2,currentPanelName);const option=(0,utils_1.h)("div",{className:"dropdown-option"},script2.name);if(this.config.render.simpleLayout){const notes=String((_e=(_b=(_a=script2.cfg)===null||_a===void 0?void 0:_a.notes)!==null&&_b!==void 0?_b:(_d=(_c=script2.configs)===null||_c===void 0?void 0:_c.notes)===null||_d===void 0?void 0:_d.defaultValue)!==null&&_e!==void 0?_e:"");if(notes.trim()){option.title=notesToText(notes);utils_1.$ui.tooltip(option,"bottom-left")}}if(optionSelected){option.classList.add("active")}if(selected!==true&&optionSelected){selected=true}option.onclick=()=>__awaiter$1(this,void 0,void 0,function*(){yield this.config.store.setCurrentPanelName(project2.name+"-"+script2.name)});options.push(option)}}}if(selected){dropdown2.classList.add("active")}dropdown2.triggerElement=(0,utils_1.h)("div",{className:"dropdown-trigger-element"},project2.name);dropdown2.content.append(...options);scriptDropdowns.push(dropdown2)}}const isMinimize=()=>this.config.store.getVisual()==="minimize";this.container.header.replaceChildren();if(this.config.render.desktopLayout){this.container.header.visualSwitcher=void 0;this.buildDesktopTitleBar(profile);this.menuBar.replaceChildren(...scriptDropdowns);this.container.header.append((0,utils_1.h)("div",{style:{width:"100%"}},[this.titleBar,this.menuBar,(0,utils_1.h)("div",{style:{display:"flex",width:"100%"}},[this.extraMenuBar])]))}else{const visualSwitcher=utils_1.$ui.tooltip((0,utils_1.h)("div",{className:"switch ",title:isMinimize()?"\u70B9\u51FB\u5C55\u5F00\u7A97\u53E3":"\u70B9\u51FB\u6700\u5C0F\u5316\u7A97\u53E3",innerHTML:isMinimize()?expandSvg:minimizeSvg,onclick:()=>{this.setVisual(isMinimize()?"normal":"minimize");visualSwitcher.title=isMinimize()?"\u70B9\u51FB\u5C55\u5F00\u7A97\u53E3":"\u70B9\u51FB\u6700\u5C0F\u5316\u7A97\u53E3";visualSwitcher.innerHTML=isMinimize()?expandSvg:minimizeSvg}}));this.container.header.visualSwitcher=visualSwitcher;this.menuBar.replaceChildren(profile,...scriptDropdowns,this.container.header.visualSwitcher||"");this.container.header.append((0,utils_1.h)("div",{style:{width:"100%"}},[this.menuBar,(0,utils_1.h)("div",{style:{display:"flex",width:"100%"}},[this.extraMenuBar])]))}}buildDesktopTitleBar(profile){const isMac=isMacPlatform();const isMinimize=()=>this.config.store.getVisual()==="minimize";const minimizeBtn=(0,utils_1.h)("div",{className:"traffic-light tl-minimize"});const updateMinimizeBtn=()=>{minimizeBtn.title=isMinimize()?"\u8FD8\u539F":"\u6700\u5C0F\u5316";minimizeBtn.innerHTML=isMac?'<span class="tl-symbol">\u2013</span>':`<span class="tl-icon">${tlMinimizeSvg}</span>`};updateMinimizeBtn();minimizeBtn.onclick=()=>{if(isMinimize()){this.restoreFromMinimize()}else{this.requestMinimizeToEdge("desktop-anim-minimize",220)}updateMinimizeBtn()};const maximizeBtn=(0,utils_1.h)("div",{className:"traffic-light tl-maximize",title:"\u6700\u5927\u5316"});maximizeBtn.innerHTML=isMac?'<span class="tl-symbol">+</span>':`<span class="tl-icon">${tlMaximizeSvg}</span>`;const closeBtn=(0,utils_1.h)("div",{className:"traffic-light tl-close",title:"\u5173\u95ED"});closeBtn.innerHTML=isMac?'<span class="tl-symbol">\u2715</span>':`<span class="tl-icon">${tlCloseSvg}</span>`;closeBtn.onclick=()=>this.requestMinimizeToEdge("desktop-anim-close",200);const trafficLights=(0,utils_1.h)("div",{className:"traffic-lights"},isMac?[closeBtn,minimizeBtn,maximizeBtn]:[minimizeBtn,maximizeBtn,closeBtn]);this.titleBar.replaceChildren(...isMac?[trafficLights,profile]:[profile,trafficLights])}requestMinimizeToEdge(animClass,duration){this.container.classList.add(animClass);setTimeout(()=>{this.container.classList.remove(animClass);this.minimizeToEdge("left")},duration)}restoreFromMinimize(animate=true){const pos=this.preMinimizePosition;if(pos){this.config.store.setPosition(pos.x,pos.y);this.container.style.left=pos.x+"px";this.container.style.top=pos.y+"px";this.preMinimizePosition=void 0}this.setVisual("normal");if(!pos){requestAnimationFrame(()=>this.ensurePanelInViewport())}if(animate){this.container.classList.add("desktop-anim-restore");setTimeout(()=>this.container.classList.remove("desktop-anim-restore"),240)}}setEdgeMinimize(enabled){this.config.render.edgeMinimize=enabled;if(enabled){if(!this.container.querySelector(":scope > .edge-minimize-icon")){this.initEdgeMinimize()}this.updateEdgeMode()}else{this.container.classList.remove("edge-minimize","edge-left","edge-right");this.hideEdgeDropZone()}}minimizeToEdge(side){if(!this.config.render.edgeMinimize){return this.minimize()}this.preMinimizePosition=this.config.store.getPosition();const clientWidth=document.documentElement.clientWidth;const targetSide=side!==null&&side!==void 0?side:this.container.offsetLeft+this.container.offsetWidth/2<=clientWidth/2?"left":"right";const snappedX=targetSide==="left"?0:clientWidth-EDGE_ICON_SIZE;const y=this.container.offsetTop;this.setVisual("minimize");this.container.classList.add("edge-minimize");this.container.classList.remove("edge-left","edge-right");this.container.classList.add(`edge-${targetSide}`);utils_1.$ui.hideTooltip();this.config.store.setPosition(snappedX,y);this.container.style.left=snappedX+"px";this.container.style.top=y+"px"}updateEdgeMode(){if(!this.config.render.edgeMinimize||this.edgeSnapping||!this.container.isConnected){return}const container2=this.container;const clientWidth=document.documentElement.clientWidth;const centerX=container2.offsetLeft+container2.offsetWidth/2;const side=this.config.store.getVisual()!=="minimize"?void 0:centerX<=EDGE_WIDTH?"left":centerX>=clientWidth-EDGE_WIDTH?"right":void 0;if(side){const snappedX=side==="left"?0:clientWidth-EDGE_ICON_SIZE;container2.classList.add("edge-minimize");container2.classList.remove("edge-left","edge-right");container2.classList.add(`edge-${side}`);utils_1.$ui.hideTooltip();if(container2.offsetLeft!==snappedX){this.edgeSnapping=true;container2.classList.add("edge-snapping");this.config.store.setPosition(snappedX,container2.offsetTop);container2.style.left=snappedX+"px";setTimeout(()=>{container2.classList.remove("edge-snapping");this.edgeSnapping=false},EDGE_SNAP_ANIMATION_MS)}}else{container2.classList.remove("edge-minimize","edge-left","edge-right")}}initEdgeMinimize(){const icon=this.config.render.edgeIcon;const edgeIcon=utils_1.$ui.tooltip((0,utils_1.h)("div",{className:"edge-minimize-icon",title:"\u70B9\u51FB\u5C55\u5F00\u7A97\u53E3\uFF0C\u6216\u6CBF\u8FB9\u7F18\u62D6\u52A8"},el=>{if(icon instanceof HTMLElement){el.append(icon)}else if(icon){el.innerHTML=icon}else{el.append((0,utils_1.h)("span",{className:"edge-minimize-dot"}))}}));if(this.config.render.edgeIconVersion){edgeIcon.append((0,utils_1.h)("span",{className:"edge-minimize-version"},`v${this.config.render.edgeIconVersion}`))}this.container.append(edgeIcon);this.enableEdgeIconDraggable(edgeIcon);this.container.header.addEventListener("pointerdown",()=>{this.edgeHeaderDragging=true});document.addEventListener("pointermove",e=>{if(this.edgeHeaderDragging){this.updateEdgeDropZone(e.clientX)}});document.addEventListener("pointerup",()=>{if(this.edgeHeaderDragging){this.edgeHeaderDragging=false;this.hideEdgeDropZone();this.updateEdgeMode()}});document.addEventListener("pointercancel",()=>{this.edgeHeaderDragging=false;this.hideEdgeDropZone()});window.addEventListener("resize",()=>this.updateEdgeMode())}ensureEdgeDropZone(){if(!this.edgeDropZone){this.edgeDropZone=(0,utils_1.h)("div",{className:"edge-drop-zone"},[(0,utils_1.h)("span",{className:"edge-drop-zone-tip"},"\u677E\u624B\u81EA\u52A8\u5438\u9644")]);this.root.append(this.edgeDropZone)}return this.edgeDropZone}updateEdgeDropZone(clientX){if(!this.config.render.edgeMinimize){this.hideEdgeDropZone();return}const zone=this.ensureEdgeDropZone();const clientWidth=document.documentElement.clientWidth;const side=this.config.store.getVisual()!=="minimize"?void 0:clientX<=EDGE_WIDTH?"left":clientX>=clientWidth-EDGE_WIDTH?"right":void 0;zone.classList.toggle("show",!!side);zone.classList.toggle("zone-left",side==="left");zone.classList.toggle("zone-right",side==="right")}hideEdgeDropZone(){var _a;(_a=this.edgeDropZone)===null||_a===void 0?void 0:_a.classList.remove("show","zone-left","zone-right")}enableEdgeIconDraggable(icon){icon.addEventListener("pointerdown",e=>{e.preventDefault();e.stopPropagation();const startX=e.clientX;const startY=e.clientY;const startTop=this.container.offsetTop;const side=this.container.classList.contains("edge-right")?"right":"left";let dragging=false;let exited=false;const onMove=ev=>{if(!dragging&&Math.hypot(ev.clientX-startX,ev.clientY-startY)>6){dragging=true}if(!dragging){return}const clientWidth=document.documentElement.clientWidth;const outOfZone=side==="left"?ev.clientX>EDGE_WIDTH+EDGE_ICON_SIZE:ev.clientX<clientWidth-EDGE_WIDTH-EDGE_ICON_SIZE;if(outOfZone&&!exited){exited=true;this.container.classList.remove("edge-minimize","edge-left","edge-right")}if(exited){this.container.style.left=ev.clientX-EDGE_ICON_SIZE/2+"px"}this.container.style.top=Math.max(startTop+(ev.clientY-startY),10)+"px"};const onUp=()=>{document.removeEventListener("pointermove",onMove);document.removeEventListener("pointerup",onUp);if(dragging){this.config.store.setPosition(this.container.offsetLeft,this.container.offsetTop);this.updateEdgeMode()}else{this.restoreFromMinimize(false)}};document.addEventListener("pointermove",onMove);document.addEventListener("pointerup",onUp)})}ensurePanelInViewport(){const clientWidth=document.documentElement.clientWidth;const clientHeight=document.documentElement.clientHeight;const maxX=Math.max(clientWidth-this.container.offsetWidth,0);const maxY=Math.max(clientHeight-this.container.offsetHeight,10);const x=Math.min(Math.max(this.container.offsetLeft,0),maxX);const y=Math.min(Math.max(this.container.offsetTop,10),maxY);if(x!==this.container.offsetLeft||y!==this.container.offsetTop){this.config.store.setPosition(x,y);this.container.style.left=x+"px";this.container.style.top=y+"px"}}renderBody(currentPanelName){var _a;return __awaiter$1(this,void 0,void 0,function*(){for(const project2 of this.projects){for(const key in project2.scripts){if(Object.prototype.hasOwnProperty.call(project2.scripts,key)){const script2=project2.scripts[key];if(isCurrentPanel(project2.name,script2,currentPanelName)){const panel=utils_1.$ui.scriptPanel(script2,utils_1.$.createPanelStoreAdapter(script2,this.inputStoreProvider));script2.projectName=project2.name;script2.panel=panel;script2.header=this.container.header;utils_1.$elements.currentScriptPanel=panel;this.container.body.replaceChildren(panel);(_a=script2.onrender)===null||_a===void 0?void 0:_a.call(script2,{panel,header:this.container.header});script2.emit("render",{panel,header:this.container.header})}}}}})}setFontSize(fontsize){const family=this.config.render.desktopLayout?`'Segoe UI', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif`:`Menlo, Monaco, Consolas, 'Courier New', monospace`;this.container.style.font=`${fontsize}px ${family}`}setVisual(value){this.container.classList.remove("minimize","hidden","normal");if(value==="minimize"){this.container.classList.add("minimize")}else if(value==="hidden"){this.container.classList.add("hidden")}else{this.container.classList.add("normal")}this.config.store.setVisual(value);this.updateEdgeMode()}setDesktopLayout(enabled){this.config.render.desktopLayout=enabled;this.container.classList.toggle("desktop-layout",enabled);this.container.classList.toggle("desktop-mac-layout",enabled&&isMacPlatform());this.setFontSize(this.config.render.fontsize);this.refreshPanel()}setSimpleLayout(enabled){this.config.render.simpleLayout=enabled;this.container.classList.toggle("simple-layout",enabled);this.refreshPanel()}changeRenderURLs(urls){return __awaiter$1(this,void 0,void 0,function*(){const currentPanelName=yield this.config.store.getCurrentPanelName();yield this.rerender(this.defaults.urls(urls),this.defaults.panelName(currentPanelName))})}changePanel(currentPanelName){return __awaiter$1(this,void 0,void 0,function*(){this.currentPanelNameCache=currentPanelName;const urls=(yield this.config.store.getRenderURLs())||[location.href];yield this.rerender(this.defaults.urls(urls),this.defaults.panelName(currentPanelName))})}getCurrentPanelNameCached(){if(this.currentPanelNamePromise===void 0){this.currentPanelNamePromise=Promise.resolve(this.config.store.getCurrentPanelName()).then(name=>{this.currentPanelNameCache=name;return name})}return this.currentPanelNamePromise}refreshPanel(){return __awaiter$1(this,void 0,void 0,function*(){const urls=this.defaults.urls((yield this.config.store.getRenderURLs())||[location.href]);let currentPanelName=this.defaults.panelName(yield this.config.store.getCurrentPanelName());const visibleScripts=utils_1.$.getMatchedScripts(this.projects,urls).filter(s=>!s.hideInPanel);const isCurrentVisible=visibleScripts.some(s=>isCurrentPanel(s.projectName,s,currentPanelName));if(!isCurrentVisible&&visibleScripts.length>0){currentPanelName=visibleScripts[0].fullName()}yield this.rerender(urls,currentPanelName)})}pin(script2){return __awaiter$1(this,void 0,void 0,function*(){if(script2.projectName){yield this.config.store.setCurrentPanelName(`${script2.projectName}-${script2.name}`)}else if(script2.namespace){yield this.config.store.setCurrentPanelName(script2.namespace)}else{console.warn("[ERROR]",`${script2.name} \u65E0\u6CD5\u7F6E\u9876\uFF0C projectName \u4E0E namespace \u90FD\u4E3A undefined`)}})}minimize(){this.setVisual("minimize")}normal(){this.setVisual("normal")}hidden(){this.setVisual("hidden")}message(type,attrs){if(typeof attrs==="string"){attrs={content:attrs}}const message2=(0,utils_1.h)("message-element",Object.assign({type},attrs));this.messageContainer.append(message2);requestAnimationFrame(()=>{const rect=message2.getBoundingClientRect();const outOfViewport=rect.left<0||rect.top<0||rect.right>window.innerWidth||rect.bottom>window.innerHeight;if(outOfViewport){message2.classList.add("message-viewport-top");this.layoutViewportTopMessages()}});return message2}layoutViewportTopMessages(){let top2=12;const gap=8;const messages=(0,utils_1.$qsa)(this.messageContainer,"message-element.message-viewport-top");for(const el of messages){el.style.top=top2+"px";top2+=el.offsetHeight+gap}}menu(label,config2){return __awaiter$1(this,void 0,void 0,function*(){this.extraMenuBar.style.display="flex";const btn=(0,utils_1.h)("button",label);btn.addEventListener("click",()=>{if(config2.scriptPanelLink){this.pin(config2.scriptPanelLink).then(()=>{this.normal()}).catch(console.error)}});if(config2.scriptPanelLink){const full_name=(config2.scriptPanelLink.projectName?config2.scriptPanelLink.projectName+" -> ":"")+config2.scriptPanelLink.name;btn.title="\u5FEB\u6377\u8DF3\u8F6C\uFF1A"+full_name;btn.setAttribute("data-name",(config2.scriptPanelLink.projectName+"-"+config2.scriptPanelLink.name).replace(/\s/g,"_"));btn.classList.add("script-panel-link")}this.extraMenuBar.append(utils_1.$ui.tooltip(btn));const name=yield this.getCurrentPanelNameCached();if(config2.scriptPanelLink){if(isCurrentPanel(config2.scriptPanelLink.projectName,config2.scriptPanelLink,name)){(0,utils_1.$qsa)(this.extraMenuBar,".script-panel-link").forEach(el=>el.classList.remove("active"));btn.classList.add("active")}}return btn})}mount(parent){parent.children[utils_1.$.random(0,parent.children.length-1)].after(this.wrapper);requestAnimationFrame(()=>this.updateEdgeMode())}}customWindow.CustomWindow=CustomWindow;function isCurrentPanel(projectName,script2,currentPanelName){return projectName+"-"+script2.name===currentPanelName||script2.namespace===currentPanelName}function isMacPlatform(){var _a;const platform=((_a=navigator.userAgentData)===null||_a===void 0?void 0:_a.platform)||navigator.platform||"";return/mac/i.test(platform)}function notesToText(notesHtml){const div=(0,utils_1.h)("div");div.innerHTML=notesHtml;const items=div.querySelectorAll("li");if(items.length){return Array.from(items).map(li=>li.textContent||"").filter(t=>t.trim()).join("\n")}return(div.textContent||"").trim()}function handleLowLevelBrowser(){if(typeof Element.prototype.replaceChildren==="undefined"){Element.prototype.replaceChildren=function(...nodes){this.innerHTML="";for(const node of nodes){this.append(node)}}}}function modal(type,attrs,parent=(start_1.$win===null||start_1.$win===void 0?void 0:start_1.$win.container)||utils_1.$elements.root||document.body){const{maskCloseable=true,onConfirm,onCancel,onClose,notification:notify,notificationOptions,duration}=attrs,_attrs=__rest(attrs,["maskCloseable","onConfirm","onCancel","onClose","notification","notificationOptions","duration"]);if(notify){utils_1.$gm.notification(typeof _attrs.content==="string"?_attrs.content:_attrs.content.textContent||"",notificationOptions)}const wrapper=(0,utils_1.h)("div",{className:"modal-wrapper"},wrapper2=>{const modal2=(0,utils_1.h)("modal-element",Object.assign({onConfirm(val){return __awaiter$1(this,void 0,void 0,function*(){const isClose=yield onConfirm===null||onConfirm===void 0?void 0:onConfirm.apply(modal2,[val]);if(isClose!==false){wrapper2.remove()}return isClose})},onCancel(){onCancel===null||onCancel===void 0?void 0:onCancel.apply(modal2);wrapper2.remove()},onClose(val){onClose===null||onClose===void 0?void 0:onClose.apply(modal2,[val]);wrapper2.remove()},type},_attrs));wrapper2.append(modal2);modal2.addEventListener("click",e=>{e.stopPropagation()});if(maskCloseable){wrapper2.addEventListener("click",()=>{onClose===null||onClose===void 0?void 0:onClose.apply(modal2);wrapper2.remove()})}});if(duration){setTimeout(()=>{wrapper.remove()},duration*1e3)}parent.append(wrapper);return wrapper}customWindow.modal=modal;
+// ── [模块] npm包: easy-us/lib/utils/start.js ──
+var __awaiter=commonjsGlobal&&commonjsGlobal.__awaiter||function(thisArg,_arguments,P,generator){function adopt(value){return value instanceof P?value:new P(function(resolve){resolve(value)})}return new(P||(P=Promise))(function(resolve,reject){function fulfilled(value){try{step(generator.next(value))}catch(e){reject(e)}}function rejected(value){try{step(generator["throw"](value))}catch(e){reject(e)}}function step(result){result.done?resolve(result.value):adopt(result.value).then(fulfilled,rejected)}step((generator=generator.apply(thisArg,_arguments||[])).next())})};var __importDefault=commonjsGlobal&&commonjsGlobal.__importDefault||function(mod){return mod&&mod.__esModule?mod:{"default":mod}};Object.defineProperty(start$1,"__esModule",{value:true});start$1.addFunctionEventListener=start$1.start=start$1.$win=void 0;const interfaces_1=interfaces;const custom_window_1=customWindow;const common_1=common;const const_1=_const;const dom_1=dom;const elements_1=elements$1;const store_1=store;const debounce_1=__importDefault(debounce_1$1);let mounted=false;function start(startConfig){return __awaiter(this,void 0,void 0,function*(){startConfig.projects=startConfig.projects.map(p=>{for(const key in p.scripts){if(Object.prototype.hasOwnProperty.call(p.scripts,key)){p.scripts[key].cfg=common_1.$.createConfigProxy(p.scripts[key])}}return p});const scripts=common_1.$.getMatchedScripts(startConfig.projects,[location.href]).sort((a,b)=>b.priority-a.priority);scripts.forEach(script2=>{var _a;script2.startConfig=startConfig;script2.emit("start",startConfig);(_a=script2.onstart)===null||_a===void 0?void 0:_a.call(script2,startConfig)});const uid=yield store_1.$store.getTab(const_1.$const.TAB_UID);if(uid===void 0){yield store_1.$store.setTab(const_1.$const.TAB_UID,common_1.$.uuid())}const urls=yield store_1.$store.getTab(const_1.$const.TAB_URLS);yield store_1.$store.setTab(const_1.$const.TAB_URLS,Array.from(new Set((urls||[]).concat(location.href))));let active=false;if(document.readyState==="interactive"){active=true;mount(startConfig);scripts.forEach(script2=>{var _a;return(_a=script2.onactive)===null||_a===void 0?void 0:_a.call(script2,startConfig)})}else if(document.readyState==="complete"){mount(startConfig);scripts.forEach(script2=>{var _a;return(_a=script2.onactive)===null||_a===void 0?void 0:_a.call(script2,startConfig)});scripts.forEach(script2=>{var _a;return(_a=script2.oncomplete)===null||_a===void 0?void 0:_a.call(script2,startConfig)})}document.addEventListener("readystatechange",()=>{mount(startConfig);if(document.readyState==="interactive"&&active===false){scripts.forEach(script2=>{var _a;script2.emit("active",startConfig);(_a=script2.onactive)===null||_a===void 0?void 0:_a.call(script2,startConfig)})}if(document.readyState==="complete"){scripts.forEach(script2=>{var _a;script2.emit("complete");(_a=script2.oncomplete)===null||_a===void 0?void 0:_a.call(script2,startConfig)})}});window.addEventListener("hashchange",()=>{scripts.forEach(script2=>{var _a;script2.emit("hashchange",startConfig);(_a=script2.onhashchange)===null||_a===void 0?void 0:_a.call(script2,startConfig)})});history.pushState=addFunctionEventListener(history,"pushState");history.replaceState=addFunctionEventListener(history,"replaceState");window.addEventListener("pushState",()=>{scripts.forEach(script2=>{var _a;script2.emit("historychange","push",startConfig);(_a=script2.onhistorychange)===null||_a===void 0?void 0:_a.call(script2,"push",startConfig)});const new_scripts=common_1.$.getMatchedScripts(startConfig.projects,[location.href]).sort((a,b)=>b.priority-a.priority);new_scripts.forEach(ns=>{var _a;ns.emit("historychanged","pushed",startConfig);(_a=ns.onhistorychanged)===null||_a===void 0?void 0:_a.call(ns,"pushed",startConfig)})});window.addEventListener("replaceState",()=>{scripts.forEach(script2=>{var _a;script2.emit("historychange","replace",startConfig);(_a=script2.onhistorychange)===null||_a===void 0?void 0:_a.call(script2,"replace",startConfig)});const new_scripts=common_1.$.getMatchedScripts(startConfig.projects,[location.href]).sort((a,b)=>b.priority-a.priority);new_scripts.forEach(ns=>{var _a;ns.emit("historychanged","replaced",startConfig);(_a=ns.onhistorychanged)===null||_a===void 0?void 0:_a.call(ns,"replaced",startConfig)})});window.addEventListener("beforeunload",e=>{var _a;let prevent;for(const script2 of scripts){script2.emit("beforeunload");if((_a=script2.onbeforeunload)===null||_a===void 0?void 0:_a.call(script2,startConfig)){prevent=true}}if(prevent){e.preventDefault();e.returnValue=true;return true}})})}start$1.start=start;function addFunctionEventListener(obj,type){const origin=obj[type];return function(...args){const res=origin.apply(this,args);const e=new Event(type.toString());e.arguments=args;window.dispatchEvent(e);return res}}start$1.addFunctionEventListener=addFunctionEventListener;function mount(startConfig){return __awaiter(this,void 0,void 0,function*(){if(mounted===true){return}mounted=true;if(startConfig===void 0||startConfig.renderConfig===void 0){console.warn("the script will not have ui because the renderConfig is not defined.");return}if(self!==top&&startConfig.renderConfig){window.addEventListener("keydown",e=>{if(e.ctrlKey&&e.key==="o"){e.stopPropagation();e.preventDefault();interfaces_1.cors.emit("switch-visual",[])}},{capture:true})}if(self===top){const{projects,renderConfig}=startConfig;if(typeof renderConfig.renderScript==="undefined"){console.warn("the script will not have ui because the RenderScript is not defined.");return}const scripts=common_1.$.getMatchedScripts(projects,[location.href]).filter(s=>!!s.hideInPanel===false);if(scripts.length<=0){return}const RenderScript2=renderConfig.renderScript;const win=new custom_window_1.CustomWindow(startConfig.projects,store_1.$store,{render:{title:renderConfig.title,styles:renderConfig.styles,defaultPanelName:renderConfig.defaultPanelName,fontsize:RenderScript2.cfg.fontsize,switchPoint:RenderScript2.cfg.switchPoint,switchKey:"o",desktopLayout:RenderScript2.cfg.desktopLayout,simpleLayout:RenderScript2.cfg.simpleLayout,edgeMinimize:RenderScript2.cfg.edgeMinimize,edgeIcon:renderConfig.edgeIcon,edgeIconVersion:renderConfig.edgeIconVersion},store:{getPosition:()=>{return{x:RenderScript2.cfg.x,y:RenderScript2.cfg.y}},setPosition:(x,y)=>{RenderScript2.cfg.x=x;RenderScript2.cfg.y=y},getVisual:()=>{return RenderScript2.cfg.visual},setVisual:size=>{RenderScript2.cfg.visual=size},getRenderURLs(){return __awaiter(this,void 0,void 0,function*(){return yield store_1.$store.getTab(const_1.$const.TAB_URLS)})},setRenderURLs(urls){return __awaiter(this,void 0,void 0,function*(){return yield store_1.$store.setTab(const_1.$const.TAB_URLS,urls)})},getCurrentPanelName(){return __awaiter(this,void 0,void 0,function*(){return yield store_1.$store.getTab(const_1.$const.TAB_CURRENT_PANEL_NAME)})},setCurrentPanelName(name){return __awaiter(this,void 0,void 0,function*(){return yield store_1.$store.setTab(const_1.$const.TAB_CURRENT_PANEL_NAME,name)})}}});RenderScript2.onConfigChange("fontsize",fs=>{win.setFontSize(fs)});RenderScript2.onConfigChange("desktopLayout",enabled=>{win.setDesktopLayout(!!enabled)});RenderScript2.onConfigChange("simpleLayout",enabled=>{win.setSimpleLayout(!!enabled)});RenderScript2.onConfigChange("edgeMinimize",enabled=>{win.setEdgeMinimize(!!enabled)});RenderScript2.onConfigChange("visual",()=>win.updateEdgeMode());RenderScript2.onConfigChange("x",()=>win.updateEdgeMode());store_1.$store.addTabChangeListener(const_1.$const.TAB_URLS,(0,debounce_1.default)((curr,pre)=>{if(JSON.stringify(curr)===JSON.stringify(pre)){return}win.changeRenderURLs(curr)},2e3));store_1.$store.addTabChangeListener(const_1.$const.TAB_CURRENT_PANEL_NAME,(curr,pre)=>{if(curr===pre){return}win.changePanel(curr);updateMenusState(win,curr)});win.mount(startConfig.mountElement||document.body);elements_1.$elements.tooltipContainer&&win.container.append(elements_1.$elements.tooltipContainer);start$1.$win=win}})}function updateMenusState(win,name){var _a;(0,dom_1.$qsa)(win.root,".extra-menu-bar .script-panel-link").forEach(el=>el.classList.remove("active"));(_a=(0,dom_1.$qs)(win.root,'.extra-menu-bar [data-name="'+name.replace(/\s/g,"_")+'"]'))===null||_a===void 0?void 0:_a.classList.add("active")}var render={};(function(exports3){
+// ── [模块] npm包: easy-us/lib/render/render.js ──
+Object.defineProperty(exports3,"__esModule",{value:true});exports3.$menu=exports3.$message=exports3.$modal=exports3.confirmWindowHide=exports3.createRenderScript=void 0;const script_1=script;const ui_12=ui;const dom_12=dom;const custom_window_12=customWindow;const start_12=start$1;const interfaces_12=interfaces;const createRenderScript=config2=>{var _a,_b,_c;return new script_1.Script({name:(config2===null||config2===void 0?void 0:config2.name)||"\u7A97\u53E3\u8BBE\u7F6E",matches:(config2===null||config2===void 0?void 0:config2.matches)||[["\u6240\u6709",/.*/]],namespace:"render.panel",configs:{notes:{defaultValue:ui_12.$ui.notes([["\u5982\u679C\u9700\u8981\u9690\u85CF\u6574\u4E2A\u7A97\u53E3\uFF0C\u53EF\u4EE5\u70B9\u51FB\u4E0B\u65B9\u9690\u85CF\u6309\u94AE\uFF0C","\u9690\u85CF\u540E\u53EF\u4EE5\u5FEB\u901F\u4E09\u51FB\u5C4F\u5E55\u4E2D\u7684\u4EFB\u610F\u5730\u65B9","\u6765\u91CD\u65B0\u5728\u9F20\u6807\u4F4D\u7F6E\u663E\u793A\u7A97\u53E3\u3002"],"\u7A97\u53E3\u8FDE\u7EED\u70B9\u51FB\u663E\u793A\u7684\u6B21\u6570\u53EF\u4EE5\u81EA\u5B9A\u4E49\uFF0C\u9ED8\u8BA4\u4E3A\u4E09\u6B21",["\u7A97\u53E3\u5FEB\u6377\u952E\u5217\u8868\uFF1A","ctrl + o : \u9690\u85CF/\u6253\u5F00 \u9762\u677F"]]).outerHTML},x:{defaultValue:window.innerWidth*.1},y:{defaultValue:window.innerWidth*.1},visual:{defaultValue:"normal"},firstCloseAlert:{defaultValue:true},fontsize:{label:"\u5B57\u4F53\u5927\u5C0F\uFF08\u50CF\u7D20\uFF09",attrs:{type:"number",min:12,max:24,step:1},defaultValue:14},switchPoint:{label:"\u7A97\u53E3\u663E\u793A\u8FDE\u70B9\uFF08\u6B21\u6570\uFF09",attrs:{type:"number",min:3,max:10,step:1,title:"\u8BBE\u7F6E\u5F53\u8FDE\u7EED\u70B9\u51FB\u5C4F\u5E55 N \u6B21\u65F6\uFF0C\u53EF\u4EE5\u8FDB\u884C\u9762\u677F\u7684 \u9690\u85CF/\u663E\u793A \u5207\u6362\uFF0C\u9ED8\u8BA4\u8FDE\u7EED\u70B9\u51FB\u5C4F\u5E55\u4E09\u4E0B"},defaultValue:3},desktopLayout:{label:"\u684C\u9762\u6837\u5F0F",tag:"input",attrs:{type:"checkbox",title:"\u5C06\u7A97\u53E3\u5207\u6362\u4E3A\u684C\u9762\u8F6F\u4EF6\u6837\u5F0F\uFF0C\u6700\u5C0F\u5316\u540E\u81EA\u52A8\u6536\u7F29\u5230\u5C4F\u5E55\u8FB9\u7F18"},defaultValue:(_a=config2===null||config2===void 0?void 0:config2.defaultDesktopLayout)!==null&&_a!==void 0?_a:false,separator:"\u7A97\u53E3\u6837\u5F0F",sync:true},simpleLayout:{label:"\u7B80\u6D01\u5E03\u5C40",tag:"input",attrs:{type:"checkbox",title:"\u9690\u85CF\u5FEB\u6377\u83DC\u5355\u3001\u811A\u672C\u540D\u548C\u63D0\u793A\u4FE1\u606F\uFF0C\u8BA9\u9762\u677F\u66F4\u7B80\u6D01"},defaultValue:(_b=config2===null||config2===void 0?void 0:config2.defaultSimpleLayout)!==null&&_b!==void 0?_b:false,sync:true},edgeMinimize:{label:"\u8FB9\u7F18\u5438\u9644",tag:"input",attrs:{type:"checkbox",title:"\u7A97\u53E3\u6700\u5C0F\u5316\u5E76\u62D6\u52A8\u5230\u5C4F\u5E55\u8FB9\u7F18\u65F6\uFF0C\u81EA\u52A8\u6536\u7F29\u4E3A\u5C0F\u56FE\u6807\uFF0C\u70B9\u51FB\u5373\u53EF\u8FD8\u539F"},defaultValue:(_c=config2===null||config2===void 0?void 0:config2.defaultEdgeMinimize)!==null&&_c!==void 0?_c:true,sync:true}},methods(){return{pin:script2=>start_12.$win===null||start_12.$win===void 0?void 0:start_12.$win.pin(script2),minimize:()=>start_12.$win===null||start_12.$win===void 0?void 0:start_12.$win.minimize(),minimizeToEdge:side=>start_12.$win===null||start_12.$win===void 0?void 0:start_12.$win.minimizeToEdge(side),setPosition:(x,y)=>{if(start_12.$win){start_12.$win.config.store.setPosition(x,y);start_12.$win.container.style.left=x+"px";start_12.$win.container.style.top=y+"px"}},normal:()=>{start_12.$win===null||start_12.$win===void 0?void 0:start_12.$win.normal()}}},onrender({panel}){const closeBtn=(0,dom_12.h)("button",{className:"base-style-button"},"\u9690\u85CF\u7A97\u53E3");closeBtn.onclick=()=>{confirmWindowHide(this,()=>start_12.$win===null||start_12.$win===void 0?void 0:start_12.$win.hidden())};panel.body.replaceChildren((0,dom_12.h)("hr"),closeBtn)}})};exports3.createRenderScript=createRenderScript;function confirmWindowHide(script2,hide){if(script2.cfg.firstCloseAlert){exports3.$modal.confirm({content:ui_12.$ui.notes(["\u9690\u85CF\u811A\u672C\u9875\u9762\u540E\uFF0C\u5FEB\u901F\u70B9\u51FB\u9875\u9762\u4E09\u4E0B\uFF08\u53EF\u4EE5\u5728\u60AC\u6D6E\u7A97\u8BBE\u7F6E\u4E2D\u8C03\u6574\u6B21\u6570\uFF09\u5373\u53EF\u91CD\u65B0\u663E\u793A\u811A\u672C\u3002\u5982\u679C\u4E09\u4E0B\u65E0\u6548\uFF0C\u53EF\u4EE5\u5C1D\u8BD5\u5220\u9664\u811A\u672C\u91CD\u65B0\u5B89\u88C5\u3002","\u8BF7\u786E\u8BA4\u662F\u5426\u5173\u95ED\u3002\uFF08\u6B64\u540E\u4E0D\u518D\u663E\u793A\u6B64\u5F39\u7A97\uFF09"]),onConfirm:()=>{hide();script2.cfg.firstCloseAlert=false}})}else{hide()}}exports3.confirmWindowHide=confirmWindowHide;function _modal(type,attrs,parent){if(self===top){return(0,custom_window_12.modal)(type,attrs,parent)}else{interfaces_12.cors.emit("modal",[type,attrs],args=>{var _a,_b,_c;if(args){(_a=attrs.onConfirm)===null||_a===void 0?void 0:_a.call(attrs,args)}else{(_b=attrs.onCancel)===null||_b===void 0?void 0:_b.call(attrs)}(_c=attrs.onClose)===null||_c===void 0?void 0:_c.call(attrs,args)})}}exports3.$modal={confirm:(attrs,parent)=>_modal("confirm",attrs,parent),alert:(attrs,parent)=>_modal("alert",attrs,parent),prompt:(attrs,parent)=>_modal("prompt",attrs,parent),simple:(attrs,parent)=>_modal("simple",attrs,parent)};function _message(type,attrs){if(self===top){return start_12.$win===null||start_12.$win===void 0?void 0:start_12.$win.message(type,attrs)}else{if(typeof attrs==="string"){attrs={content:attrs}}else if(typeof attrs.content!=="string"){attrs.content=attrs.content.innerHTML}interfaces_12.cors.emit("message",[type,attrs])}}exports3.$message={info:attrs=>_message("info",attrs),success:attrs=>_message("success",attrs),warn:attrs=>_message("warn",attrs),error:attrs=>_message("error",attrs)};function $menu(label,config2){if(self!==top){return}return start_12.$win===null||start_12.$win===void 0?void 0:start_12.$win.menu(label,config2)}exports3.$menu=$menu})(render);(function(exports3){
+// ── [模块] npm包: easy-us/lib/index.js ──
+var __createBinding=commonjsGlobal&&commonjsGlobal.__createBinding||(Object.create?function(o,m,k,k2){if(k2===void 0)k2=k;var desc=Object.getOwnPropertyDescriptor(m,k);if(!desc||("get"in desc?!m.__esModule:desc.writable||desc.configurable)){desc={enumerable:true,get:function(){return m[k]}}}Object.defineProperty(o,k2,desc)}:function(o,m,k,k2){if(k2===void 0)k2=k;o[k2]=m[k]});var __exportStar=commonjsGlobal&&commonjsGlobal.__exportStar||function(m,exports4){for(var p in m)if(p!=="default"&&!Object.prototype.hasOwnProperty.call(exports4,p))__createBinding(exports4,m,p)};Object.defineProperty(exports3,"__esModule",{value:true});exports3.start=void 0;var start_12=start$1;Object.defineProperty(exports3,"start",{enumerable:true,get:function(){return start_12.start}});__exportStar(utils,exports3);__exportStar(render,exports3);__exportStar(elements,exports3);__exportStar(interfaces,exports3)})(lib);
+// ── [模块] npm包: dompurify/dist/purify.es.mjs ──
+/*! @license DOMPurify 3.4.16 | (c) Cure53 and other contributors | Released under the Apache license 2.0 and Mozilla Public License 2.0 | github.com/cure53/DOMPurify/blob/3.4.16/LICENSE */function _arrayLikeToArray(r,a){(null==a||a>r.length)&&(a=r.length);for(var e=0,n=Array(a);e<a;e++)n[e]=r[e];return n}function _arrayWithHoles(r){if(Array.isArray(r))return r}function _iterableToArrayLimit(r,l){var t=null==r?null:"undefined"!=typeof Symbol&&r[Symbol.iterator]||r["@@iterator"];if(null!=t){var e,n,i,u,a=[],f=true,o=false;try{if(i=(t=t.call(r)).next,0===l){if(Object(t)!==t)return;f=false}else for(;!(f=(e=i.call(t)).done)&&(a.push(e.value),a.length!==l);f=true);}catch(r2){o=true,n=r2}finally{try{if(!f&&null!=t.return&&(u=t.return(),Object(u)!==u))return}finally{if(o)throw n}}return a}}function _nonIterableRest(){throw new TypeError("Invalid attempt to destructure non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.")}/*! regenerator-runtime -- Copyright (c) 2014-present, Facebook, Inc. -- license (MIT): https://github.com/babel/babel/blob/main/packages/babel-helpers/LICENSE */function _slicedToArray(r,e){return _arrayWithHoles(r)||_iterableToArrayLimit(r,e)||_unsupportedIterableToArray(r,e)||_nonIterableRest()}function _unsupportedIterableToArray(r,a){if(r){if("string"==typeof r)return _arrayLikeToArray(r,a);var t={}.toString.call(r).slice(8,-1);return"Object"===t&&r.constructor&&(t=r.constructor.name),"Map"===t||"Set"===t?Array.from(r):"Arguments"===t||/^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(t)?_arrayLikeToArray(r,a):void 0}}const entries=Object.entries;const setPrototypeOf=Object.setPrototypeOf;const isFrozen=Object.isFrozen;const getPrototypeOf=Object.getPrototypeOf;const getOwnPropertyDescriptor=Object.getOwnPropertyDescriptor;let freeze=Object.freeze;let seal=Object.seal;let create=Object.create;let _ref=typeof Reflect!=="undefined"&&Reflect;let apply=_ref.apply;let construct=_ref.construct;if(!freeze)freeze=function freeze2(x){return x};if(!seal)seal=function seal2(x){return x};if(!apply)apply=function apply2(func,thisArg){for(var _len=arguments.length,args=new Array(_len>2?_len-2:0),_key=2;_key<_len;_key++)args[_key-2]=arguments[_key];return func.apply(thisArg,args)};if(!construct)construct=function construct2(Func){for(var _len2=arguments.length,args=new Array(_len2>1?_len2-1:0),_key2=1;_key2<_len2;_key2++)args[_key2-1]=arguments[_key2];return new Func(...args)};const arrayForEach=unapply(Array.prototype.forEach);const arrayLastIndexOf=unapply(Array.prototype.lastIndexOf);const arrayPop=unapply(Array.prototype.pop);const arrayPush=unapply(Array.prototype.push);const arraySplice=unapply(Array.prototype.splice);const arrayIsArray=Array.isArray;const stringToLowerCase=unapply(String.prototype.toLowerCase);const stringToString=unapply(String.prototype.toString);const stringMatch=unapply(String.prototype.match);const stringReplace=unapply(String.prototype.replace);const stringIndexOf=unapply(String.prototype.indexOf);const stringTrim=unapply(String.prototype.trim);const numberToString=unapply(Number.prototype.toString);const booleanToString=unapply(Boolean.prototype.toString);const bigintToString=typeof BigInt==="undefined"?null:unapply(BigInt.prototype.toString);const symbolToString=typeof Symbol==="undefined"?null:unapply(Symbol.prototype.toString);const objectHasOwnProperty=unapply(Object.prototype.hasOwnProperty);const objectToString=unapply(Object.prototype.toString);const regExpTest=unapply(RegExp.prototype.test);const typeErrorCreate=unconstruct(TypeError);function unapply(func){return function(thisArg){if(thisArg instanceof RegExp)thisArg.lastIndex=0;for(var _len3=arguments.length,args=new Array(_len3>1?_len3-1:0),_key3=1;_key3<_len3;_key3++)args[_key3-1]=arguments[_key3];return apply(func,thisArg,args)}}function unconstruct(Func){return function(){for(var _len4=arguments.length,args=new Array(_len4),_key4=0;_key4<_len4;_key4++)args[_key4]=arguments[_key4];return construct(Func,args)}}function addToSet(set,array){let transformCaseFunc=arguments.length>2&&arguments[2]!==void 0?arguments[2]:stringToLowerCase;if(setPrototypeOf)setPrototypeOf(set,null);if(!arrayIsArray(array))return set;let l=array.length;while(l--){let element=array[l];if(typeof element==="string"){const lcElement=transformCaseFunc(element);if(lcElement!==element){if(!isFrozen(array))array[l]=lcElement;element=lcElement}}set[element]=true}return set}function cleanArray(array){for(let index=0;index<array.length;index++)if(!objectHasOwnProperty(array,index))array[index]=null;return array}function clone(object){const newObject=create(null);for(const _ref2 of entries(object)){var _ref3=_slicedToArray(_ref2,2);const property=_ref3[0];const value=_ref3[1];if(objectHasOwnProperty(object,property)){if(arrayIsArray(value))newObject[property]=cleanArray(value);else if(value&&typeof value==="object"&&value.constructor===Object)newObject[property]=clone(value);else newObject[property]=value}}return newObject}function stringifyValue(value){switch(typeof value){case"string":return value;case"number":return numberToString(value);case"boolean":return booleanToString(value);case"bigint":return bigintToString?bigintToString(value):"0";case"symbol":return symbolToString?symbolToString(value):"Symbol()";case"undefined":return objectToString(value);case"function":case"object":{if(value===null)return objectToString(value);const valueAsRecord=value;const valueToString=lookupGetter(valueAsRecord,"toString");if(typeof valueToString==="function"){const stringified=valueToString(valueAsRecord);return typeof stringified==="string"?stringified:objectToString(stringified)}return objectToString(value)}default:return objectToString(value)}}function lookupGetter(object,prop){while(object!==null){const desc=getOwnPropertyDescriptor(object,prop);if(desc){if(desc.get)return unapply(desc.get);if(typeof desc.value==="function")return unapply(desc.value)}object=getPrototypeOf(object)}function fallbackValue(){return null}return fallbackValue}function isRegex(value){try{regExpTest(value,"");return true}catch(_unused){return false}}const html$1=freeze(["a","abbr","acronym","address","area","article","aside","audio","b","bdi","bdo","big","blink","blockquote","body","br","button","canvas","caption","center","cite","code","col","colgroup","content","data","datalist","dd","decorator","del","details","dfn","dialog","dir","div","dl","dt","element","em","fieldset","figcaption","figure","font","footer","form","h1","h2","h3","h4","h5","h6","head","header","hgroup","hr","html","i","img","input","ins","kbd","label","legend","li","main","map","mark","marquee","menu","menuitem","meter","nav","nobr","ol","optgroup","option","output","p","picture","pre","progress","q","rp","rt","ruby","s","samp","search","section","select","shadow","slot","small","source","spacer","span","strike","strong","style","sub","summary","sup","table","tbody","td","template","textarea","tfoot","th","thead","time","tr","track","tt","u","ul","var","video","wbr"]);const svg$1=freeze(["svg","a","altglyph","altglyphdef","altglyphitem","animatecolor","animatemotion","animatetransform","circle","clippath","defs","desc","ellipse","enterkeyhint","exportparts","filter","font","g","glyph","glyphref","hkern","image","inputmode","line","lineargradient","marker","mask","metadata","mpath","part","path","pattern","polygon","polyline","radialgradient","rect","stop","style","switch","symbol","text","textpath","title","tref","tspan","view","vkern"]);const svgFilters=freeze(["feBlend","feColorMatrix","feComponentTransfer","feComposite","feConvolveMatrix","feDiffuseLighting","feDisplacementMap","feDistantLight","feDropShadow","feFlood","feFuncA","feFuncB","feFuncG","feFuncR","feGaussianBlur","feImage","feMerge","feMergeNode","feMorphology","feOffset","fePointLight","feSpecularLighting","feSpotLight","feTile","feTurbulence"]);const svgDisallowed=freeze(["animate","color-profile","cursor","discard","font-face","font-face-format","font-face-name","font-face-src","font-face-uri","foreignobject","hatch","hatchpath","mesh","meshgradient","meshpatch","meshrow","missing-glyph","script","set","solidcolor","unknown","use"]);const mathMl$1=freeze(["math","menclose","merror","mfenced","mfrac","mglyph","mi","mlabeledtr","mmultiscripts","mn","mo","mover","mpadded","mphantom","mroot","mrow","ms","mspace","msqrt","mstyle","msub","msup","msubsup","mtable","mtd","mtext","mtr","munder","munderover","mprescripts"]);const mathMlDisallowed=freeze(["maction","maligngroup","malignmark","mlongdiv","mscarries","mscarry","msgroup","mstack","msline","msrow","semantics","annotation","annotation-xml","mprescripts","none"]);const text=freeze(["#text"]);const html=freeze(["accept","action","align","alt","autocapitalize","autocomplete","autopictureinpicture","autoplay","background","bgcolor","border","capture","cellpadding","cellspacing","checked","cite","class","clear","color","cols","colspan","command","commandfor","controls","controlslist","coords","crossorigin","datetime","decoding","default","dir","disabled","disablepictureinpicture","disableremoteplayback","download","draggable","enctype","enterkeyhint","exportparts","face","for","headers","height","hidden","high","href","hreflang","id","inert","inputmode","integrity","ismap","kind","label","lang","list","loading","loop","low","max","maxlength","media","method","min","minlength","multiple","muted","name","nonce","noshade","novalidate","nowrap","open","optimum","part","pattern","placeholder","playsinline","popover","popovertarget","popovertargetaction","poster","preload","pubdate","radiogroup","readonly","rel","required","rev","reversed","role","rows","rowspan","spellcheck","scope","selected","shape","size","sizes","slot","span","srclang","start","src","srcset","step","style","summary","tabindex","title","translate","type","usemap","valign","value","width","wrap","xmlns"]);const svg=freeze(["accent-height","accumulate","additive","alignment-baseline","amplitude","ascent","attributename","attributetype","azimuth","basefrequency","baseline-shift","begin","bias","by","class","clip","clippathunits","clip-path","clip-rule","color","color-interpolation","color-interpolation-filters","color-profile","color-rendering","cx","cy","d","dx","dy","diffuseconstant","direction","display","divisor","dominant-baseline","dur","edgemode","elevation","end","exponent","fill","fill-opacity","fill-rule","filter","filterunits","flood-color","flood-opacity","font-family","font-size","font-size-adjust","font-stretch","font-style","font-variant","font-weight","fx","fy","g1","g2","glyph-name","glyphref","gradientunits","gradienttransform","height","href","id","image-rendering","in","in2","intercept","k","k1","k2","k3","k4","kerning","keypoints","keysplines","keytimes","lang","lengthadjust","letter-spacing","kernelmatrix","kernelunitlength","lighting-color","local","marker-end","marker-mid","marker-start","markerheight","markerunits","markerwidth","maskcontentunits","maskunits","max","mask","mask-type","media","method","mode","min","name","numoctaves","offset","operator","opacity","order","orient","orientation","origin","overflow","paint-order","path","pathlength","patterncontentunits","patterntransform","patternunits","pointer-events","points","preservealpha","preserveaspectratio","primitiveunits","r","rx","ry","radius","refx","refy","repeatcount","repeatdur","restart","result","rotate","scale","seed","shape-rendering","slope","specularconstant","specularexponent","spreadmethod","startoffset","stddeviation","stitchtiles","stop-color","stop-opacity","stroke-dasharray","stroke-dashoffset","stroke-linecap","stroke-linejoin","stroke-miterlimit","stroke-opacity","stroke","stroke-width","style","surfacescale","systemlanguage","tabindex","tablevalues","targetx","targety","transform","transform-origin","text-anchor","text-decoration","text-orientation","text-rendering","textlength","type","u1","u2","unicode","values","vector-effect","viewbox","visibility","version","vert-adv-y","vert-origin-x","vert-origin-y","width","word-spacing","wrap","writing-mode","xchannelselector","ychannelselector","x","x1","x2","xmlns","y","y1","y2","z","zoomandpan"]);const mathMl=freeze(["accent","accentunder","align","bevelled","close","columnalign","columnlines","columnspacing","columnspan","denomalign","depth","dir","display","displaystyle","encoding","fence","frame","height","href","id","largeop","length","linethickness","lquote","lspace","mathbackground","mathcolor","mathsize","mathvariant","maxsize","minsize","movablelimits","notation","numalign","open","rowalign","rowlines","rowspacing","rowspan","rspace","rquote","scriptlevel","scriptminsize","scriptsizemultiplier","selection","separator","separators","stretchy","subscriptshift","supscriptshift","symmetric","voffset","width","xmlns"]);const xml=freeze(["xlink:href","xml:id","xlink:title","xml:space","xmlns:xlink"]);const MUSTACHE_EXPR=seal(/{{[\w\W]*|^[\w\W]*}}/g);const ERB_EXPR=seal(/<%[\w\W]*|^[\w\W]*%>/g);const TMPLIT_EXPR=seal(/\${[\w\W]*/g);const DATA_ATTR=seal(/^data-[\-\w.\u00B7-\uFFFF]+$/);const ARIA_ATTR=seal(/^aria-[\-\w]+$/);const IS_ALLOWED_URI=seal(/^(?:(?:(?:f|ht)tps?|mailto|tel|callto|sms|cid|xmpp|matrix):|[^a-z]|[a-z+.\-]+(?:[^a-z+.\-:]|$))/i);const IS_SCRIPT_OR_DATA=seal(/^(?:\w+script|data):/i);const ATTR_WHITESPACE=seal(/[\u0000-\u0020\u00A0\u1680\u180E\u2000-\u2029\u205F\u3000]/g);const DOCTYPE_NAME=seal(/^html$/i);const CUSTOM_ELEMENT=seal(/^[a-z][.\w]*(-[.\w]+)+$/i);const ELEMENT_MARKUP_PROBE=seal(/<[/\w!]/g);const COMMENT_MARKUP_PROBE=seal(/<[/\w]/g);const FALLBACK_TAG_CLOSE=seal(/<\/no(script|embed|frames)/i);const SELF_CLOSING_TAG=seal(/\/>/i);const NODE_TYPE={element:1,attribute:2,text:3,cdataSection:4,entityReference:5,entityNode:6,processingInstruction:7,comment:8,document:9,documentType:10,documentFragment:11,notation:12};const LITERAL_TEXT_ELEMENT_NAMES=["style","script","xmp","iframe","noembed","noframes","plaintext","noscript"];const LITERAL_TEXT_ELEMENTS=freeze(addToSet({},LITERAL_TEXT_ELEMENT_NAMES));const LITERAL_TEXT_CLOSE=(function(){const map={};arrayForEach(LITERAL_TEXT_ELEMENT_NAMES,name=>{map[name]=seal(new RegExp("</"+name+"(?=[\\t\\n\\f\\r />])","i"))});return freeze(map)})();const getGlobal=function getGlobal2(){return typeof window==="undefined"?null:window};const _createTrustedTypesPolicy=function _createTrustedTypesPolicy2(trustedTypes,purifyHostElement){if(typeof trustedTypes!=="object"||typeof trustedTypes.createPolicy!=="function")return null;let suffix=null;const ATTR_NAME="data-tt-policy-suffix";if(purifyHostElement&&purifyHostElement.hasAttribute(ATTR_NAME))suffix=purifyHostElement.getAttribute(ATTR_NAME);const policyName="dompurify"+(suffix?"#"+suffix:"");try{return trustedTypes.createPolicy(policyName,{createHTML(html2){return html2},createScriptURL(scriptUrl){return scriptUrl}})}catch(_){console.warn("TrustedTypes policy "+policyName+" could not be created.");return null}};const _createHooksMap=function _createHooksMap2(){return{afterSanitizeAttributes:[],afterSanitizeElements:[],afterSanitizeShadowDOM:[],beforeSanitizeAttributes:[],beforeSanitizeElements:[],beforeSanitizeShadowDOM:[],uponSanitizeAttribute:[],uponSanitizeElement:[],uponSanitizeShadowNode:[]}};const _resolveSetOption=function _resolveSetOption2(cfg,key,fallback,options){return objectHasOwnProperty(cfg,key)&&arrayIsArray(cfg[key])?addToSet(options.base?clone(options.base):{},cfg[key],options.transform):fallback};const _resolveObjectOption=function _resolveObjectOption2(cfg,key,makeFallback){const value=objectHasOwnProperty(cfg,key)?cfg[key]:void 0;return value&&typeof value==="object"?clone(value):makeFallback()};function createDOMPurify(){let window2=arguments.length>0&&arguments[0]!==void 0?arguments[0]:getGlobal();const DOMPurify=root2=>createDOMPurify(root2);DOMPurify.version="3.4.16";DOMPurify.removed=[];if(!window2||!window2.document||window2.document.nodeType!==NODE_TYPE.document||!window2.Element){DOMPurify.isSupported=false;return DOMPurify}let document2=window2.document;const originalDocument=document2;const currentScript=originalDocument.currentScript;window2.DocumentFragment;const HTMLTemplateElement=window2.HTMLTemplateElement,Node2=window2.Node,Element2=window2.Element,NodeFilter2=window2.NodeFilter;window2.NamedNodeMap===void 0&&(window2.NamedNodeMap||window2.MozNamedAttrMap);window2.HTMLFormElement;const DOMParser2=window2.DOMParser,trustedTypes=window2.trustedTypes;const ElementPrototype=Element2.prototype;const cloneNode=lookupGetter(ElementPrototype,"cloneNode");const remove=lookupGetter(ElementPrototype,"remove");const removeAttributeNode=lookupGetter(ElementPrototype,"removeAttributeNode");const getNextSibling=lookupGetter(ElementPrototype,"nextSibling");const getChildNodes=lookupGetter(ElementPrototype,"childNodes");const getParentNode=lookupGetter(ElementPrototype,"parentNode");const getShadowRoot=lookupGetter(ElementPrototype,"shadowRoot");const getAttributes=lookupGetter(ElementPrototype,"attributes");const getNodeType=Node2&&Node2.prototype?lookupGetter(Node2.prototype,"nodeType"):null;const getNodeName=Node2&&Node2.prototype?lookupGetter(Node2.prototype,"nodeName"):null;const getOwnerDocument=Node2&&Node2.prototype?lookupGetter(Node2.prototype,"ownerDocument"):null;const _readNodeType=function _readNodeType2(node){return getNodeType?getNodeType(node):node.nodeType};const _readNodeName=function _readNodeName2(node){return getNodeName?getNodeName(node):node.nodeName};if(typeof HTMLTemplateElement==="function"){const template=document2.createElement("template");if(template.content&&template.content.ownerDocument)document2=template.content.ownerDocument}let trustedTypesPolicy;let emptyHTML="";let defaultTrustedTypesPolicy;let defaultTrustedTypesPolicyResolved=false;let IN_TRUSTED_TYPES_POLICY=0;const _assertNotInTrustedTypesPolicy=function _assertNotInTrustedTypesPolicy2(){if(IN_TRUSTED_TYPES_POLICY>0)throw typeErrorCreate('A configured TRUSTED_TYPES_POLICY callback (createHTML or createScriptURL) must not call DOMPurify.sanitize, as that causes infinite recursion. Do not pass a policy whose callbacks wrap DOMPurify as TRUSTED_TYPES_POLICY; see the "DOMPurify and Trusted Types" section of the README.')};const _createTrustedHTML=function _createTrustedHTML2(html2){_assertNotInTrustedTypesPolicy();IN_TRUSTED_TYPES_POLICY++;try{return trustedTypesPolicy.createHTML(html2)}finally{IN_TRUSTED_TYPES_POLICY--}};const _createTrustedScriptURL=function _createTrustedScriptURL2(scriptUrl){_assertNotInTrustedTypesPolicy();IN_TRUSTED_TYPES_POLICY++;try{return trustedTypesPolicy.createScriptURL(scriptUrl)}finally{IN_TRUSTED_TYPES_POLICY--}};const _getDefaultTrustedTypesPolicy=function _getDefaultTrustedTypesPolicy2(){if(!defaultTrustedTypesPolicyResolved){defaultTrustedTypesPolicy=_createTrustedTypesPolicy(trustedTypes,currentScript);defaultTrustedTypesPolicyResolved=true}return defaultTrustedTypesPolicy};const _document=document2,implementation=_document.implementation,createNodeIterator=_document.createNodeIterator,createDocumentFragment=_document.createDocumentFragment,getElementsByTagName=_document.getElementsByTagName;const importNode=originalDocument.importNode;let hooks=_createHooksMap();DOMPurify.isSupported=typeof entries==="function"&&typeof getParentNode==="function"&&implementation&&implementation.createHTMLDocument!==void 0;const MUSTACHE_EXPR$1=MUSTACHE_EXPR,ERB_EXPR$1=ERB_EXPR,TMPLIT_EXPR$1=TMPLIT_EXPR,DATA_ATTR$1=DATA_ATTR,ARIA_ATTR$1=ARIA_ATTR,IS_SCRIPT_OR_DATA$1=IS_SCRIPT_OR_DATA,ATTR_WHITESPACE$1=ATTR_WHITESPACE,CUSTOM_ELEMENT$1=CUSTOM_ELEMENT;let IS_ALLOWED_URI$1=IS_ALLOWED_URI;let ALLOWED_TAGS2=null;const DEFAULT_ALLOWED_TAGS=addToSet({},[...html$1,...svg$1,...svgFilters,...mathMl$1,...text]);let ALLOWED_ATTR2=null;const DEFAULT_ALLOWED_ATTR=addToSet({},[...html,...svg,...mathMl,...xml]);let CUSTOM_ELEMENT_HANDLING=Object.seal(create(null,{tagNameCheck:{writable:true,configurable:false,enumerable:true,value:null},attributeNameCheck:{writable:true,configurable:false,enumerable:true,value:null},allowCustomizedBuiltInElements:{writable:true,configurable:false,enumerable:true,value:false}}));let FORBID_TAGS=null;let FORBID_ATTR=null;const EXTRA_ELEMENT_HANDLING=Object.seal(create(null,{tagCheck:{writable:true,configurable:false,enumerable:true,value:null},attributeCheck:{writable:true,configurable:false,enumerable:true,value:null}}));let ALLOW_ARIA_ATTR=true;let ALLOW_DATA_ATTR=true;let ALLOW_UNKNOWN_PROTOCOLS=false;let ALLOW_SELF_CLOSE_IN_ATTR=true;let SAFE_FOR_TEMPLATES=false;let SAFE_FOR_XML=true;let WHOLE_DOCUMENT=false;let SET_CONFIG=false;let SET_CONFIG_ALLOWED_TAGS=null;let SET_CONFIG_ALLOWED_ATTR=null;let FORCE_BODY=false;let RETURN_DOM=false;let RETURN_DOM_FRAGMENT=false;let RETURN_TRUSTED_TYPE=false;let SANITIZE_DOM=true;let SANITIZE_NAMED_PROPS=false;const SANITIZE_NAMED_PROPS_PREFIX="user-content-";let KEEP_CONTENT=true;let IN_PLACE=false;let USE_PROFILES={};let FORBID_CONTENTS=null;const DEFAULT_FORBID_CONTENTS=addToSet({},["annotation-xml","audio","colgroup","desc","foreignobject","head","iframe","math","mi","mn","mo","ms","mtext","noembed","noframes","noscript","plaintext","script","selectedcontent","style","svg","template","thead","title","video","xmp"]);let DATA_URI_TAGS=null;const DEFAULT_DATA_URI_TAGS=addToSet({},["audio","video","img","source","image","track"]);let URI_SAFE_ATTRIBUTES=null;const DEFAULT_URI_SAFE_ATTRIBUTES=addToSet({},["alt","class","for","id","label","name","pattern","placeholder","role","summary","title","value","style","xmlns"]);const MATHML_NAMESPACE="http://www.w3.org/1998/Math/MathML";const SVG_NAMESPACE="http://www.w3.org/2000/svg";const HTML_NAMESPACE="http://www.w3.org/1999/xhtml";let NAMESPACE=HTML_NAMESPACE;let IS_EMPTY_INPUT=false;let ALLOWED_NAMESPACES=null;const DEFAULT_ALLOWED_NAMESPACES=addToSet({},[MATHML_NAMESPACE,SVG_NAMESPACE,HTML_NAMESPACE],stringToString);const DEFAULT_MATHML_TEXT_INTEGRATION_POINTS=freeze(["mi","mo","mn","ms","mtext"]);let MATHML_TEXT_INTEGRATION_POINTS=addToSet({},DEFAULT_MATHML_TEXT_INTEGRATION_POINTS);const DEFAULT_HTML_INTEGRATION_POINTS=freeze(["annotation-xml"]);let HTML_INTEGRATION_POINTS=addToSet({},DEFAULT_HTML_INTEGRATION_POINTS);const COMMON_SVG_AND_HTML_ELEMENTS=addToSet({},["title","style","font","a","script"]);let PARSER_MEDIA_TYPE=null;const SUPPORTED_PARSER_MEDIA_TYPES=["application/xhtml+xml","text/html"];const DEFAULT_PARSER_MEDIA_TYPE="text/html";let transformCaseFunc=null;let CONFIG=null;const formElement=document2.createElement("form");const isRegexOrFunction=function isRegexOrFunction2(testValue){return testValue instanceof RegExp||testValue instanceof Function};const _parseConfig=function _parseConfig2(){let cfg=arguments.length>0&&arguments[0]!==void 0?arguments[0]:{};if(CONFIG&&CONFIG===cfg)return;if(!cfg||typeof cfg!=="object")cfg={};cfg=clone(cfg);PARSER_MEDIA_TYPE=SUPPORTED_PARSER_MEDIA_TYPES.indexOf(cfg.PARSER_MEDIA_TYPE)===-1?DEFAULT_PARSER_MEDIA_TYPE:cfg.PARSER_MEDIA_TYPE;transformCaseFunc=PARSER_MEDIA_TYPE==="application/xhtml+xml"?stringToString:stringToLowerCase;ALLOWED_TAGS2=_resolveSetOption(cfg,"ALLOWED_TAGS",DEFAULT_ALLOWED_TAGS,{transform:transformCaseFunc});ALLOWED_ATTR2=_resolveSetOption(cfg,"ALLOWED_ATTR",DEFAULT_ALLOWED_ATTR,{transform:transformCaseFunc});ALLOWED_NAMESPACES=_resolveSetOption(cfg,"ALLOWED_NAMESPACES",DEFAULT_ALLOWED_NAMESPACES,{transform:stringToString});URI_SAFE_ATTRIBUTES=_resolveSetOption(cfg,"ADD_URI_SAFE_ATTR",DEFAULT_URI_SAFE_ATTRIBUTES,{transform:transformCaseFunc,base:DEFAULT_URI_SAFE_ATTRIBUTES});DATA_URI_TAGS=_resolveSetOption(cfg,"ADD_DATA_URI_TAGS",DEFAULT_DATA_URI_TAGS,{transform:transformCaseFunc,base:DEFAULT_DATA_URI_TAGS});FORBID_CONTENTS=_resolveSetOption(cfg,"FORBID_CONTENTS",DEFAULT_FORBID_CONTENTS,{transform:transformCaseFunc});FORBID_TAGS=_resolveSetOption(cfg,"FORBID_TAGS",clone({}),{transform:transformCaseFunc});FORBID_ATTR=_resolveSetOption(cfg,"FORBID_ATTR",clone({}),{transform:transformCaseFunc});USE_PROFILES=objectHasOwnProperty(cfg,"USE_PROFILES")?cfg.USE_PROFILES&&typeof cfg.USE_PROFILES==="object"?clone(cfg.USE_PROFILES):cfg.USE_PROFILES:false;ALLOW_ARIA_ATTR=cfg.ALLOW_ARIA_ATTR!==false;ALLOW_DATA_ATTR=cfg.ALLOW_DATA_ATTR!==false;ALLOW_UNKNOWN_PROTOCOLS=cfg.ALLOW_UNKNOWN_PROTOCOLS||false;ALLOW_SELF_CLOSE_IN_ATTR=cfg.ALLOW_SELF_CLOSE_IN_ATTR!==false;SAFE_FOR_TEMPLATES=cfg.SAFE_FOR_TEMPLATES||false;SAFE_FOR_XML=cfg.SAFE_FOR_XML!==false;WHOLE_DOCUMENT=cfg.WHOLE_DOCUMENT||false;RETURN_DOM=cfg.RETURN_DOM||false;RETURN_DOM_FRAGMENT=cfg.RETURN_DOM_FRAGMENT||false;RETURN_TRUSTED_TYPE=cfg.RETURN_TRUSTED_TYPE||false;FORCE_BODY=cfg.FORCE_BODY||false;SANITIZE_DOM=cfg.SANITIZE_DOM!==false;SANITIZE_NAMED_PROPS=cfg.SANITIZE_NAMED_PROPS||false;KEEP_CONTENT=cfg.KEEP_CONTENT!==false;IN_PLACE=cfg.IN_PLACE||false;IS_ALLOWED_URI$1=isRegex(cfg.ALLOWED_URI_REGEXP)?cfg.ALLOWED_URI_REGEXP:IS_ALLOWED_URI;NAMESPACE=typeof cfg.NAMESPACE==="string"?cfg.NAMESPACE:HTML_NAMESPACE;MATHML_TEXT_INTEGRATION_POINTS=_resolveObjectOption(cfg,"MATHML_TEXT_INTEGRATION_POINTS",()=>addToSet({},DEFAULT_MATHML_TEXT_INTEGRATION_POINTS));HTML_INTEGRATION_POINTS=_resolveObjectOption(cfg,"HTML_INTEGRATION_POINTS",()=>addToSet({},DEFAULT_HTML_INTEGRATION_POINTS));const customElementHandling=_resolveObjectOption(cfg,"CUSTOM_ELEMENT_HANDLING",()=>create(null));CUSTOM_ELEMENT_HANDLING=create(null);if(objectHasOwnProperty(customElementHandling,"tagNameCheck")&&isRegexOrFunction(customElementHandling.tagNameCheck))CUSTOM_ELEMENT_HANDLING.tagNameCheck=customElementHandling.tagNameCheck;if(objectHasOwnProperty(customElementHandling,"attributeNameCheck")&&isRegexOrFunction(customElementHandling.attributeNameCheck))CUSTOM_ELEMENT_HANDLING.attributeNameCheck=customElementHandling.attributeNameCheck;if(objectHasOwnProperty(customElementHandling,"allowCustomizedBuiltInElements")&&typeof customElementHandling.allowCustomizedBuiltInElements==="boolean")CUSTOM_ELEMENT_HANDLING.allowCustomizedBuiltInElements=customElementHandling.allowCustomizedBuiltInElements;seal(CUSTOM_ELEMENT_HANDLING);if(SAFE_FOR_TEMPLATES)ALLOW_DATA_ATTR=false;if(RETURN_DOM_FRAGMENT)RETURN_DOM=true;if(USE_PROFILES){ALLOWED_TAGS2=addToSet({},text);ALLOWED_ATTR2=create(null);if(USE_PROFILES.html===true){addToSet(ALLOWED_TAGS2,html$1);addToSet(ALLOWED_ATTR2,html)}if(USE_PROFILES.svg===true){addToSet(ALLOWED_TAGS2,svg$1);addToSet(ALLOWED_ATTR2,svg);addToSet(ALLOWED_ATTR2,xml)}if(USE_PROFILES.svgFilters===true){addToSet(ALLOWED_TAGS2,svgFilters);addToSet(ALLOWED_ATTR2,svg);addToSet(ALLOWED_ATTR2,xml)}if(USE_PROFILES.mathMl===true){addToSet(ALLOWED_TAGS2,mathMl$1);addToSet(ALLOWED_ATTR2,mathMl);addToSet(ALLOWED_ATTR2,xml)}}EXTRA_ELEMENT_HANDLING.tagCheck=null;EXTRA_ELEMENT_HANDLING.attributeCheck=null;if(objectHasOwnProperty(cfg,"ADD_TAGS")){if(typeof cfg.ADD_TAGS==="function")EXTRA_ELEMENT_HANDLING.tagCheck=cfg.ADD_TAGS;else if(arrayIsArray(cfg.ADD_TAGS)){if(ALLOWED_TAGS2===DEFAULT_ALLOWED_TAGS)ALLOWED_TAGS2=clone(ALLOWED_TAGS2);addToSet(ALLOWED_TAGS2,cfg.ADD_TAGS,transformCaseFunc)}}if(objectHasOwnProperty(cfg,"ADD_ATTR")){if(typeof cfg.ADD_ATTR==="function")EXTRA_ELEMENT_HANDLING.attributeCheck=cfg.ADD_ATTR;else if(arrayIsArray(cfg.ADD_ATTR)){if(ALLOWED_ATTR2===DEFAULT_ALLOWED_ATTR)ALLOWED_ATTR2=clone(ALLOWED_ATTR2);addToSet(ALLOWED_ATTR2,cfg.ADD_ATTR,transformCaseFunc)}}if(objectHasOwnProperty(cfg,"ADD_FORBID_CONTENTS")&&arrayIsArray(cfg.ADD_FORBID_CONTENTS)){if(FORBID_CONTENTS===DEFAULT_FORBID_CONTENTS)FORBID_CONTENTS=clone(FORBID_CONTENTS);addToSet(FORBID_CONTENTS,cfg.ADD_FORBID_CONTENTS,transformCaseFunc)}if(KEEP_CONTENT)ALLOWED_TAGS2["#text"]=true;if(WHOLE_DOCUMENT)addToSet(ALLOWED_TAGS2,["html","head","body"]);if(ALLOWED_TAGS2.table){addToSet(ALLOWED_TAGS2,["tbody"]);delete FORBID_TAGS.tbody}if(cfg.TRUSTED_TYPES_POLICY){if(typeof cfg.TRUSTED_TYPES_POLICY.createHTML!=="function")throw typeErrorCreate('TRUSTED_TYPES_POLICY configuration option must provide a "createHTML" hook.');if(typeof cfg.TRUSTED_TYPES_POLICY.createScriptURL!=="function")throw typeErrorCreate('TRUSTED_TYPES_POLICY configuration option must provide a "createScriptURL" hook.');const previousTrustedTypesPolicy=trustedTypesPolicy;trustedTypesPolicy=cfg.TRUSTED_TYPES_POLICY;try{emptyHTML=_createTrustedHTML("")}catch(error){trustedTypesPolicy=previousTrustedTypesPolicy;throw error}}else if(cfg.TRUSTED_TYPES_POLICY===null){trustedTypesPolicy=void 0;emptyHTML=""}else{if(trustedTypesPolicy===void 0)trustedTypesPolicy=_getDefaultTrustedTypesPolicy();if(trustedTypesPolicy&&typeof emptyHTML==="string")emptyHTML=_createTrustedHTML("")}if(freeze)freeze(cfg);CONFIG=cfg};const ALL_SVG_TAGS=addToSet({},[...svg$1,...svgFilters,...svgDisallowed]);const ALL_MATHML_TAGS=addToSet({},[...mathMl$1,...mathMlDisallowed]);const _checkSvgNamespace=function _checkSvgNamespace2(tagName,parent,parentTagName){if(parent.namespaceURI===HTML_NAMESPACE)return tagName==="svg";if(parent.namespaceURI===MATHML_NAMESPACE)return tagName==="svg"&&(parentTagName==="annotation-xml"||MATHML_TEXT_INTEGRATION_POINTS[parentTagName]);return Boolean(ALL_SVG_TAGS[tagName])};const _checkMathMlNamespace=function _checkMathMlNamespace2(tagName,parent,parentTagName){if(parent.namespaceURI===HTML_NAMESPACE)return tagName==="math";if(parent.namespaceURI===SVG_NAMESPACE)return tagName==="math"&&HTML_INTEGRATION_POINTS[parentTagName];return Boolean(ALL_MATHML_TAGS[tagName])};const _checkHtmlNamespace=function _checkHtmlNamespace2(tagName,parent,parentTagName){if(parent.namespaceURI===SVG_NAMESPACE&&!HTML_INTEGRATION_POINTS[parentTagName])return false;if(parent.namespaceURI===MATHML_NAMESPACE&&!MATHML_TEXT_INTEGRATION_POINTS[parentTagName])return false;return!ALL_MATHML_TAGS[tagName]&&(COMMON_SVG_AND_HTML_ELEMENTS[tagName]||!ALL_SVG_TAGS[tagName])};const _checkValidNamespace=function _checkValidNamespace2(element){let parent=getParentNode(element);if(!parent||!parent.tagName)parent={namespaceURI:NAMESPACE,tagName:"template"};const tagName=stringToLowerCase(element.tagName);const parentTagName=stringToLowerCase(parent.tagName);if(!ALLOWED_NAMESPACES[element.namespaceURI])return false;if(element.namespaceURI===SVG_NAMESPACE)return _checkSvgNamespace(tagName,parent,parentTagName);if(element.namespaceURI===MATHML_NAMESPACE)return _checkMathMlNamespace(tagName,parent,parentTagName);if(element.namespaceURI===HTML_NAMESPACE)return _checkHtmlNamespace(tagName,parent,parentTagName);if(PARSER_MEDIA_TYPE==="application/xhtml+xml"&&ALLOWED_NAMESPACES[element.namespaceURI])return true;return false};const _forceRemove=function _forceRemove2(node){arrayPush(DOMPurify.removed,{element:node});try{getParentNode(node).removeChild(node)}catch(_){remove(node);if(!getParentNode(node))throw typeErrorCreate("a node selected for removal could not be detached from its tree and cannot be safely returned; refusing to sanitize in place")}};const _stripAttributeNode=function _stripAttributeNode2(element,attribute,name){try{removeAttributeNode(element,attribute)}catch(_){try{element.removeAttribute(name)}catch(_2){}}};const _neutralizeRoot=function _neutralizeRoot2(root2){_neutralizeSubtree(root2);const childNodes=getChildNodes(root2);if(childNodes){const snapshot=[];arrayForEach(childNodes,child=>{arrayPush(snapshot,child)});arrayForEach(snapshot,child=>{try{remove(child)}catch(_){}})}const attributes=getAttributes(root2);if(attributes)for(let i=attributes.length-1;i>=0;--i){const attribute=attributes[i];const name=attribute&&attribute.name;if(typeof name==="string")_stripAttributeNode(root2,attribute,name)}};const _removeAttribute=function _removeAttribute2(name,element,attr){if(!attr)try{attr=element.getAttributeNode(name)}catch(_){attr=null}arrayPush(DOMPurify.removed,{attribute:attr||null,from:element});try{if(attr)removeAttributeNode(element,attr);else element.removeAttribute(name)}catch(_){try{element.removeAttribute(name)}catch(_2){}}if(name==="is"){if(RETURN_DOM||RETURN_DOM_FRAGMENT)try{_forceRemove(element)}catch(_){}else try{element.setAttribute(name,"")}catch(_){}}};const _stripDisallowedAttributes=function _stripDisallowedAttributes2(element){const attributes=getAttributes(element);if(!attributes)return;for(let i=attributes.length-1;i>=0;--i){const attribute=attributes[i];const name=attribute&&attribute.name;if(typeof name!=="string"||ALLOWED_ATTR2[transformCaseFunc(name)])continue;_stripAttributeNode(element,attribute,name)}};const _neutralizeSubtree=function _neutralizeSubtree2(root2){const stack=[root2];while(stack.length>0){const node=stack.pop();if(_readNodeType(node)===NODE_TYPE.element)_stripDisallowedAttributes(node);const childNodes=getChildNodes(node);if(childNodes)for(let i=childNodes.length-1;i>=0;--i)stack.push(childNodes[i])}};const _isPatchLinkageAttribute=function _isPatchLinkageAttribute2(lcName,lcTag){if(!SAFE_FOR_XML)return false;if(lcName==="patchsrc")return true;return lcName==="for"&&lcTag!=="label"&&lcTag!=="output"};const _neutralizePatchLinkage=function _neutralizePatchLinkage2(root2){if(!SAFE_FOR_XML)return;const stack=[root2];while(stack.length>0){const node=stack.pop();const nodeType=_readNodeType(node);if(nodeType===NODE_TYPE.processingInstruction||nodeType===NODE_TYPE.comment&&regExpTest(COMMENT_MARKUP_PROBE,node.data)){try{remove(node)}catch(_){}continue}if(nodeType===NODE_TYPE.element){const element=node;const lcTag=transformCaseFunc(_readNodeName(node));try{if(element.hasAttribute&&element.hasAttribute("patchsrc"))element.removeAttribute("patchsrc");if(element.hasAttribute&&element.hasAttribute("for")&&_isPatchLinkageAttribute("for",lcTag))element.removeAttribute("for")}catch(_){}}const childNodes=getChildNodes(node);if(childNodes)for(let i=childNodes.length-1;i>=0;--i)stack.push(childNodes[i])}};const _initDocument=function _initDocument2(dirty){let doc=null;let leadingWhitespace=null;if(FORCE_BODY)dirty="<remove></remove>"+dirty;else{const matches2=stringMatch(dirty,/^[\r\n\t ]+/);leadingWhitespace=matches2&&matches2[0]}if(PARSER_MEDIA_TYPE==="application/xhtml+xml"&&NAMESPACE===HTML_NAMESPACE)dirty='<html xmlns="http://www.w3.org/1999/xhtml"><head></head><body>'+dirty+"</body></html>";const dirtyPayload=trustedTypesPolicy?_createTrustedHTML(dirty):dirty;if(NAMESPACE===HTML_NAMESPACE)try{doc=new DOMParser2().parseFromString(dirtyPayload,PARSER_MEDIA_TYPE)}catch(_){}if(!doc||!doc.documentElement){doc=implementation.createDocument(NAMESPACE,"template",null);try{doc.documentElement.innerHTML=IS_EMPTY_INPUT?emptyHTML:dirtyPayload}catch(_){}}const body=doc.body||doc.documentElement;if(dirty&&leadingWhitespace)body.insertBefore(document2.createTextNode(leadingWhitespace),body.childNodes[0]||null);if(NAMESPACE===HTML_NAMESPACE)return getElementsByTagName.call(doc,WHOLE_DOCUMENT?"html":"body")[0];return WHOLE_DOCUMENT?doc.documentElement:body};const _createNodeIterator=function _createNodeIterator2(root2){const doc=getOwnerDocument?getOwnerDocument(root2):root2.ownerDocument;return createNodeIterator.call(doc||root2,root2,NodeFilter2.SHOW_ELEMENT|NodeFilter2.SHOW_COMMENT|NodeFilter2.SHOW_TEXT|NodeFilter2.SHOW_PROCESSING_INSTRUCTION|NodeFilter2.SHOW_CDATA_SECTION,null)};const _stripTemplateExpressions=function _stripTemplateExpressions2(value){value=stringReplace(value,MUSTACHE_EXPR$1," ");value=stringReplace(value,ERB_EXPR$1," ");value=stringReplace(value,TMPLIT_EXPR$1," ");return value};const _scrubTemplateExpressions2=function _scrubTemplateExpressions(node){var _node$querySelectorAl;node.normalize();const doc=getOwnerDocument?getOwnerDocument(node):node.ownerDocument;const walker=createNodeIterator.call(doc||node,node,NodeFilter2.SHOW_TEXT|NodeFilter2.SHOW_COMMENT|NodeFilter2.SHOW_CDATA_SECTION|NodeFilter2.SHOW_PROCESSING_INSTRUCTION,null);let currentNode=walker.nextNode();while(currentNode){currentNode.data=_stripTemplateExpressions(currentNode.data);currentNode=walker.nextNode()}const templates=(_node$querySelectorAl=node.querySelectorAll)===null||_node$querySelectorAl===void 0?void 0:_node$querySelectorAl.call(node,"template");if(templates)arrayForEach(templates,tmpl=>{if(_isDocumentFragment(tmpl.content))_scrubTemplateExpressions2(tmpl.content)})};const _isClobbered=function _isClobbered2(element){const realTagName=getNodeName?getNodeName(element):null;if(typeof realTagName!=="string")return false;if(transformCaseFunc(realTagName)!=="form")return false;return typeof element.nodeName!=="string"||typeof element.textContent!=="string"||typeof element.removeChild!=="function"||element.attributes!==getAttributes(element)||typeof element.removeAttribute!=="function"||typeof element.removeAttributeNode!=="function"||typeof element.getAttributeNode!=="function"||typeof element.setAttribute!=="function"||typeof element.namespaceURI!=="string"||typeof element.insertBefore!=="function"||typeof element.hasChildNodes!=="function"||element.nodeType!==getNodeType(element)||element.childNodes!==getChildNodes(element)};const _isDocumentFragment=function _isDocumentFragment2(value){if(!getNodeType||typeof value!=="object"||value===null)return false;try{return getNodeType(value)===NODE_TYPE.documentFragment}catch(_){return false}};const _isNode=function _isNode2(value){if(!getNodeType||typeof value!=="object"||value===null)return false;try{return typeof getNodeType(value)==="number"}catch(_){return false}};function _executeHooks(hooks2,currentNode,data){if(hooks2.length===0)return;arrayForEach(hooks2,hook=>{hook.call(DOMPurify,currentNode,data,CONFIG)})}const _isUnsafeNode=function _isUnsafeNode2(currentNode,tagName){if(SAFE_FOR_XML&&currentNode.hasChildNodes()&&!_isNode(currentNode.firstElementChild)&&regExpTest(ELEMENT_MARKUP_PROBE,currentNode.textContent)&&regExpTest(ELEMENT_MARKUP_PROBE,currentNode.innerHTML))return true;if(SAFE_FOR_XML&&currentNode.namespaceURI===HTML_NAMESPACE&&LITERAL_TEXT_ELEMENTS[tagName]&&(_isNode(currentNode.firstElementChild)||typeof currentNode.textContent==="string"&&regExpTest(LITERAL_TEXT_CLOSE[tagName],currentNode.textContent)))return true;if(currentNode.nodeType===NODE_TYPE.processingInstruction)return true;if(SAFE_FOR_XML&&currentNode.nodeType===NODE_TYPE.comment&&regExpTest(COMMENT_MARKUP_PROBE,currentNode.data))return true;return false};const _matchesNameCheck=function _matchesNameCheck2(check,name){if(check instanceof RegExp)return regExpTest(check,name);if(check instanceof Function){for(var _len=arguments.length,args=new Array(_len>2?_len-2:0),_key=2;_key<_len;_key++)args[_key-2]=arguments[_key];return Boolean(check(name,...args))}return false};const _sanitizeDisallowedNode=function _sanitizeDisallowedNode2(currentNode,tagName,root2){if(!FORBID_TAGS[tagName]&&_isBasicCustomElement(tagName)&&_matchesNameCheck(CUSTOM_ELEMENT_HANDLING.tagNameCheck,tagName))return false;if(KEEP_CONTENT&&!FORBID_CONTENTS[tagName]){const parentNode=getParentNode(currentNode);const childNodes=getChildNodes(currentNode);if(childNodes&&parentNode){const childCount=childNodes.length;for(let i=childCount-1;i>=0;--i){const hoisted=currentNode===root2?cloneNode(childNodes[i],true):childNodes[i];parentNode.insertBefore(hoisted,getNextSibling(currentNode))}}}_forceRemove(currentNode);return true};const _forkSharedAllowlist=function _forkSharedAllowlist2(hookList,set,defaultSet,setConfigSet){if(hookList.length===0)return set;return set===defaultSet||set===setConfigSet?clone(set):set};const _handleHookDetachedNode=function _handleHookDetachedNode2(currentNode,root2){if(currentNode===root2||getParentNode(currentNode)!==null)return false;if(IN_PLACE)_neutralizeSubtree(currentNode);return true};const _sanitizeElements=function _sanitizeElements2(currentNode,root2){_executeHooks(hooks.beforeSanitizeElements,currentNode,null);if(_handleHookDetachedNode(currentNode,root2))return true;if(_isClobbered(currentNode)){_forceRemove(currentNode);return true}const tagName=transformCaseFunc(_readNodeName(currentNode));ALLOWED_TAGS2=_forkSharedAllowlist(hooks.uponSanitizeElement,ALLOWED_TAGS2,DEFAULT_ALLOWED_TAGS,SET_CONFIG_ALLOWED_TAGS);_executeHooks(hooks.uponSanitizeElement,currentNode,{tagName,allowedTags:ALLOWED_TAGS2});if(_handleHookDetachedNode(currentNode,root2))return true;if(_isUnsafeNode(currentNode,tagName)){_forceRemove(currentNode);return true}if(FORBID_TAGS[tagName]||!(EXTRA_ELEMENT_HANDLING.tagCheck instanceof Function&&EXTRA_ELEMENT_HANDLING.tagCheck(tagName))&&!ALLOWED_TAGS2[tagName]){const removed=_sanitizeDisallowedNode(currentNode,tagName,root2);if(removed===false){_executeHooks(hooks.afterSanitizeElements,currentNode,null);if(_handleHookDetachedNode(currentNode,root2))return true}return removed}if(_readNodeType(currentNode)===NODE_TYPE.element&&!_checkValidNamespace(currentNode)){_forceRemove(currentNode);return true}if((tagName==="noscript"||tagName==="noembed"||tagName==="noframes")&&regExpTest(FALLBACK_TAG_CLOSE,currentNode.innerHTML)){_forceRemove(currentNode);return true}if(SAFE_FOR_TEMPLATES&&currentNode.nodeType===NODE_TYPE.text){const content=_stripTemplateExpressions(currentNode.textContent);if(currentNode.textContent!==content){arrayPush(DOMPurify.removed,{element:currentNode.cloneNode()});currentNode.textContent=content}}_executeHooks(hooks.afterSanitizeElements,currentNode,null);return _handleHookDetachedNode(currentNode,root2)};const _isValidAttribute=function _isValidAttribute2(lcTag,lcName,value){if(FORBID_ATTR[lcName])return false;if(_isPatchLinkageAttribute(lcName,lcTag))return false;if(SANITIZE_DOM&&(lcName==="id"||lcName==="name")&&(value in document2||value in formElement))return false;const nameIsPermitted=ALLOWED_ATTR2[lcName]||EXTRA_ELEMENT_HANDLING.attributeCheck instanceof Function&&EXTRA_ELEMENT_HANDLING.attributeCheck(lcName,lcTag);if(ALLOW_DATA_ATTR&&regExpTest(DATA_ATTR$1,lcName))return true;if(ALLOW_ARIA_ATTR&&regExpTest(ARIA_ATTR$1,lcName))return true;if(!nameIsPermitted)return _isBasicCustomElement(lcTag)&&_matchesNameCheck(CUSTOM_ELEMENT_HANDLING.tagNameCheck,lcTag)&&_matchesNameCheck(CUSTOM_ELEMENT_HANDLING.attributeNameCheck,lcName,lcTag)||lcName==="is"&&CUSTOM_ELEMENT_HANDLING.allowCustomizedBuiltInElements&&_matchesNameCheck(CUSTOM_ELEMENT_HANDLING.tagNameCheck,value);if(URI_SAFE_ATTRIBUTES[lcName])return true;if(regExpTest(IS_ALLOWED_URI$1,stringReplace(value,ATTR_WHITESPACE$1,"")))return true;if((lcName==="src"||lcName==="xlink:href"||lcName==="href")&&lcTag!=="script"&&stringIndexOf(value,"data:")===0&&DATA_URI_TAGS[lcTag])return true;if(ALLOW_UNKNOWN_PROTOCOLS&&!regExpTest(IS_SCRIPT_OR_DATA$1,stringReplace(value,ATTR_WHITESPACE$1,"")))return true;return!value};const RESERVED_CUSTOM_ELEMENT_NAMES=addToSet({},["annotation-xml","color-profile","font-face","font-face-format","font-face-name","font-face-src","font-face-uri","missing-glyph"]);const _isBasicCustomElement=function _isBasicCustomElement2(tagName){return!RESERVED_CUSTOM_ELEMENT_NAMES[stringToLowerCase(tagName)]&&regExpTest(CUSTOM_ELEMENT$1,tagName)};const _applyTrustedTypesToAttribute=function _applyTrustedTypesToAttribute2(lcTag,lcName,namespaceURI,value){if(trustedTypesPolicy&&typeof trustedTypes==="object"&&typeof trustedTypes.getAttributeType==="function"&&!namespaceURI)switch(trustedTypes.getAttributeType(lcTag,lcName)){case"TrustedHTML":return _createTrustedHTML(value);case"TrustedScriptURL":return _createTrustedScriptURL(value)}return value};const _setAttributeValue=function _setAttributeValue2(currentNode,name,namespaceURI,value){try{if(namespaceURI)currentNode.setAttributeNS(namespaceURI,name,value);else currentNode.setAttribute(name,value);if(_isClobbered(currentNode)){_forceRemove(currentNode);return false}return true}catch(_){_removeAttribute(name,currentNode);return false}};const _sanitizeAttributes=function _sanitizeAttributes2(currentNode,root2){_executeHooks(hooks.beforeSanitizeAttributes,currentNode,null);if(_handleHookDetachedNode(currentNode,root2))return;const attributes=currentNode.attributes;if(!attributes||_isClobbered(currentNode))return;ALLOWED_ATTR2=_forkSharedAllowlist(hooks.uponSanitizeAttribute,ALLOWED_ATTR2,DEFAULT_ALLOWED_ATTR,SET_CONFIG_ALLOWED_ATTR);const hookEvent={attrName:"",attrValue:"",keepAttr:true,allowedAttributes:ALLOWED_ATTR2,forceKeepAttr:void 0};let l=attributes.length;const lcTag=transformCaseFunc(currentNode.nodeName);while(l--){const attr=attributes[l];const name=attr.name,namespaceURI=attr.namespaceURI,attrValue=attr.value;const lcName=transformCaseFunc(name);const initValue=attrValue;let value=name==="value"?initValue:stringTrim(initValue);let recreatedNamedProp=false;hookEvent.attrName=lcName;hookEvent.attrValue=value;hookEvent.keepAttr=true;hookEvent.forceKeepAttr=void 0;_executeHooks(hooks.uponSanitizeAttribute,currentNode,hookEvent);value=hookEvent.attrValue;if(SANITIZE_NAMED_PROPS&&(lcName==="id"||lcName==="name")&&stringIndexOf(value,SANITIZE_NAMED_PROPS_PREFIX)!==0){_removeAttribute(name,currentNode,attr);value=SANITIZE_NAMED_PROPS_PREFIX+value;recreatedNamedProp=true}if(SAFE_FOR_XML&&regExpTest(/((--!?|])>)|<\/(style|script|title|xmp|textarea|noscript|iframe|noembed|noframes)/i,value)){_removeAttribute(name,currentNode,attr);continue}if(lcName==="attributename"&&stringMatch(value,"href")){_removeAttribute(name,currentNode,attr);continue}if(hookEvent.forceKeepAttr)continue;if(!hookEvent.keepAttr){_removeAttribute(name,currentNode,attr);continue}if(!ALLOW_SELF_CLOSE_IN_ATTR&&regExpTest(SELF_CLOSING_TAG,value)){_removeAttribute(name,currentNode,attr);continue}if(SAFE_FOR_TEMPLATES)value=_stripTemplateExpressions(value);if(!_isValidAttribute(lcTag,lcName,value)){_removeAttribute(name,currentNode,attr);continue}value=_applyTrustedTypesToAttribute(lcTag,lcName,namespaceURI,value);if(value!==initValue){if(_setAttributeValue(currentNode,name,namespaceURI,value)&&recreatedNamedProp)arrayPop(DOMPurify.removed)}}_executeHooks(hooks.afterSanitizeAttributes,currentNode,null);_handleHookDetachedNode(currentNode,root2)};const _sanitizeShadowDOM2=function _sanitizeShadowDOM(fragment){let shadowNode=null;const shadowIterator=_createNodeIterator(fragment);_executeHooks(hooks.beforeSanitizeShadowDOM,fragment,null);while(shadowNode=shadowIterator.nextNode()){_executeHooks(hooks.uponSanitizeShadowNode,shadowNode,null);_sanitizeElements(shadowNode,fragment);_sanitizeAttributes(shadowNode,fragment);if(_isDocumentFragment(shadowNode.content))_sanitizeShadowDOM2(shadowNode.content);if(_readNodeType(shadowNode)===NODE_TYPE.element){const innerSr=getShadowRoot(shadowNode);if(_isDocumentFragment(innerSr)){_sanitizeAttachedShadowRoots(innerSr);_sanitizeShadowDOM2(innerSr)}}}_executeHooks(hooks.afterSanitizeShadowDOM,fragment,null)};const _sanitizeAttachedShadowRoots=function _sanitizeAttachedShadowRoots2(root2){const stack=[{node:root2,shadow:null}];while(stack.length>0){const item=stack.pop();if(item.shadow){_sanitizeShadowDOM2(item.shadow);continue}const node=item.node;const isElement=_readNodeType(node)===NODE_TYPE.element;const childNodes=getChildNodes(node);if(childNodes)for(let i=childNodes.length-1;i>=0;--i)stack.push({node:childNodes[i],shadow:null});if(isElement){const rootName=getNodeName?getNodeName(node):null;if(typeof rootName==="string"&&transformCaseFunc(rootName)==="template"){const content=node.content;if(_isDocumentFragment(content))stack.push({node:content,shadow:null})}}if(isElement){const sr=getShadowRoot(node);if(_isDocumentFragment(sr))stack.push({node:null,shadow:sr},{node:sr,shadow:null})}}};DOMPurify.sanitize=function(dirty){let cfg=arguments.length>1&&arguments[1]!==void 0?arguments[1]:{};let body=null;let importedNode=null;let currentNode=null;let returnNode=null;IS_EMPTY_INPUT=!dirty;if(IS_EMPTY_INPUT)dirty="<!-->";if(typeof dirty!=="string"&&!_isNode(dirty)){dirty=stringifyValue(dirty);if(typeof dirty!=="string")throw typeErrorCreate("dirty is not a string, aborting")}if(!DOMPurify.isSupported)return dirty;if(SET_CONFIG){ALLOWED_TAGS2=SET_CONFIG_ALLOWED_TAGS;ALLOWED_ATTR2=SET_CONFIG_ALLOWED_ATTR}else _parseConfig(cfg);if(hooks.uponSanitizeElement.length>0||hooks.uponSanitizeAttribute.length>0)ALLOWED_TAGS2=clone(ALLOWED_TAGS2);if(hooks.uponSanitizeAttribute.length>0)ALLOWED_ATTR2=clone(ALLOWED_ATTR2);DOMPurify.removed=[];const inPlace=IN_PLACE&&typeof dirty!=="string"&&_isNode(dirty);if(inPlace){_neutralizePatchLinkage(dirty);const nn=_readNodeName(dirty);if(typeof nn==="string"){const tagName=transformCaseFunc(nn);if(!ALLOWED_TAGS2[tagName]||FORBID_TAGS[tagName]){_neutralizeRoot(dirty);throw typeErrorCreate("root node is forbidden and cannot be sanitized in-place")}}if(_isClobbered(dirty)){_neutralizeRoot(dirty);throw typeErrorCreate("root node is clobbered and cannot be sanitized in-place")}try{_sanitizeAttachedShadowRoots(dirty)}catch(error){_neutralizeRoot(dirty);throw error}}else if(_isNode(dirty)){body=_initDocument("<!---->");importedNode=body.ownerDocument.importNode(dirty,true);if(importedNode.nodeType===NODE_TYPE.element&&importedNode.nodeName==="BODY")body=importedNode;else if(importedNode.nodeName==="HTML")body=importedNode;else body.appendChild(importedNode);_sanitizeAttachedShadowRoots(body)}else{if(!RETURN_DOM&&!SAFE_FOR_TEMPLATES&&!WHOLE_DOCUMENT&&dirty.indexOf("<")===-1)return trustedTypesPolicy&&RETURN_TRUSTED_TYPE?_createTrustedHTML(dirty):dirty;body=_initDocument(dirty);if(!body)return RETURN_DOM?null:RETURN_TRUSTED_TYPE?emptyHTML:""}if(body&&FORCE_BODY)_forceRemove(body.firstChild);const walkRoot=inPlace?dirty:body;try{const nodeIterator=_createNodeIterator(walkRoot);while(currentNode=nodeIterator.nextNode()){_sanitizeElements(currentNode,walkRoot);_sanitizeAttributes(currentNode,walkRoot);if(_isDocumentFragment(currentNode.content))_sanitizeShadowDOM2(currentNode.content)}}catch(error){if(inPlace){_neutralizeRoot(dirty);arrayForEach(DOMPurify.removed,entry=>{if(entry.element)_neutralizeSubtree(entry.element)})}throw error}if(inPlace){let rootWasRemoved=false;arrayForEach(DOMPurify.removed,entry=>{if(entry.element){if(entry.element===dirty)rootWasRemoved=true;_neutralizeSubtree(entry.element)}});if(rootWasRemoved)throw typeErrorCreate("a node selected for removal could not be safely returned; refusing to sanitize in place");if(SAFE_FOR_TEMPLATES)_scrubTemplateExpressions2(dirty);return dirty}if(RETURN_DOM){if(SAFE_FOR_TEMPLATES)_scrubTemplateExpressions2(body);if(RETURN_DOM_FRAGMENT){returnNode=createDocumentFragment.call(body.ownerDocument);while(body.firstChild)returnNode.appendChild(body.firstChild)}else returnNode=body;if(ALLOWED_ATTR2.shadowroot||ALLOWED_ATTR2.shadowrootmode)returnNode=importNode.call(originalDocument,returnNode,true);return returnNode}let serializedHTML=WHOLE_DOCUMENT?body.outerHTML:body.innerHTML;if(WHOLE_DOCUMENT&&ALLOWED_TAGS2["!doctype"]&&body.ownerDocument&&body.ownerDocument.doctype&&body.ownerDocument.doctype.name&&regExpTest(DOCTYPE_NAME,body.ownerDocument.doctype.name))serializedHTML="<!DOCTYPE "+body.ownerDocument.doctype.name+">\n"+serializedHTML;if(SAFE_FOR_TEMPLATES)serializedHTML=_stripTemplateExpressions(serializedHTML);return trustedTypesPolicy&&RETURN_TRUSTED_TYPE?_createTrustedHTML(serializedHTML):serializedHTML};DOMPurify.setConfig=function(){let cfg=arguments.length>0&&arguments[0]!==void 0?arguments[0]:{};_parseConfig(cfg);SET_CONFIG=true;SET_CONFIG_ALLOWED_TAGS=ALLOWED_TAGS2;SET_CONFIG_ALLOWED_ATTR=ALLOWED_ATTR2};DOMPurify.clearConfig=function(){CONFIG=null;SET_CONFIG=false;SET_CONFIG_ALLOWED_TAGS=null;SET_CONFIG_ALLOWED_ATTR=null;trustedTypesPolicy=defaultTrustedTypesPolicy;emptyHTML=""};DOMPurify.isValidAttribute=function(tag,attr,value){if(!CONFIG)_parseConfig({});const lcTag=transformCaseFunc(tag);const lcName=transformCaseFunc(attr);return _isValidAttribute(lcTag,lcName,value)};DOMPurify.addHook=function(entryPoint,hookFunction){if(typeof hookFunction!=="function")return;if(!objectHasOwnProperty(hooks,entryPoint))return;arrayPush(hooks[entryPoint],hookFunction)};DOMPurify.removeHook=function(entryPoint,hookFunction){if(!objectHasOwnProperty(hooks,entryPoint))return;if(hookFunction!==void 0){const index=arrayLastIndexOf(hooks[entryPoint],hookFunction);return index===-1?void 0:arraySplice(hooks[entryPoint],index,1)[0]}return arrayPop(hooks[entryPoint])};DOMPurify.removeHooks=function(entryPoint){if(!objectHasOwnProperty(hooks,entryPoint))return;hooks[entryPoint]=[]};DOMPurify.removeAllHooks=function(){hooks=_createHooksMap()};return DOMPurify}var purify_default=createDOMPurify();var md5$1={exports:{}};var crypt={exports:{}};
+// ── [模块] npm包: crypt/crypt.js ──
+(function(){var base64map="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/",crypt$1={rotl:function(n,b){return n<<b|n>>>32-b},rotr:function(n,b){return n<<32-b|n>>>b},endian:function(n){if(n.constructor==Number){return crypt$1.rotl(n,8)&16711935|crypt$1.rotl(n,24)&4278255360}for(var i=0;i<n.length;i++)n[i]=crypt$1.endian(n[i]);return n},randomBytes:function(n){for(var bytes=[];n>0;n--)bytes.push(Math.floor(Math.random()*256));return bytes},bytesToWords:function(bytes){for(var words=[],i=0,b=0;i<bytes.length;i++,b+=8)words[b>>>5]|=bytes[i]<<24-b%32;return words},wordsToBytes:function(words){for(var bytes=[],b=0;b<words.length*32;b+=8)bytes.push(words[b>>>5]>>>24-b%32&255);return bytes},bytesToHex:function(bytes){for(var hex=[],i=0;i<bytes.length;i++){hex.push((bytes[i]>>>4).toString(16));hex.push((bytes[i]&15).toString(16))}return hex.join("")},hexToBytes:function(hex){for(var bytes=[],c=0;c<hex.length;c+=2)bytes.push(parseInt(hex.substr(c,2),16));return bytes},bytesToBase64:function(bytes){for(var base64=[],i=0;i<bytes.length;i+=3){var triplet=bytes[i]<<16|bytes[i+1]<<8|bytes[i+2];for(var j=0;j<4;j++)if(i*8+j*6<=bytes.length*8)base64.push(base64map.charAt(triplet>>>6*(3-j)&63));else base64.push("=")}return base64.join("")},base64ToBytes:function(base64){base64=base64.replace(/[^A-Z0-9+\/]/ig,"");for(var bytes=[],i=0,imod4=0;i<base64.length;imod4=++i%4){if(imod4==0)continue;bytes.push((base64map.indexOf(base64.charAt(i-1))&Math.pow(2,-2*imod4+8)-1)<<imod4*2|base64map.indexOf(base64.charAt(i))>>>6-imod4*2)}return bytes}};crypt.exports=crypt$1})();
+// ── [模块] npm包: charenc/charenc.js ──
+var charenc={utf8:{stringToBytes:function(str){return charenc.bin.stringToBytes(unescape(encodeURIComponent(str)))},bytesToString:function(bytes){return decodeURIComponent(escape(charenc.bin.bytesToString(bytes)))}},bin:{stringToBytes:function(str){for(var bytes=[],i=0;i<str.length;i++)bytes.push(str.charCodeAt(i)&255);return bytes},bytesToString:function(bytes){for(var str=[],i=0;i<bytes.length;i++)str.push(String.fromCharCode(bytes[i]));return str.join("")}}};var charenc_1=charenc;/*!
+ * Determine if an object is a Buffer
+ *
+ * @author   Feross Aboukhadijeh <https://feross.org>
+ * @license  MIT
+ */
+// ── [模块] npm包: is-buffer/index.js ──
+var isBuffer_1=function(obj){return obj!=null&&(isBuffer(obj)||isSlowBuffer(obj)||!!obj._isBuffer)};function isBuffer(obj){return!!obj.constructor&&typeof obj.constructor.isBuffer==="function"&&obj.constructor.isBuffer(obj)}function isSlowBuffer(obj){return typeof obj.readFloatLE==="function"&&typeof obj.slice==="function"&&isBuffer(obj.slice(0,0))}
+// ── [模块] npm包: md5/md5.js ──
+(function(){var crypt$1=crypt.exports,utf8=charenc_1.utf8,isBuffer2=isBuffer_1,bin=charenc_1.bin,md52=function(message2,options){if(message2.constructor==String)if(options&&options.encoding==="binary")message2=bin.stringToBytes(message2);else message2=utf8.stringToBytes(message2);else if(isBuffer2(message2))message2=Array.prototype.slice.call(message2,0);else if(!Array.isArray(message2)&&message2.constructor!==Uint8Array)message2=message2.toString();var m=crypt$1.bytesToWords(message2),l=message2.length*8,a=1732584193,b=-271733879,c=-1732584194,d=271733878;for(var i=0;i<m.length;i++){m[i]=(m[i]<<8|m[i]>>>24)&16711935|(m[i]<<24|m[i]>>>8)&4278255360}m[l>>>5]|=128<<l%32;m[(l+64>>>9<<4)+14]=l;var FF=md52._ff,GG=md52._gg,HH=md52._hh,II=md52._ii;for(var i=0;i<m.length;i+=16){var aa=a,bb=b,cc=c,dd=d;a=FF(a,b,c,d,m[i+0],7,-680876936);d=FF(d,a,b,c,m[i+1],12,-389564586);c=FF(c,d,a,b,m[i+2],17,606105819);b=FF(b,c,d,a,m[i+3],22,-1044525330);a=FF(a,b,c,d,m[i+4],7,-176418897);d=FF(d,a,b,c,m[i+5],12,1200080426);c=FF(c,d,a,b,m[i+6],17,-1473231341);b=FF(b,c,d,a,m[i+7],22,-45705983);a=FF(a,b,c,d,m[i+8],7,1770035416);d=FF(d,a,b,c,m[i+9],12,-1958414417);c=FF(c,d,a,b,m[i+10],17,-42063);b=FF(b,c,d,a,m[i+11],22,-1990404162);a=FF(a,b,c,d,m[i+12],7,1804603682);d=FF(d,a,b,c,m[i+13],12,-40341101);c=FF(c,d,a,b,m[i+14],17,-1502002290);b=FF(b,c,d,a,m[i+15],22,1236535329);a=GG(a,b,c,d,m[i+1],5,-165796510);d=GG(d,a,b,c,m[i+6],9,-1069501632);c=GG(c,d,a,b,m[i+11],14,643717713);b=GG(b,c,d,a,m[i+0],20,-373897302);a=GG(a,b,c,d,m[i+5],5,-701558691);d=GG(d,a,b,c,m[i+10],9,38016083);c=GG(c,d,a,b,m[i+15],14,-660478335);b=GG(b,c,d,a,m[i+4],20,-405537848);a=GG(a,b,c,d,m[i+9],5,568446438);d=GG(d,a,b,c,m[i+14],9,-1019803690);c=GG(c,d,a,b,m[i+3],14,-187363961);b=GG(b,c,d,a,m[i+8],20,1163531501);a=GG(a,b,c,d,m[i+13],5,-1444681467);d=GG(d,a,b,c,m[i+2],9,-51403784);c=GG(c,d,a,b,m[i+7],14,1735328473);b=GG(b,c,d,a,m[i+12],20,-1926607734);a=HH(a,b,c,d,m[i+5],4,-378558);d=HH(d,a,b,c,m[i+8],11,-2022574463);c=HH(c,d,a,b,m[i+11],16,1839030562);b=HH(b,c,d,a,m[i+14],23,-35309556);a=HH(a,b,c,d,m[i+1],4,-1530992060);d=HH(d,a,b,c,m[i+4],11,1272893353);c=HH(c,d,a,b,m[i+7],16,-155497632);b=HH(b,c,d,a,m[i+10],23,-1094730640);a=HH(a,b,c,d,m[i+13],4,681279174);d=HH(d,a,b,c,m[i+0],11,-358537222);c=HH(c,d,a,b,m[i+3],16,-722521979);b=HH(b,c,d,a,m[i+6],23,76029189);a=HH(a,b,c,d,m[i+9],4,-640364487);d=HH(d,a,b,c,m[i+12],11,-421815835);c=HH(c,d,a,b,m[i+15],16,530742520);b=HH(b,c,d,a,m[i+2],23,-995338651);a=II(a,b,c,d,m[i+0],6,-198630844);d=II(d,a,b,c,m[i+7],10,1126891415);c=II(c,d,a,b,m[i+14],15,-1416354905);b=II(b,c,d,a,m[i+5],21,-57434055);a=II(a,b,c,d,m[i+12],6,1700485571);d=II(d,a,b,c,m[i+3],10,-1894986606);c=II(c,d,a,b,m[i+10],15,-1051523);b=II(b,c,d,a,m[i+1],21,-2054922799);a=II(a,b,c,d,m[i+8],6,1873313359);d=II(d,a,b,c,m[i+15],10,-30611744);c=II(c,d,a,b,m[i+6],15,-1560198380);b=II(b,c,d,a,m[i+13],21,1309151649);a=II(a,b,c,d,m[i+4],6,-145523070);d=II(d,a,b,c,m[i+11],10,-1120210379);c=II(c,d,a,b,m[i+2],15,718787259);b=II(b,c,d,a,m[i+9],21,-343485551);a=a+aa>>>0;b=b+bb>>>0;c=c+cc>>>0;d=d+dd>>>0}return crypt$1.endian([a,b,c,d])};md52._ff=function(a,b,c,d,x,s,t){var n=a+(b&c|~b&d)+(x>>>0)+t;return(n<<s|n>>>32-s)+b};md52._gg=function(a,b,c,d,x,s,t){var n=a+(b&d|c&~d)+(x>>>0)+t;return(n<<s|n>>>32-s)+b};md52._hh=function(a,b,c,d,x,s,t){var n=a+(b^c^d)+(x>>>0)+t;return(n<<s|n>>>32-s)+b};md52._ii=function(a,b,c,d,x,s,t){var n=a+(c^(b|~d))+(x>>>0)+t;return(n<<s|n>>>32-s)+b};md52._blocksize=16;md52._digestsize=16;md5$1.exports=function(message2,options){if(message2===void 0||message2===null)throw new Error("Illegal argument "+message2);var digestbytes=crypt$1.wordsToBytes(md52(message2,options));return options&&options.asBytes?digestbytes:options&&options.asString?bin.bytesToString(digestbytes):crypt$1.bytesToHex(digestbytes)}})();var md5=md5$1.exports;
+// ── [模块] npm包: string-similarity/src/index.js ──
+var src={compareTwoStrings,findBestMatch};function compareTwoStrings(first,second){first=first.replace(/\s+/g,"");second=second.replace(/\s+/g,"");if(first===second)return 1;if(first.length<2||second.length<2)return 0;let firstBigrams=new Map;for(let i=0;i<first.length-1;i++){const bigram=first.substring(i,i+2);const count2=firstBigrams.has(bigram)?firstBigrams.get(bigram)+1:1;firstBigrams.set(bigram,count2)}let intersectionSize=0;for(let i=0;i<second.length-1;i++){const bigram=second.substring(i,i+2);const count2=firstBigrams.has(bigram)?firstBigrams.get(bigram):0;if(count2>0){firstBigrams.set(bigram,count2-1);intersectionSize++}}return 2*intersectionSize/(first.length+second.length-2)}function findBestMatch(mainString,targetStrings){if(!areArgsValid(mainString,targetStrings))throw new Error("Bad arguments: First argument should be a string, second should be an array of strings");const ratings=[];let bestMatchIndex=0;for(let i=0;i<targetStrings.length;i++){const currentTargetString=targetStrings[i];const currentRating=compareTwoStrings(mainString,currentTargetString);ratings.push({target:currentTargetString,rating:currentRating});if(currentRating>ratings[bestMatchIndex].rating){bestMatchIndex=i}}const bestMatch=ratings[bestMatchIndex];return{ratings,bestMatch,bestMatchIndex}}function areArgsValid(mainString,targetStrings){if(typeof mainString!=="string")return false;if(!Array.isArray(targetStrings))return false;if(!targetStrings.length)return false;if(targetStrings.find(function(s){return typeof s!=="string"}))return false;return true}
+
+// ════════════════════════════════════════════════════════════
+// 以下为 OCS 项目源码（未压缩，与 https://github.com/ocsjs/ocsjs 一致）
+// ════════════════════════════════════════════════════════════
+// ── [模块] 源码: packages/scripts/src/utils/debounce.ts ──
+  function debounce$1(fn, wait) {
+    let timer;
+    return function(...args) {
+      clearTimeout(timer);
+      timer = setTimeout(() => fn.apply(this, args), wait);
+    };
   }
-  var isObject_1 = isObject$2;
-  var freeGlobal$1 = typeof commonjsGlobal == "object" && commonjsGlobal && commonjsGlobal.Object === Object && commonjsGlobal;
-  var _freeGlobal = freeGlobal$1;
-  var freeGlobal = _freeGlobal;
-  var freeSelf = typeof self == "object" && self && self.Object === Object && self;
-  var root$2 = freeGlobal || freeSelf || Function("return this")();
-  var _root = root$2;
-  var root$1 = _root;
-  var now$1 = function() {
-    return root$1.Date.now();
-  };
-  var now_1 = now$1;
-  var reWhitespace = /\s/;
-  function trimmedEndIndex$1(string) {
-    var index = string.length;
-    while (index-- && reWhitespace.test(string.charAt(index))) {
-    }
-    return index;
+// ── [模块] 源码: packages/core/src/utils/common.ts ──
+  function debounce(fn, wait) {
+    let timer;
+    return function(...args) {
+      clearTimeout(timer);
+      timer = setTimeout(() => fn.apply(this, args), wait);
+    };
   }
-  var _trimmedEndIndex = trimmedEndIndex$1;
-  var trimmedEndIndex = _trimmedEndIndex;
-  var reTrimStart = /^\s+/;
-  function baseTrim$1(string) {
-    return string ? string.slice(0, trimmedEndIndex(string) + 1).replace(reTrimStart, "") : string;
-  }
-  var _baseTrim = baseTrim$1;
-  var root = _root;
-  var Symbol$3 = root.Symbol;
-  var _Symbol = Symbol$3;
-  var Symbol$2 = _Symbol;
-  var objectProto$1 = Object.prototype;
-  var hasOwnProperty = objectProto$1.hasOwnProperty;
-  var nativeObjectToString$1 = objectProto$1.toString;
-  var symToStringTag$1 = Symbol$2 ? Symbol$2.toStringTag : void 0;
-  function getRawTag$1(value) {
-    var isOwn = hasOwnProperty.call(value, symToStringTag$1), tag = value[symToStringTag$1];
-    try {
-      value[symToStringTag$1] = void 0;
-      var unmasked = true;
-    } catch (e) {
-    }
-    var result = nativeObjectToString$1.call(value);
-    if (unmasked) {
-      if (isOwn) {
-        value[symToStringTag$1] = tag;
-      } else {
-        delete value[symToStringTag$1];
-      }
-    }
-    return result;
-  }
-  var _getRawTag = getRawTag$1;
-  var objectProto = Object.prototype;
-  var nativeObjectToString = objectProto.toString;
-  function objectToString$2(value) {
-    return nativeObjectToString.call(value);
-  }
-  var _objectToString = objectToString$2;
-  var Symbol$1 = _Symbol, getRawTag = _getRawTag, objectToString$1 = _objectToString;
-  var nullTag = "[object Null]", undefinedTag = "[object Undefined]";
-  var symToStringTag = Symbol$1 ? Symbol$1.toStringTag : void 0;
-  function baseGetTag$1(value) {
-    if (value == null) {
-      return value === void 0 ? undefinedTag : nullTag;
-    }
-    return symToStringTag && symToStringTag in Object(value) ? getRawTag(value) : objectToString$1(value);
-  }
-  var _baseGetTag = baseGetTag$1;
-  function isObjectLike$1(value) {
-    return value != null && typeof value == "object";
-  }
-  var isObjectLike_1 = isObjectLike$1;
-  var baseGetTag = _baseGetTag, isObjectLike = isObjectLike_1;
-  var symbolTag = "[object Symbol]";
-  function isSymbol$1(value) {
-    return typeof value == "symbol" || isObjectLike(value) && baseGetTag(value) == symbolTag;
-  }
-  var isSymbol_1 = isSymbol$1;
-  var baseTrim = _baseTrim, isObject$1 = isObject_1, isSymbol = isSymbol_1;
-  var NAN = 0 / 0;
-  var reIsBadHex = /^[-+]0x[0-9a-f]+$/i;
-  var reIsBinary = /^0b[01]+$/i;
-  var reIsOctal = /^0o[0-7]+$/i;
-  var freeParseInt = parseInt;
-  function toNumber$1(value) {
-    if (typeof value == "number") {
-      return value;
-    }
-    if (isSymbol(value)) {
-      return NAN;
-    }
-    if (isObject$1(value)) {
-      var other = typeof value.valueOf == "function" ? value.valueOf() : value;
-      value = isObject$1(other) ? other + "" : other;
-    }
-    if (typeof value != "string") {
-      return value === 0 ? value : +value;
-    }
-    value = baseTrim(value);
-    var isBinary = reIsBinary.test(value);
-    return isBinary || reIsOctal.test(value) ? freeParseInt(value.slice(2), isBinary ? 2 : 8) : reIsBadHex.test(value) ? NAN : +value;
-  }
-  var toNumber_1 = toNumber$1;
-  var isObject = isObject_1, now = now_1, toNumber = toNumber_1;
-  var FUNC_ERROR_TEXT = "Expected a function";
-  var nativeMax = Math.max, nativeMin = Math.min;
-  function debounce(func, wait, options) {
-    var lastArgs, lastThis, maxWait, result, timerId, lastCallTime, lastInvokeTime = 0, leading = false, maxing = false, trailing = true;
-    if (typeof func != "function") {
-      throw new TypeError(FUNC_ERROR_TEXT);
-    }
-    wait = toNumber(wait) || 0;
-    if (isObject(options)) {
-      leading = !!options.leading;
-      maxing = "maxWait" in options;
-      maxWait = maxing ? nativeMax(toNumber(options.maxWait) || 0, wait) : maxWait;
-      trailing = "trailing" in options ? !!options.trailing : trailing;
-    }
-    function invokeFunc(time) {
-      var args = lastArgs, thisArg = lastThis;
-      lastArgs = lastThis = void 0;
-      lastInvokeTime = time;
-      result = func.apply(thisArg, args);
-      return result;
-    }
-    function leadingEdge(time) {
-      lastInvokeTime = time;
-      timerId = setTimeout(timerExpired, wait);
-      return leading ? invokeFunc(time) : result;
-    }
-    function remainingWait(time) {
-      var timeSinceLastCall = time - lastCallTime, timeSinceLastInvoke = time - lastInvokeTime, timeWaiting = wait - timeSinceLastCall;
-      return maxing ? nativeMin(timeWaiting, maxWait - timeSinceLastInvoke) : timeWaiting;
-    }
-    function shouldInvoke(time) {
-      var timeSinceLastCall = time - lastCallTime, timeSinceLastInvoke = time - lastInvokeTime;
-      return lastCallTime === void 0 || timeSinceLastCall >= wait || timeSinceLastCall < 0 || maxing && timeSinceLastInvoke >= maxWait;
-    }
-    function timerExpired() {
-      var time = now();
-      if (shouldInvoke(time)) {
-        return trailingEdge(time);
-      }
-      timerId = setTimeout(timerExpired, remainingWait(time));
-    }
-    function trailingEdge(time) {
-      timerId = void 0;
-      if (trailing && lastArgs) {
-        return invokeFunc(time);
-      }
-      lastArgs = lastThis = void 0;
-      return result;
-    }
-    function cancel() {
-      if (timerId !== void 0) {
-        clearTimeout(timerId);
-      }
-      lastInvokeTime = 0;
-      lastArgs = lastCallTime = lastThis = timerId = void 0;
-    }
-    function flush() {
-      return timerId === void 0 ? result : trailingEdge(now());
-    }
-    function debounced() {
-      var time = now(), isInvoking = shouldInvoke(time);
-      lastArgs = arguments;
-      lastThis = this;
-      lastCallTime = time;
-      if (isInvoking) {
-        if (timerId === void 0) {
-          return leadingEdge(lastCallTime);
-        }
-        if (maxing) {
-          clearTimeout(timerId);
-          timerId = setTimeout(timerExpired, wait);
-          return invokeFunc(lastCallTime);
-        }
-      }
-      if (timerId === void 0) {
-        timerId = setTimeout(timerExpired, wait);
-      }
-      return result;
-    }
-    debounced.cancel = cancel;
-    debounced.flush = flush;
-    return debounced;
-  }
-  var debounce_1$1 = debounce;
   const $ = {
     uuid() {
       return "xxxxxxxxxxxx4xxxyxxxxxxxxxxxxxxx".replace(/[xy]/g, function(c) {
@@ -298,7 +264,7 @@ var __publicField = (obj, key, value) => {
       };
     },
     onresize(el, handler) {
-      const resize = debounce_1$1(() => {
+      const resize = debounce(() => {
         if (el.parentNode === null) {
           window.removeEventListener("resize", resize);
         } else {
@@ -336,6 +302,7 @@ var __publicField = (obj, key, value) => {
       });
     }
   };
+// ── [模块] 源码: packages/core/src/utils/string.ts ──
   const $string = {
     humpToTarget(value, target) {
       return value.replace(/([A-Z])/g, target + "$1").toLowerCase().split(target).slice(1).join(target);
@@ -387,11 +354,13 @@ var __publicField = (obj, key, value) => {
       return this._text;
     }
   }
+// ── [模块] 源码: packages/core/src/utils/const.ts ──
   const $const = {
     TAB_UID: "_uid_",
     TAB_URLS: "_urls_",
     TAB_CURRENT_PANEL_NAME: "_current_panel_name_"
   };
+// ── [模块] 源码: packages/core/src/core/utils/dom.ts ──
   function domSearch(wrapper, root2 = window.document) {
     const obj = /* @__PURE__ */ Object.create({});
     Reflect.ownKeys(wrapper).forEach((key) => {
@@ -416,63 +385,7 @@ var __publicField = (obj, key, value) => {
     });
     return obj;
   }
-  var src = {
-    compareTwoStrings,
-    findBestMatch
-  };
-  function compareTwoStrings(first, second) {
-    first = first.replace(/\s+/g, "");
-    second = second.replace(/\s+/g, "");
-    if (first === second)
-      return 1;
-    if (first.length < 2 || second.length < 2)
-      return 0;
-    let firstBigrams = /* @__PURE__ */ new Map();
-    for (let i = 0; i < first.length - 1; i++) {
-      const bigram = first.substring(i, i + 2);
-      const count2 = firstBigrams.has(bigram) ? firstBigrams.get(bigram) + 1 : 1;
-      firstBigrams.set(bigram, count2);
-    }
-    let intersectionSize = 0;
-    for (let i = 0; i < second.length - 1; i++) {
-      const bigram = second.substring(i, i + 2);
-      const count2 = firstBigrams.has(bigram) ? firstBigrams.get(bigram) : 0;
-      if (count2 > 0) {
-        firstBigrams.set(bigram, count2 - 1);
-        intersectionSize++;
-      }
-    }
-    return 2 * intersectionSize / (first.length + second.length - 2);
-  }
-  function findBestMatch(mainString, targetStrings) {
-    if (!areArgsValid(mainString, targetStrings))
-      throw new Error("Bad arguments: First argument should be a string, second should be an array of strings");
-    const ratings = [];
-    let bestMatchIndex = 0;
-    for (let i = 0; i < targetStrings.length; i++) {
-      const currentTargetString = targetStrings[i];
-      const currentRating = compareTwoStrings(mainString, currentTargetString);
-      ratings.push({ target: currentTargetString, rating: currentRating });
-      if (currentRating > ratings[bestMatchIndex].rating) {
-        bestMatchIndex = i;
-      }
-    }
-    const bestMatch = ratings[bestMatchIndex];
-    return { ratings, bestMatch, bestMatchIndex };
-  }
-  function areArgsValid(mainString, targetStrings) {
-    if (typeof mainString !== "string")
-      return false;
-    if (!Array.isArray(targetStrings))
-      return false;
-    if (!targetStrings.length)
-      return false;
-    if (targetStrings.find(function(s) {
-      return typeof s !== "string";
-    }))
-      return false;
-    return true;
-  }
+// ── [模块] 源码: packages/core/src/core/utils/string.ts ──
   function clearString(str, ...exclude) {
     exclude.push(...["①②③④⑤⑥⑦⑧⑨"]);
     return str.trim().toLocaleLowerCase().replace(RegExp(`[^\\u2E80-\\u9FFFA-Za-z0-9${exclude.join("")}]*`, "g"), "");
@@ -592,6 +505,7 @@ var __publicField = (obj, key, value) => {
   function removeRedundant(str) {
     return linearizeLatex((str == null ? void 0 : str.trim()) || "").replace(/^[A-Z]{1}[^A-Za-z0-9⺀-鿿]+([A-Za-z0-9⺀-鿿]+)/, "$1").replace(/^[A-Z]{1}[.、)）:：\s]+(?=[^A-Za-z0-9⺀-鿿])/, "").replace(/^[A-Z]{1}([⺀-鿿][A-Za-z0-9⺀-鿿]*)/, "$1") || "";
   }
+// ── [模块] 源码: packages/core/src/core/utils/request.ts ──
   function request(url, opts) {
     return new Promise((resolve, reject) => {
       try {
@@ -655,3181 +569,7 @@ var __publicField = (obj, key, value) => {
       }
     });
   }
-  var lib = {};
-  var start$1 = {};
-  var interfaces = {};
-  var common$1 = {};
-  var events = { exports: {} };
-  var R = typeof Reflect === "object" ? Reflect : null;
-  var ReflectApply = R && typeof R.apply === "function" ? R.apply : function ReflectApply2(target, receiver, args) {
-    return Function.prototype.apply.call(target, receiver, args);
-  };
-  var ReflectOwnKeys;
-  if (R && typeof R.ownKeys === "function") {
-    ReflectOwnKeys = R.ownKeys;
-  } else if (Object.getOwnPropertySymbols) {
-    ReflectOwnKeys = function ReflectOwnKeys2(target) {
-      return Object.getOwnPropertyNames(target).concat(Object.getOwnPropertySymbols(target));
-    };
-  } else {
-    ReflectOwnKeys = function ReflectOwnKeys2(target) {
-      return Object.getOwnPropertyNames(target);
-    };
-  }
-  function ProcessEmitWarning(warning) {
-    if (console && console.warn)
-      console.warn(warning);
-  }
-  var NumberIsNaN = Number.isNaN || function NumberIsNaN2(value) {
-    return value !== value;
-  };
-  function EventEmitter() {
-    EventEmitter.init.call(this);
-  }
-  events.exports = EventEmitter;
-  events.exports.once = once;
-  EventEmitter.EventEmitter = EventEmitter;
-  EventEmitter.prototype._events = void 0;
-  EventEmitter.prototype._eventsCount = 0;
-  EventEmitter.prototype._maxListeners = void 0;
-  var defaultMaxListeners = 10;
-  function checkListener(listener) {
-    if (typeof listener !== "function") {
-      throw new TypeError('The "listener" argument must be of type Function. Received type ' + typeof listener);
-    }
-  }
-  Object.defineProperty(EventEmitter, "defaultMaxListeners", {
-    enumerable: true,
-    get: function() {
-      return defaultMaxListeners;
-    },
-    set: function(arg) {
-      if (typeof arg !== "number" || arg < 0 || NumberIsNaN(arg)) {
-        throw new RangeError('The value of "defaultMaxListeners" is out of range. It must be a non-negative number. Received ' + arg + ".");
-      }
-      defaultMaxListeners = arg;
-    }
-  });
-  EventEmitter.init = function() {
-    if (this._events === void 0 || this._events === Object.getPrototypeOf(this)._events) {
-      this._events = /* @__PURE__ */ Object.create(null);
-      this._eventsCount = 0;
-    }
-    this._maxListeners = this._maxListeners || void 0;
-  };
-  EventEmitter.prototype.setMaxListeners = function setMaxListeners(n) {
-    if (typeof n !== "number" || n < 0 || NumberIsNaN(n)) {
-      throw new RangeError('The value of "n" is out of range. It must be a non-negative number. Received ' + n + ".");
-    }
-    this._maxListeners = n;
-    return this;
-  };
-  function _getMaxListeners(that) {
-    if (that._maxListeners === void 0)
-      return EventEmitter.defaultMaxListeners;
-    return that._maxListeners;
-  }
-  EventEmitter.prototype.getMaxListeners = function getMaxListeners() {
-    return _getMaxListeners(this);
-  };
-  EventEmitter.prototype.emit = function emit(type) {
-    var args = [];
-    for (var i = 1; i < arguments.length; i++)
-      args.push(arguments[i]);
-    var doError = type === "error";
-    var events2 = this._events;
-    if (events2 !== void 0)
-      doError = doError && events2.error === void 0;
-    else if (!doError)
-      return false;
-    if (doError) {
-      var er;
-      if (args.length > 0)
-        er = args[0];
-      if (er instanceof Error) {
-        throw er;
-      }
-      var err = new Error("Unhandled error." + (er ? " (" + er.message + ")" : ""));
-      err.context = er;
-      throw err;
-    }
-    var handler = events2[type];
-    if (handler === void 0)
-      return false;
-    if (typeof handler === "function") {
-      ReflectApply(handler, this, args);
-    } else {
-      var len = handler.length;
-      var listeners = arrayClone(handler, len);
-      for (var i = 0; i < len; ++i)
-        ReflectApply(listeners[i], this, args);
-    }
-    return true;
-  };
-  function _addListener(target, type, listener, prepend) {
-    var m;
-    var events2;
-    var existing;
-    checkListener(listener);
-    events2 = target._events;
-    if (events2 === void 0) {
-      events2 = target._events = /* @__PURE__ */ Object.create(null);
-      target._eventsCount = 0;
-    } else {
-      if (events2.newListener !== void 0) {
-        target.emit(
-          "newListener",
-          type,
-          listener.listener ? listener.listener : listener
-        );
-        events2 = target._events;
-      }
-      existing = events2[type];
-    }
-    if (existing === void 0) {
-      existing = events2[type] = listener;
-      ++target._eventsCount;
-    } else {
-      if (typeof existing === "function") {
-        existing = events2[type] = prepend ? [listener, existing] : [existing, listener];
-      } else if (prepend) {
-        existing.unshift(listener);
-      } else {
-        existing.push(listener);
-      }
-      m = _getMaxListeners(target);
-      if (m > 0 && existing.length > m && !existing.warned) {
-        existing.warned = true;
-        var w = new Error("Possible EventEmitter memory leak detected. " + existing.length + " " + String(type) + " listeners added. Use emitter.setMaxListeners() to increase limit");
-        w.name = "MaxListenersExceededWarning";
-        w.emitter = target;
-        w.type = type;
-        w.count = existing.length;
-        ProcessEmitWarning(w);
-      }
-    }
-    return target;
-  }
-  EventEmitter.prototype.addListener = function addListener(type, listener) {
-    return _addListener(this, type, listener, false);
-  };
-  EventEmitter.prototype.on = EventEmitter.prototype.addListener;
-  EventEmitter.prototype.prependListener = function prependListener(type, listener) {
-    return _addListener(this, type, listener, true);
-  };
-  function onceWrapper() {
-    if (!this.fired) {
-      this.target.removeListener(this.type, this.wrapFn);
-      this.fired = true;
-      if (arguments.length === 0)
-        return this.listener.call(this.target);
-      return this.listener.apply(this.target, arguments);
-    }
-  }
-  function _onceWrap(target, type, listener) {
-    var state2 = { fired: false, wrapFn: void 0, target, type, listener };
-    var wrapped = onceWrapper.bind(state2);
-    wrapped.listener = listener;
-    state2.wrapFn = wrapped;
-    return wrapped;
-  }
-  EventEmitter.prototype.once = function once2(type, listener) {
-    checkListener(listener);
-    this.on(type, _onceWrap(this, type, listener));
-    return this;
-  };
-  EventEmitter.prototype.prependOnceListener = function prependOnceListener(type, listener) {
-    checkListener(listener);
-    this.prependListener(type, _onceWrap(this, type, listener));
-    return this;
-  };
-  EventEmitter.prototype.removeListener = function removeListener(type, listener) {
-    var list, events2, position, i, originalListener;
-    checkListener(listener);
-    events2 = this._events;
-    if (events2 === void 0)
-      return this;
-    list = events2[type];
-    if (list === void 0)
-      return this;
-    if (list === listener || list.listener === listener) {
-      if (--this._eventsCount === 0)
-        this._events = /* @__PURE__ */ Object.create(null);
-      else {
-        delete events2[type];
-        if (events2.removeListener)
-          this.emit("removeListener", type, list.listener || listener);
-      }
-    } else if (typeof list !== "function") {
-      position = -1;
-      for (i = list.length - 1; i >= 0; i--) {
-        if (list[i] === listener || list[i].listener === listener) {
-          originalListener = list[i].listener;
-          position = i;
-          break;
-        }
-      }
-      if (position < 0)
-        return this;
-      if (position === 0)
-        list.shift();
-      else {
-        spliceOne(list, position);
-      }
-      if (list.length === 1)
-        events2[type] = list[0];
-      if (events2.removeListener !== void 0)
-        this.emit("removeListener", type, originalListener || listener);
-    }
-    return this;
-  };
-  EventEmitter.prototype.off = EventEmitter.prototype.removeListener;
-  EventEmitter.prototype.removeAllListeners = function removeAllListeners(type) {
-    var listeners, events2, i;
-    events2 = this._events;
-    if (events2 === void 0)
-      return this;
-    if (events2.removeListener === void 0) {
-      if (arguments.length === 0) {
-        this._events = /* @__PURE__ */ Object.create(null);
-        this._eventsCount = 0;
-      } else if (events2[type] !== void 0) {
-        if (--this._eventsCount === 0)
-          this._events = /* @__PURE__ */ Object.create(null);
-        else
-          delete events2[type];
-      }
-      return this;
-    }
-    if (arguments.length === 0) {
-      var keys = Object.keys(events2);
-      var key;
-      for (i = 0; i < keys.length; ++i) {
-        key = keys[i];
-        if (key === "removeListener")
-          continue;
-        this.removeAllListeners(key);
-      }
-      this.removeAllListeners("removeListener");
-      this._events = /* @__PURE__ */ Object.create(null);
-      this._eventsCount = 0;
-      return this;
-    }
-    listeners = events2[type];
-    if (typeof listeners === "function") {
-      this.removeListener(type, listeners);
-    } else if (listeners !== void 0) {
-      for (i = listeners.length - 1; i >= 0; i--) {
-        this.removeListener(type, listeners[i]);
-      }
-    }
-    return this;
-  };
-  function _listeners(target, type, unwrap) {
-    var events2 = target._events;
-    if (events2 === void 0)
-      return [];
-    var evlistener = events2[type];
-    if (evlistener === void 0)
-      return [];
-    if (typeof evlistener === "function")
-      return unwrap ? [evlistener.listener || evlistener] : [evlistener];
-    return unwrap ? unwrapListeners(evlistener) : arrayClone(evlistener, evlistener.length);
-  }
-  EventEmitter.prototype.listeners = function listeners(type) {
-    return _listeners(this, type, true);
-  };
-  EventEmitter.prototype.rawListeners = function rawListeners(type) {
-    return _listeners(this, type, false);
-  };
-  EventEmitter.listenerCount = function(emitter, type) {
-    if (typeof emitter.listenerCount === "function") {
-      return emitter.listenerCount(type);
-    } else {
-      return listenerCount.call(emitter, type);
-    }
-  };
-  EventEmitter.prototype.listenerCount = listenerCount;
-  function listenerCount(type) {
-    var events2 = this._events;
-    if (events2 !== void 0) {
-      var evlistener = events2[type];
-      if (typeof evlistener === "function") {
-        return 1;
-      } else if (evlistener !== void 0) {
-        return evlistener.length;
-      }
-    }
-    return 0;
-  }
-  EventEmitter.prototype.eventNames = function eventNames() {
-    return this._eventsCount > 0 ? ReflectOwnKeys(this._events) : [];
-  };
-  function arrayClone(arr, n) {
-    var copy = new Array(n);
-    for (var i = 0; i < n; ++i)
-      copy[i] = arr[i];
-    return copy;
-  }
-  function spliceOne(list, index) {
-    for (; index + 1 < list.length; index++)
-      list[index] = list[index + 1];
-    list.pop();
-  }
-  function unwrapListeners(arr) {
-    var ret = new Array(arr.length);
-    for (var i = 0; i < ret.length; ++i) {
-      ret[i] = arr[i].listener || arr[i];
-    }
-    return ret;
-  }
-  function once(emitter, name) {
-    return new Promise(function(resolve, reject) {
-      function errorListener(err) {
-        emitter.removeListener(name, resolver);
-        reject(err);
-      }
-      function resolver() {
-        if (typeof emitter.removeListener === "function") {
-          emitter.removeListener("error", errorListener);
-        }
-        resolve([].slice.call(arguments));
-      }
-      eventTargetAgnosticAddListener(emitter, name, resolver, { once: true });
-      if (name !== "error") {
-        addErrorHandlerIfEventEmitter(emitter, errorListener, { once: true });
-      }
-    });
-  }
-  function addErrorHandlerIfEventEmitter(emitter, handler, flags) {
-    if (typeof emitter.on === "function") {
-      eventTargetAgnosticAddListener(emitter, "error", handler, flags);
-    }
-  }
-  function eventTargetAgnosticAddListener(emitter, name, listener, flags) {
-    if (typeof emitter.on === "function") {
-      if (flags.once) {
-        emitter.once(name, listener);
-      } else {
-        emitter.on(name, listener);
-      }
-    } else if (typeof emitter.addEventListener === "function") {
-      emitter.addEventListener(name, function wrapListener(arg) {
-        if (flags.once) {
-          emitter.removeEventListener(name, wrapListener);
-        }
-        listener(arg);
-      });
-    } else {
-      throw new TypeError('The "emitter" argument must be of type EventEmitter. Received type ' + typeof emitter);
-    }
-  }
-  var __importDefault$2 = commonjsGlobal && commonjsGlobal.__importDefault || function(mod) {
-    return mod && mod.__esModule ? mod : { "default": mod };
-  };
-  Object.defineProperty(common$1, "__esModule", { value: true });
-  common$1.CommonEventEmitter = void 0;
-  const events_1$1 = __importDefault$2(events.exports);
-  class CommonEventEmitter extends events_1$1.default {
-    on(eventName, listener) {
-      return super.on(eventName.toString(), listener);
-    }
-    once(eventName, listener) {
-      return super.once(eventName.toString(), listener);
-    }
-    emit(eventName, ...args) {
-      return super.emit(eventName.toString(), ...args);
-    }
-    off(eventName, listener) {
-      return super.off(eventName.toString(), listener);
-    }
-  }
-  common$1.CommonEventEmitter = CommonEventEmitter;
-  var config$1 = {};
-  Object.defineProperty(config$1, "__esModule", { value: true });
-  var cors = {};
-  var utils = {};
-  var common = {};
-  var store = {};
-  var store_provider = {};
-  var _const = {};
-  Object.defineProperty(_const, "__esModule", { value: true });
-  _const.$const = void 0;
-  _const.$const = {
-    TAB_UID: "_uid_",
-    TAB_URLS: "_urls_",
-    TAB_CURRENT_PANEL_NAME: "_current_panel_name_"
-  };
-  var __awaiter$3 = commonjsGlobal && commonjsGlobal.__awaiter || function(thisArg, _arguments, P, generator) {
-    function adopt(value) {
-      return value instanceof P ? value : new P(function(resolve) {
-        resolve(value);
-      });
-    }
-    return new (P || (P = Promise))(function(resolve, reject) {
-      function fulfilled(value) {
-        try {
-          step(generator.next(value));
-        } catch (e) {
-          reject(e);
-        }
-      }
-      function rejected(value) {
-        try {
-          step(generator["throw"](value));
-        } catch (e) {
-          reject(e);
-        }
-      }
-      function step(result) {
-        result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected);
-      }
-      step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-  };
-  Object.defineProperty(store_provider, "__esModule", { value: true });
-  store_provider.GMStoreProvider = store_provider.MemoryStoreProvider = store_provider.LocalStoreChangeEvent = void 0;
-  const const_1$1 = _const;
-  class LocalStoreChangeEvent extends Event {
-    constructor() {
-      super(...arguments);
-      this.key = "";
-    }
-  }
-  store_provider.LocalStoreChangeEvent = LocalStoreChangeEvent;
-  class MemoryStoreProvider {
-    get(key, defaultValue) {
-      var _a;
-      return (_a = Reflect.get(MemoryStoreProvider._source.store, key)) !== null && _a !== void 0 ? _a : defaultValue;
-    }
-    set(key, value) {
-      var _a;
-      const pre = Reflect.get(MemoryStoreProvider._source.store, key);
-      Reflect.set(MemoryStoreProvider._source.store, key, value);
-      (_a = MemoryStoreProvider.storeListeners.get(key)) === null || _a === void 0 ? void 0 : _a.forEach((lis) => lis(value, pre));
-    }
-    delete(key) {
-      Reflect.deleteProperty(MemoryStoreProvider._source.store, key);
-    }
-    list() {
-      return Object.keys(MemoryStoreProvider._source.store);
-    }
-    getTab(key) {
-      return __awaiter$3(this, void 0, void 0, function* () {
-        return Reflect.get(MemoryStoreProvider._source.tab, key);
-      });
-    }
-    setTab(key, value, _opts) {
-      var _a;
-      return __awaiter$3(this, void 0, void 0, function* () {
-        Reflect.set(MemoryStoreProvider._source.tab, key, value);
-        (_a = MemoryStoreProvider.tabListeners.get(key)) === null || _a === void 0 ? void 0 : _a.forEach((lis) => lis(value, this.getTab(key)));
-      });
-    }
-    addChangeListener(key, listener) {
-      const listeners = MemoryStoreProvider.storeListeners.get(key) || [];
-      listeners.push(listener);
-      MemoryStoreProvider.storeListeners.set(key, listeners);
-    }
-    removeChangeListener(listener) {
-      MemoryStoreProvider.storeListeners.forEach((lis, key) => {
-        const index = lis.findIndex((l) => l === listener);
-        if (index !== -1) {
-          lis.splice(index, 1);
-          MemoryStoreProvider.storeListeners.set(key, lis);
-        }
-      });
-    }
-    addTabChangeListener(key, listener) {
-      const listeners = MemoryStoreProvider.tabListeners.get(key) || [];
-      listeners.push(listener);
-      MemoryStoreProvider.tabListeners.set(key, listeners);
-    }
-    removeTabChangeListener(key, listener) {
-      const listeners = MemoryStoreProvider.tabListeners.get(key) || [];
-      const index = listeners.findIndex((l) => l === listener);
-      if (index !== -1) {
-        listeners.splice(index, 1);
-        MemoryStoreProvider.tabListeners.set(key, listeners);
-      }
-    }
-  }
-  MemoryStoreProvider._source = { store: {}, tab: {} };
-  MemoryStoreProvider.storeListeners = /* @__PURE__ */ new Map();
-  MemoryStoreProvider.tabListeners = /* @__PURE__ */ new Map();
-  store_provider.MemoryStoreProvider = MemoryStoreProvider;
-  class GMStoreProvider {
-    constructor() {
-      this.tabPendingWrites = /* @__PURE__ */ new Map();
-      this.tabFlushTimer = void 0;
-      this.tabChangeToken = Date.now();
-      if (self === top && typeof globalThis.GM_listValues !== "undefined") {
-        for (const val of GM_listValues()) {
-          if (val.startsWith("_tab_change_")) {
-            GM_deleteValue(val);
-          }
-        }
-      }
-      window.addEventListener("beforeunload", () => this.flushTabWrites());
-    }
-    nextTabChangeToken() {
-      this.tabChangeToken = Math.max(this.tabChangeToken + 1, Date.now());
-      return this.tabChangeToken;
-    }
-    flushTabWrites() {
-      this.tabFlushTimer = void 0;
-      if (this.tabPendingWrites.size === 0) {
-        return;
-      }
-      const entries2 = Array.from(this.tabPendingWrites.entries());
-      this.tabPendingWrites.clear();
-      GM_getTab((tab = {}) => {
-        for (const [key, pending] of entries2) {
-          Reflect.set(tab, key, pending.value);
-        }
-        GM_saveTab(tab);
-        for (const [key, pending] of entries2) {
-          if (pending.notify) {
-            this.set(this.getTabChangeHandleKey(Reflect.get(tab, const_1$1.$const.TAB_UID), key), this.nextTabChangeToken());
-          }
-        }
-        for (const [, pending] of entries2) {
-          pending.resolves.forEach((resolve) => resolve());
-        }
-      });
-    }
-    getTabChangeHandleKey(tabUid, key) {
-      return `_tab_change_${tabUid}_${key}`;
-    }
-    get(key, defaultValue) {
-      return GM_getValue(key, defaultValue);
-    }
-    set(key, value) {
-      GM_setValue(key, value);
-    }
-    delete(key) {
-      GM_deleteValue(key);
-    }
-    list() {
-      return GM_listValues();
-    }
-    getTab(key) {
-      return new Promise((resolve, reject) => {
-        const pending = this.tabPendingWrites.get(key);
-        if (pending) {
-          resolve(pending.value);
-          return;
-        }
-        GM_getTab((tab = {}) => resolve(Reflect.get(tab, key)));
-      });
-    }
-    setTab(key, value, opts) {
-      return new Promise((resolve, reject) => {
-        const notify = (opts === null || opts === void 0 ? void 0 : opts.notify) !== false;
-        const pending = this.tabPendingWrites.get(key);
-        if (pending) {
-          pending.value = value;
-          pending.notify = pending.notify || notify;
-          pending.resolves.push(resolve);
-        } else {
-          this.tabPendingWrites.set(key, { value, notify, resolves: [resolve] });
-        }
-        if (this.tabFlushTimer === void 0) {
-          this.tabFlushTimer = setTimeout(() => this.flushTabWrites(), 0);
-        }
-      });
-    }
-    addChangeListener(key, listener) {
-      return GM_addValueChangeListener(key, (_, pre, curr, remote) => {
-        listener(curr, pre, remote);
-      });
-    }
-    removeChangeListener(listenerId) {
-      if (typeof listenerId === "number") {
-        GM_removeValueChangeListener(listenerId);
-      }
-    }
-    addTabChangeListener(key, listener) {
-      return __awaiter$3(this, void 0, void 0, function* () {
-        const uid = yield this.getTab(const_1$1.$const.TAB_UID);
-        return GM_addValueChangeListener(this.getTabChangeHandleKey(uid, key), () => {
-          this.getTab(key).then((curr) => listener(curr, void 0));
-        });
-      });
-    }
-    removeTabChangeListener(key, listener) {
-      return this.removeChangeListener(listener);
-    }
-  }
-  store_provider.GMStoreProvider = GMStoreProvider;
-  (function(exports3) {
-    Object.defineProperty(exports3, "__esModule", { value: true });
-    exports3.$store = exports3.MemoryStoreProvider = exports3.GMStoreProvider = void 0;
-    const store_provider_1 = store_provider;
-    var store_provider_2 = store_provider;
-    Object.defineProperty(exports3, "GMStoreProvider", { enumerable: true, get: function() {
-      return store_provider_2.GMStoreProvider;
-    } });
-    Object.defineProperty(exports3, "MemoryStoreProvider", { enumerable: true, get: function() {
-      return store_provider_2.MemoryStoreProvider;
-    } });
-    exports3.$store = typeof globalThis.unsafeWindow === "undefined" ? new store_provider_1.MemoryStoreProvider() : new store_provider_1.GMStoreProvider();
-  })(store);
-  var dom = {};
-  Object.defineProperty(dom, "__esModule", { value: true });
-  dom.enableElementTouchDraggable = dom.enableElementDraggable = dom.$qsa = dom.$qs = dom.h = void 0;
-  const common_1$5 = common;
-  function h(element, attrsOrChildren, childrenOrHandler) {
-    let name = "";
-    if (typeof element === "function") {
-      name = (0, common_1$5.resolveCustomElementName)(element, "-");
-    } else {
-      name = element;
-    }
-    const el = document.createElement(name);
-    if (attrsOrChildren) {
-      if (Array.isArray(attrsOrChildren)) {
-        for (const child of attrsOrChildren) {
-          if (typeof child === "function") {
-            el.append(document.createElement(child.name));
-          } else {
-            el.append(child);
-          }
-        }
-      } else if (typeof attrsOrChildren === "string") {
-        el.append(attrsOrChildren);
-      } else {
-        const attrs = attrsOrChildren;
-        for (const key in attrs) {
-          if (Object.prototype.hasOwnProperty.call(attrs, key)) {
-            if (key === "style") {
-              Object.assign(el.style, attrs[key]);
-            } else {
-              const value = attrs[key];
-              Reflect.set(el, key, value);
-            }
-          }
-        }
-      }
-    }
-    if (childrenOrHandler) {
-      if (typeof childrenOrHandler === "function") {
-        childrenOrHandler.call(el, el);
-      } else if (Array.isArray(childrenOrHandler)) {
-        for (const child of childrenOrHandler) {
-          if (typeof child === "function") {
-            el.append(document.createElement(child.name));
-          } else {
-            el.append(child);
-          }
-        }
-      } else if (typeof childrenOrHandler === "string") {
-        el.append(childrenOrHandler);
-      }
-    }
-    return el;
-  }
-  dom.h = h;
-  function $qs(selectorOrRoot, selector) {
-    if (typeof selectorOrRoot === "string") {
-      return document.querySelector(selectorOrRoot);
-    }
-    return selectorOrRoot.querySelector(selector);
-  }
-  dom.$qs = $qs;
-  function $qsa(selectorOrRoot, selector) {
-    if (typeof selectorOrRoot === "string") {
-      return Array.from(document.querySelectorAll(selectorOrRoot));
-    }
-    return Array.from(selectorOrRoot.querySelectorAll(selector));
-  }
-  dom.$qsa = $qsa;
-  function enableElementDraggable(header2, target, ondrag) {
-    let pos1 = 0;
-    let pos2 = 0;
-    let pos3 = 0;
-    let pos4 = 0;
-    header2.addEventListener("mousedown", dragMouseDown);
-    function dragMouseDown(e) {
-      e = e || window.event;
-      pos3 = e.clientX;
-      pos4 = e.clientY;
-      document.addEventListener("mouseup", closeDragElement);
-      document.addEventListener("mousemove", elementDrag);
-    }
-    function elementDrag(e) {
-      e.stopPropagation();
-      e = e || window.event;
-      pos1 = pos3 - e.clientX;
-      pos2 = pos4 - e.clientY;
-      pos3 = e.clientX;
-      pos4 = e.clientY;
-      target.style.top = Math.max(target.offsetTop - pos2, 10) + "px";
-      target.style.left = target.offsetLeft - pos1 + "px";
-    }
-    function closeDragElement() {
-      ondrag === null || ondrag === void 0 ? void 0 : ondrag();
-      document.removeEventListener("mouseup", closeDragElement);
-      document.removeEventListener("mousemove", elementDrag);
-    }
-  }
-  dom.enableElementDraggable = enableElementDraggable;
-  function enableElementTouchDraggable(header2, target, ondrag) {
-    let pos1 = 0;
-    let pos2 = 0;
-    let pos3 = 0;
-    let pos4 = 0;
-    header2.addEventListener("touchstart", dragTouchStart);
-    function dragTouchStart(e) {
-      e = e || window.event;
-      const touch = e.touches[0];
-      pos3 = touch.clientX;
-      pos4 = touch.clientY;
-      document.addEventListener("touchend", closeDragElement);
-      document.addEventListener("touchcancel", closeDragElement);
-      document.addEventListener("touchmove", elementDrag, { capture: true, passive: false });
-    }
-    function elementDrag(e) {
-      e.stopPropagation();
-      e.preventDefault();
-      e = e || window.event;
-      const touch = e.touches[0];
-      pos1 = pos3 - touch.clientX;
-      pos2 = pos4 - touch.clientY;
-      pos3 = touch.clientX;
-      pos4 = touch.clientY;
-      target.style.top = Math.max(target.offsetTop - pos2, 10) + "px";
-      target.style.left = target.offsetLeft - pos1 + "px";
-    }
-    function closeDragElement() {
-      ondrag === null || ondrag === void 0 ? void 0 : ondrag();
-      document.removeEventListener("touchend", closeDragElement);
-      document.removeEventListener("touchcancel", closeDragElement);
-      document.removeEventListener("touchmove", elementDrag, { capture: true });
-    }
-  }
-  dom.enableElementTouchDraggable = enableElementTouchDraggable;
-  (function(exports3) {
-    var __awaiter2 = commonjsGlobal && commonjsGlobal.__awaiter || function(thisArg, _arguments, P, generator) {
-      function adopt(value) {
-        return value instanceof P ? value : new P(function(resolve) {
-          resolve(value);
-        });
-      }
-      return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) {
-          try {
-            step(generator.next(value));
-          } catch (e) {
-            reject(e);
-          }
-        }
-        function rejected(value) {
-          try {
-            step(generator["throw"](value));
-          } catch (e) {
-            reject(e);
-          }
-        }
-        function step(result) {
-          result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected);
-        }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-      });
-    };
-    var __rest2 = commonjsGlobal && commonjsGlobal.__rest || function(s, e) {
-      var t2 = {};
-      for (var p in s)
-        if (Object.prototype.hasOwnProperty.call(s, p) && e.indexOf(p) < 0)
-          t2[p] = s[p];
-      if (s != null && typeof Object.getOwnPropertySymbols === "function")
-        for (var i = 0, p = Object.getOwnPropertySymbols(s); i < p.length; i++) {
-          if (e.indexOf(p[i]) < 0 && Object.prototype.propertyIsEnumerable.call(s, p[i]))
-            t2[p[i]] = s[p[i]];
-        }
-      return t2;
-    };
-    var __importDefault2 = commonjsGlobal && commonjsGlobal.__importDefault || function(mod) {
-      return mod && mod.__esModule ? mod : { "default": mod };
-    };
-    Object.defineProperty(exports3, "__esModule", { value: true });
-    exports3.resolveCustomElementName = exports3.$ = void 0;
-    const debounce_12 = __importDefault2(debounce_1$1);
-    const store_12 = store;
-    const dom_12 = dom;
-    exports3.$ = {
-      createConfigProxy(script2) {
-        var _a, _b;
-        const declaredKeys = /* @__PURE__ */ new Set();
-        for (const key in script2.configs) {
-          if (Object.prototype.hasOwnProperty.call(script2.configs, key)) {
-            declaredKeys.add(exports3.$.namespaceKey(script2.namespace, key));
-          }
-        }
-        const cache = /* @__PURE__ */ Object.create(null);
-        const dirtyKeys = /* @__PURE__ */ new Set();
-        let flushTimer = void 0;
-        const flush = () => {
-          flushTimer = void 0;
-          for (const key of dirtyKeys) {
-            dirtyKeys.delete(key);
-            store_12.$store.set(key, cache[key]);
-          }
-        };
-        const scheduleFlush = () => {
-          if (flushTimer === void 0) {
-            flushTimer = setTimeout(flush, 0);
-          }
-        };
-        window.addEventListener("beforeunload", flush);
-        document.addEventListener("visibilitychange", () => {
-          if (document.visibilityState === "hidden") {
-            flush();
-          }
-        });
-        const rawCfg = script2.cfg;
-        const proxy = new Proxy(rawCfg, {
-          set(target, propertyKey, value) {
-            const key = exports3.$.namespaceKey(script2.namespace, propertyKey);
-            if (declaredKeys.has(key)) {
-              cache[key] = value;
-              dirtyKeys.add(key);
-              scheduleFlush();
-            } else {
-              store_12.$store.set(key, value);
-            }
-            return Reflect.set(target, propertyKey, value);
-          },
-          get(target, propertyKey) {
-            const key = exports3.$.namespaceKey(script2.namespace, propertyKey);
-            if (declaredKeys.has(key)) {
-              if (!(key in cache)) {
-                cache[key] = store_12.$store.get(key);
-              }
-              Reflect.set(target, propertyKey, cache[key]);
-              return cache[key];
-            }
-            const value = store_12.$store.get(key);
-            Reflect.set(target, propertyKey, value);
-            return value;
-          }
-        });
-        for (const key in script2.configs) {
-          if (Object.prototype.hasOwnProperty.call(script2.configs, key)) {
-            const element = Reflect.get(script2.configs, key);
-            const storeKey = exports3.$.namespaceKey(script2.namespace, key);
-            const value = store_12.$store.get(storeKey, element.defaultValue);
-            cache[storeKey] = value;
-            Reflect.set(rawCfg, key, value);
-            store_12.$store.addChangeListener(storeKey, (curr) => {
-              cache[storeKey] = curr;
-              Reflect.set(rawCfg, key, curr);
-            });
-          }
-        }
-        if (script2.namespace) {
-          proxy.notes = (_b = (_a = script2.configs) === null || _a === void 0 ? void 0 : _a.notes) === null || _b === void 0 ? void 0 : _b.defaultValue;
-        }
-        return proxy;
-      },
-      createPanelStoreAdapter(script2, store2) {
-        const declaredPropOf = (key) => {
-          const prefix = script2.namespace ? script2.namespace + "." : "";
-          if (prefix && key.startsWith(prefix) === false) {
-            return void 0;
-          }
-          const prop = prefix ? key.slice(prefix.length) : key;
-          return Object.prototype.hasOwnProperty.call(script2.configs, prop) ? prop : void 0;
-        };
-        return {
-          get: (key, defaultValue) => {
-            var _a;
-            const prop = declaredPropOf(key);
-            return prop === void 0 ? store2.get(key, defaultValue) : (_a = Reflect.get(script2.cfg, prop)) !== null && _a !== void 0 ? _a : defaultValue;
-          },
-          set: (key, value) => {
-            const prop = declaredPropOf(key);
-            if (prop === void 0) {
-              store2.set(key, value);
-            } else {
-              Reflect.set(script2.cfg, prop, value);
-            }
-          },
-          delete: (key) => store2.delete(key),
-          list: () => store2.list(),
-          getTab: (key) => store2.getTab(key),
-          setTab: (key, value, opts) => store2.setTab(key, value, opts),
-          addChangeListener: (key, listener) => store2.addChangeListener(key, listener),
-          removeChangeListener: (listener) => store2.removeChangeListener(listener),
-          addTabChangeListener: (key, listener) => store2.addTabChangeListener(key, listener),
-          removeTabChangeListener: (key, listener) => store2.removeTabChangeListener(key, listener)
-        };
-      },
-      getAllRawConfigs(scripts) {
-        const object = {};
-        for (const script2 of scripts) {
-          for (const key in script2.configs) {
-            if (Object.prototype.hasOwnProperty.call(script2.configs, key)) {
-              const _a = script2.configs[key], element = __rest2(_a, ["label"]);
-              Reflect.set(object, exports3.$.namespaceKey(script2.namespace, key), Object.assign({ label: exports3.$.namespaceKey(script2.namespace, key) }, element));
-            }
-          }
-        }
-        return object;
-      },
-      getMatchedScripts(projects, urls) {
-        const scripts = [];
-        for (const project2 of projects) {
-          for (const key in project2.scripts) {
-            if (Object.prototype.hasOwnProperty.call(project2.scripts, key)) {
-              const script2 = project2.scripts[key];
-              const script_matches_urls = script2.matches.map((u) => Array.isArray(u) ? u[1] : u);
-              const script_excludes_urls = (script2.excludes || []).map((u) => Array.isArray(u) ? u[1] : u);
-              if (project2.domains === void 0 || project2.domains.length === 0 || urls.some((url) => project2.domainMatches(url))) {
-                if (script_excludes_urls.some((u) => urls.some((url) => RegExp(u).test(url)))) {
-                  continue;
-                }
-                if (script_matches_urls.some((u) => urls.some((url) => RegExp(u).test(url)))) {
-                  scripts.push(script2);
-                }
-              }
-            }
-          }
-        }
-        return scripts;
-      },
-      namespaceKey(namespace, key) {
-        return namespace ? namespace + "." + key.toString() : key.toString();
-      },
-      uuid() {
-        return "xxxxxxxxxxxx4xxxyxxxxxxxxxxxxxxx".replace(/[xy]/g, function(c) {
-          const r = Math.random() * 16 | 0;
-          const v = c === "x" ? r : r & 3 | 8;
-          return v.toString(16);
-        });
-      },
-      random(min, max) {
-        return Math.round(Math.random() * (max - min)) + min;
-      },
-      sleep(period) {
-        return __awaiter2(this, void 0, void 0, function* () {
-          return new Promise((resolve) => {
-            setTimeout(resolve, period);
-          });
-        });
-      },
-      isInBrowser() {
-        return typeof window !== "undefined" && typeof window.document !== "undefined";
-      },
-      onresize(el, handler) {
-        const resize = (0, debounce_12.default)(() => {
-          if (el.parentNode === null) {
-            window.removeEventListener("resize", resize);
-          } else {
-            handler(el);
-          }
-        }, 200);
-        resize();
-        window.addEventListener("resize", resize);
-      },
-      loadCustomElements(elements2) {
-        for (const element of elements2) {
-          const name = resolveCustomElementName(element, "-");
-          if (customElements.get(name) === void 0) {
-            customElements.define(name, element);
-          }
-        }
-      },
-      isInTopWindow() {
-        return self === top;
-      },
-      createCenteredPopupWindow(url, winName, opts) {
-        const { width, height, scrollbars, resizable } = opts;
-        const LeftPosition = screen.width ? (screen.width - width) / 2 : 0;
-        const TopPosition = screen.height ? (screen.height - height) / 2 : 0;
-        const settings = "height=" + height + ",width=" + width + ",top=" + TopPosition + ",left=" + LeftPosition + ",scrollbars=" + (scrollbars ? "yes" : "no") + ",resizable=" + (resizable ? "yes" : "no");
-        return window.open(url, winName, settings);
-      },
-      waitForElement(selector, opts) {
-        return this.waitFor(() => {
-          return typeof selector === "function" ? selector() : (0, dom_12.$qs)(selector);
-        }, opts);
-      },
-      waitFor(predicate, opts) {
-        return new Promise((resolve, reject) => {
-          let timeout;
-          const interval = setInterval(() => {
-            const result = predicate();
-            if (result) {
-              clearInterval(interval);
-              timeout && clearTimeout(timeout);
-              resolve(result);
-            }
-          }, (opts === null || opts === void 0 ? void 0 : opts.check_period_ms) || 1e3);
-          if (opts === null || opts === void 0 ? void 0 : opts.timeout_seconds) {
-            timeout = setTimeout(() => {
-              clearInterval(interval);
-              resolve(void 0);
-            }, ((opts === null || opts === void 0 ? void 0 : opts.timeout_seconds) || 10) * 1e3);
-          }
-        });
-      }
-    };
-    function resolveCustomElementName(el, target) {
-      return el.name.replace(/([A-Z])/g, target + "$1").toLowerCase().split(target).slice(1).join(target);
-    }
-    exports3.resolveCustomElementName = resolveCustomElementName;
-  })(common);
-  var ui = {};
-  var elements$1 = {};
-  Object.defineProperty(elements$1, "__esModule", { value: true });
-  elements$1.$elements = void 0;
-  elements$1.$elements = {
-    tooltipContainer: void 0,
-    root: void 0,
-    currentScriptPanel: void 0,
-    wrapper: void 0
-  };
-  var tampermonkey = {};
-  (function(exports3) {
-    Object.defineProperty(exports3, "__esModule", { value: true });
-    exports3.$gm = void 0;
-    exports3.$gm = {
-      unsafeWindow: typeof globalThis.unsafeWindow === "undefined" ? globalThis.window : globalThis.unsafeWindow,
-      isInGMContext() {
-        return typeof GM_info !== "undefined";
-      },
-      getInfos() {
-        return typeof GM_info === "undefined" ? void 0 : GM_info;
-      },
-      getTab(callback) {
-        return typeof GM_getTab === "undefined" ? void 0 : GM_getTab(callback);
-      },
-      notification(content, options) {
-        var _a;
-        const { onclick, ondone, important, duration = 30, silent = true, extraTitle = "" } = options || {};
-        const { icon, name } = ((_a = exports3.$gm.getInfos()) === null || _a === void 0 ? void 0 : _a.script) || {};
-        GM_notification({
-          title: name + (extraTitle ? "-" + extraTitle : ""),
-          text: content,
-          image: icon || "",
-          highlight: important,
-          onclick,
-          ondone,
-          silent,
-          timeout: duration * 1e3
-        });
-      },
-      getMetadataFromScriptHead(key) {
-        var _a, _b;
-        const metadataString = (_a = this.getInfos()) === null || _a === void 0 ? void 0 : _a.scriptMetaStr;
-        if (!metadataString) {
-          return [];
-        } else {
-          const metadata = ((_b = metadataString.match(/\/\/\s+==UserScript==([\s\S]+)\/\/\s+==\/UserScript==/)) === null || _b === void 0 ? void 0 : _b[1]) || "";
-          const metadataList = (metadata.match(/\/\/\s+@(.+?)\s+(.*?)(?:\n|$)/g) || []).map((line) => {
-            const words = line.match(/[\S]+/g) || [];
-            return {
-              key: (words[1] || "").replace("@", ""),
-              value: words.slice(2).join(" ")
-            };
-          });
-          return metadataList.filter((l) => l.key === key).map((l) => l.value);
-        }
-      }
-    };
-  })(tampermonkey);
-  Object.defineProperty(ui, "__esModule", { value: true });
-  ui.$ui = void 0;
-  const common_1$4 = common;
-  const dom_1$7 = dom;
-  const elements_1$2 = elements$1;
-  const tampermonkey_1$1 = tampermonkey;
-  function getPageZoom() {
-    const zoom = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("zoom") || "1");
-    return Number.isFinite(zoom) && zoom > 0 ? zoom : 1;
-  }
-  const notesListenerBoundScripts = /* @__PURE__ */ new WeakSet();
-  let activeTooltipHide;
-  ui.$ui = {
-    tooltip(target, position) {
-      target.setAttribute("data-title", target.title);
-      if (tampermonkey_1$1.$gm.isInGMContext()) {
-        target.removeAttribute("title");
-      }
-      const container2 = () => elements_1$2.$elements.tooltipContainer;
-      const isVisible = () => {
-        var _a;
-        return (_a = container2()) === null || _a === void 0 ? void 0 : _a.classList.contains("show");
-      };
-      let showTimer;
-      let autoHideTimer;
-      let lastTouchTime = 0;
-      const computePlacement = () => {
-        const el = container2();
-        if (!el) {
-          return;
-        }
-        const zoom = getPageZoom();
-        const margin = 8;
-        const rect = target.getBoundingClientRect();
-        const tipRect = el.getBoundingClientRect();
-        const vw = document.documentElement.clientWidth;
-        const vh = document.documentElement.clientHeight;
-        let placement = (position === null || position === void 0 ? void 0 : position.startsWith("top")) ? "top" : "bottom";
-        const fits = placement === "bottom" ? rect.bottom + margin + tipRect.height <= vh - margin : rect.top - margin - tipRect.height >= margin;
-        if (!fits) {
-          placement = placement === "bottom" ? "top" : "bottom";
-        }
-        const top2 = placement === "bottom" ? rect.bottom + margin : rect.top - margin - tipRect.height;
-        const align = (position === null || position === void 0 ? void 0 : position.endsWith("left")) ? "left" : (position === null || position === void 0 ? void 0 : position.endsWith("right")) ? "right" : "center";
-        let left;
-        if (align === "left") {
-          left = rect.left;
-        } else if (align === "right") {
-          left = rect.right - tipRect.width;
-        } else {
-          left = rect.left + rect.width / 2 - tipRect.width / 2;
-        }
-        left = Math.max(margin, Math.min(left, vw - margin - tipRect.width));
-        const arrowLeft = Math.max(6, Math.min(rect.left + rect.width / 2 - left - 4, tipRect.width - 14));
-        el.classList.remove("tooltip-top", "tooltip-bottom");
-        el.classList.add(placement === "bottom" ? "tooltip-bottom" : "tooltip-top");
-        el.style.setProperty("--tooltip-arrow-left", arrowLeft + "px");
-        el.style.top = top2 / zoom + "px";
-        el.style.left = left / zoom + "px";
-      };
-      const onScrollOrResize = () => {
-        if (!target.isConnected) {
-          hide();
-          return;
-        }
-        computePlacement();
-      };
-      const onDocumentMouseOver = (e) => {
-        if (!target.contains(e.target)) {
-          hide();
-        }
-      };
-      const onDocumentTouchStart = (e) => {
-        const el = container2();
-        const path = e.composedPath();
-        if (!path.includes(target) && !(el && path.includes(el))) {
-          hide();
-        }
-      };
-      const bindWhileVisible = () => {
-        window.addEventListener("scroll", onScrollOrResize, true);
-        window.addEventListener("resize", onScrollOrResize);
-        document.addEventListener("mouseover", onDocumentMouseOver, true);
-        document.addEventListener("touchstart", onDocumentTouchStart, true);
-      };
-      const unbindWhileVisible = () => {
-        window.removeEventListener("scroll", onScrollOrResize, true);
-        window.removeEventListener("resize", onScrollOrResize);
-        document.removeEventListener("mouseover", onDocumentMouseOver, true);
-        document.removeEventListener("touchstart", onDocumentTouchStart, true);
-      };
-      const show = () => {
-        const el = container2();
-        const dataTitle = target.getAttribute("data-title");
-        if (!el || !dataTitle) {
-          hide();
-          return;
-        }
-        el.innerHTML = dataTitle.split("\n").join("<br>") || "";
-        el.__owner = target;
-        computePlacement();
-        void el.offsetWidth;
-        el.classList.add("show");
-        bindWhileVisible();
-        activeTooltipHide = () => hide();
-      };
-      function hide(owner) {
-        const el = container2();
-        if (!el) {
-          return;
-        }
-        if (owner && el.__owner !== owner) {
-          return;
-        }
-        el.classList.remove("show");
-        el.__owner = void 0;
-        clearTimeout(autoHideTimer);
-        unbindWhileVisible();
-        activeTooltipHide = void 0;
-      }
-      target.addEventListener("mouseenter", () => {
-        if (Date.now() - lastTouchTime < 500) {
-          return;
-        }
-        clearTimeout(showTimer);
-        showTimer = setTimeout(show, 100);
-      });
-      target.addEventListener("mouseleave", () => {
-        clearTimeout(showTimer);
-        hide(target);
-      });
-      target.addEventListener("click", show);
-      target.addEventListener("blur", () => hide(target));
-      target.addEventListener("touchstart", () => {
-        var _a;
-        lastTouchTime = Date.now();
-        clearTimeout(autoHideTimer);
-        if (isVisible() && ((_a = container2()) === null || _a === void 0 ? void 0 : _a.__owner) === target) {
-          hide(target);
-        } else {
-          show();
-          autoHideTimer = setTimeout(() => hide(target), 3e3);
-        }
-      });
-      return target;
-    },
-    hideTooltip() {
-      const el = elements_1$2.$elements.tooltipContainer;
-      if (!el) {
-        return;
-      }
-      if (activeTooltipHide) {
-        activeTooltipHide();
-      } else {
-        el.classList.remove("show");
-        el.__owner = void 0;
-      }
-    },
-    scriptPanel(script2, store2, opts) {
-      var _a, _b, _c, _d;
-      const scriptPanel = (0, dom_1$7.h)("script-panel-element", { name: script2.name });
-      const notesExpandedKey = `_notes_expanded_${script2.fullName()}`;
-      scriptPanel.setNotesExpanded(store2.get(notesExpandedKey, true));
-      scriptPanel.notesHeader.addEventListener("click", () => {
-        const expanded = !scriptPanel.isNotesExpanded();
-        scriptPanel.setNotesExpanded(expanded);
-        store2.set(notesExpandedKey, expanded);
-      });
-      scriptPanel.notesHeader.title = "点击收缩 / 展开";
-      this.tooltip(scriptPanel.notesHeader);
-      const updateNotesVisibility = (content) => {
-        scriptPanel.notesContainer.style.display = (content === null || content === void 0 ? void 0 : content.trim()) ? "" : "none";
-      };
-      if (!notesListenerBoundScripts.has(script2)) {
-        notesListenerBoundScripts.add(script2);
-        script2.onConfigChange("notes", () => {
-          var _a2;
-          const panel = script2.panel;
-          if (panel) {
-            panel.notesBody.innerHTML = script2.cfg.notes || "";
-            panel.notesContainer.style.display = ((_a2 = script2.cfg.notes) === null || _a2 === void 0 ? void 0 : _a2.trim()) ? "" : "none";
-          }
-        });
-      }
-      script2.panel = scriptPanel;
-      scriptPanel.notesBody.innerHTML = ((_b = (_a = script2.configs) === null || _a === void 0 ? void 0 : _a.notes) === null || _b === void 0 ? void 0 : _b.defaultValue) || "";
-      updateNotesVisibility((_d = (_c = script2.configs) === null || _c === void 0 ? void 0 : _c.notes) === null || _d === void 0 ? void 0 : _d.defaultValue);
-      let configs = /* @__PURE__ */ Object.create({});
-      const elList = [];
-      for (const key in script2.configs) {
-        if (Object.prototype.hasOwnProperty.call(script2.configs, key)) {
-          const cfg = script2.configs[key];
-          if (cfg.separator) {
-            elList.push(this.configsArea(this.configs(script2.namespace, store2, configs || {}, opts === null || opts === void 0 ? void 0 : opts.onload, script2)));
-            elList.push((0, dom_1$7.h)("div", { className: "separator", style: { margin: "0px 8px" } }, cfg.separator));
-            configs = /* @__PURE__ */ Object.create({});
-          }
-          configs[key] = cfg;
-        }
-      }
-      if (Object.keys(configs).length > 0) {
-        elList.push(this.configsArea(this.configs(script2.namespace, store2, configs || {}, opts === null || opts === void 0 ? void 0 : opts.onload, script2)));
-      }
-      scriptPanel.configsContainer.replaceChildren(...elList);
-      return scriptPanel;
-    },
-    configsArea(configElements) {
-      const configsContainer = (0, dom_1$7.h)("div", { className: "configs card" });
-      const configsBody = (0, dom_1$7.h)("div", { className: "configs-body" });
-      configsBody.append(...Object.entries(configElements).map(([key, el]) => el));
-      configsContainer.append(configsBody);
-      return configsContainer;
-    },
-    configs(namespace, store2, configs, onload, script2) {
-      const resolveSlot = (slot, element) => typeof slot === "function" ? slot.call(script2, script2 === null || script2 === void 0 ? void 0 : script2.cfg, element) : slot;
-      const elements2 = /* @__PURE__ */ Object.create({});
-      for (const key in configs) {
-        if (Object.prototype.hasOwnProperty.call(configs, key)) {
-          const config2 = configs[key];
-          if (config2.label !== void 0) {
-            const element = (0, dom_1$7.h)("config-element", {
-              key: common_1$4.$.namespaceKey(namespace, key),
-              tag: config2.tag,
-              sync: config2.sync,
-              attrs: config2.attrs,
-              _onload: function(el) {
-                var _a;
-                (_a = config2.onload) === null || _a === void 0 ? void 0 : _a.call(this, el);
-                onload === null || onload === void 0 ? void 0 : onload(el);
-              },
-              defaultValue: config2.defaultValue,
-              options: config2.options,
-              showIf: config2.showIf,
-              elementClassName: config2.elementClassName,
-              labelClassName: config2.labelClassName,
-              providerClassName: config2.providerClassName,
-              enableForAttribute: config2.enableForAttribute
-            });
-            element.prefixSlotElement = resolveSlot(config2.prefixSlot, element);
-            element.suffixSlotElement = resolveSlot(config2.suffixSlot, element);
-            element.store = store2;
-            element.label.textContent = config2.label;
-            elements2[key] = element;
-          }
-        }
-      }
-      return elements2;
-    },
-    notes(lines, tag = "ul") {
-      return (0, dom_1$7.h)(tag, lines.map((line) => (0, dom_1$7.h)("li", Array.isArray(line) ? line.map((node) => typeof node === "string" ? (0, dom_1$7.h)("div", { innerHTML: node }) : node) : [typeof line === "string" ? (0, dom_1$7.h)("div", { innerHTML: line }) : line])));
-    },
-    copy(name, value) {
-      return (0, dom_1$7.h)("span", "📄" + name, (btn) => {
-        btn.className = "copy";
-        btn.addEventListener("click", () => {
-          btn.innerText = "已复制√";
-          navigator.clipboard.writeText(value);
-          setTimeout(() => {
-            btn.innerText = "📄" + name;
-          }, 500);
-        });
-      });
-    },
-    preventText(opts) {
-      const { name, delay = 3, autoRemove = true, ondefault, onprevent } = opts;
-      const span = (0, dom_1$7.h)("span", name);
-      span.style.textDecoration = "underline";
-      span.style.cursor = "pointer";
-      span.onclick = () => {
-        clearTimeout(id);
-        if (autoRemove) {
-          span.remove();
-        }
-        onprevent === null || onprevent === void 0 ? void 0 : onprevent(span);
-      };
-      const id = setTimeout(() => {
-        if (autoRemove) {
-          span.remove();
-        }
-        ondefault(span);
-      }, delay * 1e3);
-      return span;
-    },
-    space(children, options) {
-      return (0, dom_1$7.h)("div", { className: "space" }, (div) => {
-        var _a, _b, _c;
-        for (let index = 0; index < children.length; index++) {
-          const child = (0, dom_1$7.h)("span", { className: "space-item" }, [children[index]]);
-          child.style.display = "inline-block";
-          const x = (_a = options === null || options === void 0 ? void 0 : options.x) !== null && _a !== void 0 ? _a : 12;
-          const y = (_b = options === null || options === void 0 ? void 0 : options.y) !== null && _b !== void 0 ? _b : 0;
-          if (index > 0) {
-            child.style.marginLeft = x / 2 + "px";
-            child.style.marginRight = x / 2 + "px";
-            child.style.marginTop = y / 2 + "px";
-            child.style.marginBottom = y / 2 + "px";
-          } else {
-            child.style.marginRight = x / 2 + "px";
-            child.style.marginBottom = y / 2 + "px";
-          }
-          div.append(child);
-          if (index !== children.length - 1) {
-            div.append((0, dom_1$7.h)("span", [(_c = options === null || options === void 0 ? void 0 : options.separator) !== null && _c !== void 0 ? _c : " "]));
-          }
-        }
-      });
-    },
-    button(text2, attrs, handler) {
-      return (0, dom_1$7.h)("input", Object.assign({ type: "button" }, attrs), function(btn) {
-        btn.value = text2 || "";
-        btn.classList.add("base-style-button");
-        handler === null || handler === void 0 ? void 0 : handler.apply(this, [btn]);
-      });
-    }
-  };
-  (function(exports3) {
-    var __createBinding = commonjsGlobal && commonjsGlobal.__createBinding || (Object.create ? function(o, m, k, k2) {
-      if (k2 === void 0)
-        k2 = k;
-      var desc = Object.getOwnPropertyDescriptor(m, k);
-      if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
-        desc = { enumerable: true, get: function() {
-          return m[k];
-        } };
-      }
-      Object.defineProperty(o, k2, desc);
-    } : function(o, m, k, k2) {
-      if (k2 === void 0)
-        k2 = k;
-      o[k2] = m[k];
-    });
-    var __exportStar = commonjsGlobal && commonjsGlobal.__exportStar || function(m, exports4) {
-      for (var p in m)
-        if (p !== "default" && !Object.prototype.hasOwnProperty.call(exports4, p))
-          __createBinding(exports4, m, p);
-    };
-    Object.defineProperty(exports3, "__esModule", { value: true });
-    __exportStar(common, exports3);
-    __exportStar(ui, exports3);
-    __exportStar(dom, exports3);
-    __exportStar(elements$1, exports3);
-    __exportStar(tampermonkey, exports3);
-    __exportStar(store, exports3);
-    __exportStar(_const, exports3);
-  })(utils);
-  (function(exports3) {
-    var __awaiter2 = commonjsGlobal && commonjsGlobal.__awaiter || function(thisArg, _arguments, P, generator) {
-      function adopt(value) {
-        return value instanceof P ? value : new P(function(resolve) {
-          resolve(value);
-        });
-      }
-      return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) {
-          try {
-            step(generator.next(value));
-          } catch (e) {
-            reject(e);
-          }
-        }
-        function rejected(value) {
-          try {
-            step(generator["throw"](value));
-          } catch (e) {
-            reject(e);
-          }
-        }
-        function step(result) {
-          result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected);
-        }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-      });
-    };
-    Object.defineProperty(exports3, "__esModule", { value: true });
-    exports3.cors = exports3.CorsEventEmitter = void 0;
-    const utils_12 = utils;
-    const common_12 = common;
-    const const_12 = _const;
-    const store_12 = store;
-    class CorsEventEmitter {
-      constructor() {
-        this.eventMap = /* @__PURE__ */ new Map();
-      }
-      eventKey(name) {
-        return "cors.events." + name;
-      }
-      tempKey(...args) {
-        return ["_temp_", ...args].join(".");
-      }
-      keyOfRecord(id) {
-        return this.tempKey("event", id);
-      }
-      emit(name, args = [], callback) {
-        store_12.$store.getTab(const_12.$const.TAB_UID).then((uid) => {
-          const id = common_12.$.uuid().replace(/-/g, "");
-          const key = uid + "." + this.eventKey(name);
-          const recordKey = this.keyOfRecord(id);
-          store_12.$store.set(recordKey, { state: 0, arguments: args, needReturn: !!callback });
-          setTimeout(() => {
-            if (callback) {
-              const listenerId = store_12.$store.addChangeListener(recordKey, (curr) => {
-                if ((curr === null || curr === void 0 ? void 0 : curr.state) !== 1) {
-                  return;
-                }
-                store_12.$store.removeChangeListener(listenerId);
-                callback(curr.return);
-                store_12.$store.delete(recordKey);
-              }) || 0;
-            }
-            const queue = store_12.$store.get(key);
-            store_12.$store.set(key, (queue ? String(queue).split(",") : []).concat(id).join(","));
-          }, 100);
-        }).catch(console.error);
-      }
-      on(name, handler) {
-        return new Promise((resolve) => {
-          store_12.$store.getTab(const_12.$const.TAB_UID).then((uid) => {
-            const key = uid + "." + this.eventKey(name);
-            const originId = this.eventMap.get(key);
-            if (originId) {
-              resolve(originId);
-            } else {
-              const id = store_12.$store.addChangeListener(key, (curr, pre, remote) => __awaiter2(this, void 0, void 0, function* () {
-                var _a;
-                if (remote) {
-                  if (curr === void 0) {
-                    return;
-                  }
-                  const list = String(curr).split(",");
-                  const eventId = list.pop();
-                  if (eventId) {
-                    const recordKey = this.keyOfRecord(eventId);
-                    const record = store_12.$store.get(recordKey);
-                    const returnValue = yield handler((_a = record === null || record === void 0 ? void 0 : record.arguments) !== null && _a !== void 0 ? _a : []);
-                    setTimeout(() => {
-                      if (record === null || record === void 0 ? void 0 : record.needReturn) {
-                        store_12.$store.set(recordKey, Object.assign(Object.assign({}, record), { state: 1, return: returnValue }));
-                      } else {
-                        store_12.$store.delete(recordKey);
-                      }
-                      store_12.$store.set(key, list.join(","));
-                    }, 100);
-                  }
-                }
-              })) || 0;
-              this.eventMap.set(key, id);
-              resolve(id);
-            }
-          }).catch(console.error);
-        });
-      }
-      off(name) {
-        const key = this.eventKey(name);
-        const originId = this.eventMap.get(key);
-        if (originId) {
-          this.eventMap.delete(key);
-          store_12.$store.removeChangeListener(originId);
-        }
-      }
-      defineTopFunction(func) {
-        if (utils_12.$gm.isInGMContext() === false) {
-          return () => {
-          };
-        }
-        const event_name = "_top_function_." + getFuncId(func);
-        if (self === top) {
-          exports3.cors.on(event_name, (args) => __awaiter2(this, void 0, void 0, function* () {
-            return yield func(...args);
-          }));
-        }
-        return (...args) => __awaiter2(this, void 0, void 0, function* () {
-          if (self === top) {
-            return yield func(...args);
-          }
-          const res = yield new Promise((resolve, reject) => {
-            try {
-              exports3.cors.emit(event_name, args, (val) => {
-                resolve(val);
-              });
-            } catch (e) {
-              reject(e);
-            }
-          });
-          return res;
-        });
-      }
-    }
-    exports3.CorsEventEmitter = CorsEventEmitter;
-    if (typeof GM_listValues !== "undefined" && self === top) {
-      window.onload = () => {
-        store_12.$store.list().forEach((key) => {
-          if (/_temp_.event.[0-9a-z]{32}/.test(key)) {
-            store_12.$store.delete(key);
-          }
-          if (/_top_function_.*/.test(key)) {
-            store_12.$store.delete(key);
-          }
-          if (/[0-9a-z]{32}.cors.events/.test(key)) {
-            store_12.$store.delete(key);
-          }
-        });
-      };
-    }
-    exports3.cors = new CorsEventEmitter();
-    function getFuncId(fn) {
-      if (typeof fn !== "function") {
-        throw new Error("first argument in defineTopFunction() is not Function!");
-      }
-      const str = fn.toString();
-      let hash = 0;
-      for (let i = 0; i < str.length; i++) {
-        hash = (hash << 5) - hash + str.charCodeAt(i);
-        hash |= 0;
-      }
-      return Math.abs(hash).toString(36).padStart(16, "0").slice(-16);
-    }
-  })(cors);
-  var project = {};
-  Object.defineProperty(project, "__esModule", { value: true });
-  project.Project = void 0;
-  class Project {
-    constructor({ name, domains, scripts }) {
-      this.name = name;
-      this.domains = domains;
-      for (const key in scripts) {
-        if (Object.prototype.hasOwnProperty.call(scripts, key)) {
-          const element = scripts[key];
-          element.projectName = name;
-        }
-      }
-      this.scripts = scripts;
-    }
-    static create(opts) {
-      return new Project(opts);
-    }
-    domainMatches(url) {
-      if (this.domains === void 0 || this.domains.length === 0) {
-        return true;
-      }
-      return this.domains.some((d) => new URL(url).origin.includes(d));
-    }
-  }
-  project.Project = Project;
-  var script = {};
-  var __importDefault$1 = commonjsGlobal && commonjsGlobal.__importDefault || function(mod) {
-    return mod && mod.__esModule ? mod : { "default": mod };
-  };
-  Object.defineProperty(script, "__esModule", { value: true });
-  script.Script = script.BaseScript = void 0;
-  const common_1$3 = common;
-  const start_1$1 = start$1;
-  const store_1$1 = store;
-  const common_2 = common$1;
-  const events_1 = __importDefault$1(events.exports);
-  class BaseScript extends common_2.CommonEventEmitter {
-  }
-  script.BaseScript = BaseScript;
-  class Script extends BaseScript {
-    get configs() {
-      if (!this._resolvedConfigs) {
-        this._resolvedConfigs = typeof this._configs === "function" ? this._configs() : this._configs;
-      }
-      return this._resolvedConfigs;
-    }
-    set configs(c) {
-      this._configs = c;
-    }
-    constructor({ name, namespace, matches: matches2, excludes, configs, hideInPanel, onstart, onactive, oncomplete, onbeforeunload, onrender, onhistorychange, onhistorychanged, methods, priority }) {
-      super();
-      this.excludes = [];
-      this.cfg = {};
-      this.methods = /* @__PURE__ */ Object.create({});
-      this.event = new events_1.default();
-      this.name = name;
-      this.namespace = namespace;
-      this.matches = matches2;
-      this.excludes = excludes;
-      this._configs = configs;
-      this.hideInPanel = hideInPanel;
-      this.onstart = this.errorHandler(onstart);
-      this.onactive = this.errorHandler(onactive);
-      this.oncomplete = this.errorHandler(oncomplete);
-      this.onbeforeunload = this.errorHandler(onbeforeunload);
-      this.onrender = this.errorHandler(onrender);
-      this.onhistorychange = this.errorHandler(onhistorychange);
-      this.onhistorychanged = this.errorHandler(onhistorychanged);
-      this.methods = (methods === null || methods === void 0 ? void 0 : methods.bind(this)()) || /* @__PURE__ */ Object.create({});
-      this.priority = priority !== null && priority !== void 0 ? priority : 0;
-      if (this.methods) {
-        for (const key in methods) {
-          if (Reflect.has(this.methods, key) && typeof this.methods[key] !== "function") {
-            Reflect.set(this.methods, key, this.errorHandler(this.methods[key]));
-          }
-        }
-      }
-    }
-    onConfigChange(key, handler) {
-      const _key = common_1$3.$.namespaceKey(this.namespace, key.toString());
-      return store_1$1.$store.addChangeListener(_key, (curr, pre, remote) => {
-        handler(curr, pre, !!remote);
-      });
-    }
-    offConfigChange(listener) {
-      store_1$1.$store.removeChangeListener(listener);
-    }
-    fullName() {
-      return this.projectName ? `${this.projectName}-${this.name}` : this.name;
-    }
-    withEvents() {
-      return this;
-    }
-    hidePanel() {
-      this.setPanelHidden(true);
-    }
-    showPanel() {
-      this.setPanelHidden(false);
-    }
-    togglePanel() {
-      this.setPanelHidden(!this.hideInPanel);
-    }
-    isPanelHidden() {
-      return !!this.hideInPanel;
-    }
-    setPanelHidden(hidden) {
-      this.hideInPanel = hidden;
-      start_1$1.$win === null || start_1$1.$win === void 0 ? void 0 : start_1$1.$win.refreshPanel();
-    }
-    errorHandler(func) {
-      return (...args) => {
-        try {
-          return func === null || func === void 0 ? void 0 : func.apply(this, args);
-        } catch (err) {
-          console.error(err);
-          if (err instanceof Error) {
-            this.emit("scripterror", err.message);
-          } else {
-            this.emit("scripterror", String(err));
-          }
-        }
-      };
-    }
-  }
-  script.Script = Script;
-  (function(exports3) {
-    var __createBinding = commonjsGlobal && commonjsGlobal.__createBinding || (Object.create ? function(o, m, k, k2) {
-      if (k2 === void 0)
-        k2 = k;
-      var desc = Object.getOwnPropertyDescriptor(m, k);
-      if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
-        desc = { enumerable: true, get: function() {
-          return m[k];
-        } };
-      }
-      Object.defineProperty(o, k2, desc);
-    } : function(o, m, k, k2) {
-      if (k2 === void 0)
-        k2 = k;
-      o[k2] = m[k];
-    });
-    var __exportStar = commonjsGlobal && commonjsGlobal.__exportStar || function(m, exports4) {
-      for (var p in m)
-        if (p !== "default" && !Object.prototype.hasOwnProperty.call(exports4, p))
-          __createBinding(exports4, m, p);
-    };
-    Object.defineProperty(exports3, "__esModule", { value: true });
-    __exportStar(common$1, exports3);
-    __exportStar(config$1, exports3);
-    __exportStar(cors, exports3);
-    __exportStar(project, exports3);
-    __exportStar(script, exports3);
-    __exportStar(store_provider, exports3);
-  })(interfaces);
-  var customWindow = {};
-  var elements = {};
-  var config = {};
-  var _interface = {};
-  Object.defineProperty(_interface, "__esModule", { value: true });
-  _interface.IElement = void 0;
-  class IElement extends HTMLElement {
-    connectedCallback() {
-    }
-    disconnectedCallback() {
-    }
-    adoptedCallback() {
-    }
-    attributeChangedCallback(name, oldValue, newValue) {
-    }
-  }
-  _interface.IElement = IElement;
-  Object.defineProperty(config, "__esModule", { value: true });
-  config.ConfigElement = void 0;
-  const ui_1 = ui;
-  const dom_1$6 = dom;
-  const interface_1$6 = _interface;
-  class ConfigElement extends interface_1$6.IElement {
-    constructor(store2) {
-      super();
-      this.label = (0, dom_1$6.h)("label");
-      this.wrapper = (0, dom_1$6.h)("div", { className: "config-wrapper" });
-      this.key = "";
-      this.storeListeners = [];
-      this.store = store2;
-    }
-    addStoreListener(key, fn) {
-      const id = this.store.addChangeListener(key, fn);
-      this.storeListeners.push({ id, fn });
-    }
-    disconnectedCallback() {
-      for (const { id, fn } of this.storeListeners) {
-        this.store.removeChangeListener(typeof id === "number" ? id : fn);
-      }
-      this.storeListeners = [];
-      this.dispatchEvent(new CustomEvent("config-unmount", {
-        bubbles: true,
-        composed: true,
-        detail: { element: this, key: this.key }
-      }));
-    }
-    get value() {
-      return this.store.get(this.key, this.defaultValue);
-    }
-    set value(value) {
-      this.provider.value = value;
-      this.store.set(this.key, value);
-    }
-    reset() {
-      this.store.set(this.key, this.defaultValue);
-      if (["checkbox", "radio"].some((t2) => {
-        var _a;
-        return t2 === ((_a = this.attrs) === null || _a === void 0 ? void 0 : _a.type);
-      })) {
-        this.provider.checked = this.defaultValue;
-      } else {
-        this.provider.value = this.defaultValue;
-      }
-    }
-    connectedCallback() {
-      var _a, _b, _c;
-      switch (this.tag) {
-        case "select": {
-          this.provider = (0, dom_1$6.h)("select");
-          const value = this.store.get(this.key, this.defaultValue);
-          for (const item of this.options || []) {
-            const option = ui_1.$ui.tooltip((0, dom_1$6.h)("option"));
-            if (Array.isArray(item)) {
-              option.value = item[0];
-              option.textContent = (_a = item[1]) !== null && _a !== void 0 ? _a : item[0];
-              if (item[2]) {
-                option.title = item[2];
-              }
-              if (String(item[0]) === String(value)) {
-                option.selected = true;
-                option.toggleAttribute("selected");
-              }
-              this.provider.add(option);
-            } else {
-              option.value = item.value;
-              option.textContent = (_b = item.label) !== null && _b !== void 0 ? _b : item.value;
-              if (item.title) {
-                option.title = item.title;
-              }
-              if (String(item.value) === String(value)) {
-                option.selected = true;
-                option.toggleAttribute("selected");
-              }
-              this.provider.add(option);
-            }
-          }
-          this.provider.onchange = () => {
-            this.store.set(this.key, this.provider.value);
-          };
-          break;
-        }
-        case "textarea": {
-          this.provider = (0, dom_1$6.h)("textarea");
-          this.provider.value = this.store.get(this.key, this.defaultValue);
-          this.provider.onchange = () => {
-            this.store.set(this.key, this.provider.value);
-          };
-          break;
-        }
-        default: {
-          this.provider = (0, dom_1$6.h)("input");
-          if (["checkbox", "radio"].some((t2) => {
-            var _a2;
-            return t2 === ((_a2 = this.attrs) === null || _a2 === void 0 ? void 0 : _a2.type);
-          })) {
-            this.provider.checked = this.store.get(this.key, this.defaultValue);
-            const provider2 = this.provider;
-            provider2.onchange = () => {
-              this.store.set(this.key, provider2.checked);
-            };
-          } else {
-            this.provider.value = this.store.get(this.key, this.defaultValue);
-            this.provider.setAttribute("value", this.provider.value);
-            this.provider.onchange = () => {
-              const { min, max, type } = this.attrs || {};
-              if (type === "number") {
-                if (this.provider.value.trim() === "") {
-                  this.provider.value = this.defaultValue;
-                  this.store.set(this.key, this.defaultValue);
-                  return;
-                }
-                const val = parseFloat(this.provider.value);
-                const _min = min ? parseFloat(min) : void 0;
-                const _max = max ? parseFloat(max) : void 0;
-                if (_min && val < _min) {
-                  this.provider.value = _min.toString();
-                  this.store.set(this.key, parseFloat(this.provider.value));
-                } else if (_max && val > _max) {
-                  this.provider.value = _max.toString();
-                  this.store.set(this.key, parseFloat(this.provider.value));
-                } else {
-                  this.store.set(this.key, val);
-                }
-              } else {
-                this.store.set(this.key, this.provider.value);
-              }
-            };
-          }
-          break;
-        }
-      }
-      if (this.enableForAttribute) {
-        this.provider.setAttribute("id", this.key);
-        this.label.setAttribute("for", this.key);
-      }
-      if (this.labelClassName) {
-        this.label.className = this.labelClassName;
-      }
-      if (this.providerClassName) {
-        this.provider.className = this.providerClassName;
-      }
-      if (this.elementClassName) {
-        this.className = this.elementClassName;
-      }
-      if (this.prefixSlotElement !== void 0 || this.suffixSlotElement !== void 0) {
-        const toNode = (slot, className) => typeof slot === "string" ? (0, dom_1$6.h)("span", { className, innerHTML: slot }) : slot;
-        const children = [];
-        if (this.prefixSlotElement !== void 0) {
-          children.push(toNode(this.prefixSlotElement, "config-prefix"));
-        }
-        children.push(this.provider);
-        if (this.suffixSlotElement !== void 0) {
-          children.push(toNode(this.suffixSlotElement, "config-suffix"));
-        }
-        this.wrapper.replaceChildren((0, dom_1$6.h)("div", { className: "config-provider-container" }, children));
-      } else {
-        this.wrapper.replaceChildren(this.provider);
-      }
-      this.append(this.label, this.wrapper);
-      for (const key in this.attrs) {
-        if (key === "style") {
-          Object.assign(this.provider.style, this.attrs[key]);
-          continue;
-        }
-        if (Object.prototype.hasOwnProperty.call(this.attrs, key)) {
-          Reflect.set(this.provider, key, Reflect.get(this.attrs, key));
-        }
-      }
-      if (this.sync) {
-        this.addStoreListener(this.key, (curr) => {
-          this.provider.value = curr;
-        });
-      }
-      ui_1.$ui.tooltip(this.provider);
-      if (this.showIf) {
-        const setVisible = (show) => {
-          this.style.display = show ? "" : "none";
-        };
-        if (typeof this.showIf === "function") {
-          setVisible(Boolean(this.showIf.call(null, this.store)));
-        } else {
-          let show_if = false;
-          if (Array.isArray(this.showIf)) {
-            if (typeof this.showIf[0] !== "string") {
-              throw new Error("EUS Config.showIf first element must be a string");
-            }
-            const val = this.store.get(this.showIf[0], false) || false;
-            const res = this.showIf[1].call(null, val, val, this.store);
-            show_if = Boolean(res);
-          } else {
-            show_if = this.store.get(this.showIf, false) || false;
-          }
-          setVisible(Boolean(show_if));
-          if (Array.isArray(this.showIf)) {
-            if (typeof this.showIf[1] !== "function") {
-              throw new Error("EUS Config.showIf second element must be a function");
-            }
-            this.addStoreListener(this.showIf[0], (curr, pre) => {
-              if (this.isConnected) {
-                if (this.showIf && Array.isArray(this.showIf)) {
-                  const res = this.showIf[1].call(null, curr, pre, this.store);
-                  setVisible(Boolean(res));
-                }
-              }
-            });
-          } else {
-            this.addStoreListener(this.showIf, (curr) => {
-              if (this.isConnected) {
-                setVisible(Boolean(curr));
-              }
-            });
-          }
-        }
-      }
-      (_c = this._onload) === null || _c === void 0 ? void 0 : _c.call(this.provider, this);
-      this.dispatchEvent(new CustomEvent("config-mount", {
-        bubbles: true,
-        composed: true,
-        detail: { element: this, key: this.key, value: this.value }
-      }));
-    }
-  }
-  config.ConfigElement = ConfigElement;
-  var container = {};
-  Object.defineProperty(container, "__esModule", { value: true });
-  container.ContainerElement = void 0;
-  const common_1$2 = common;
-  const dom_1$5 = dom;
-  const interface_1$5 = _interface;
-  class ContainerElement extends interface_1$5.IElement {
-    constructor() {
-      super(...arguments);
-      this.header = (0, dom_1$5.h)("header-element");
-      this.body = (0, dom_1$5.h)("div", { className: "body", clientHeight: window.innerHeight / 2 });
-      this.footer = (0, dom_1$5.h)("div", { className: "footer" });
-    }
-    connectedCallback() {
-      this.append(this.header, this.body, this.footer);
-      const stopScrollPropagation = (e) => e.stopPropagation();
-      this.addEventListener("wheel", stopScrollPropagation);
-      this.addEventListener("touchmove", stopScrollPropagation);
-      common_1$2.$.onresize(this, (cont) => {
-        cont.body.style.maxHeight = window.innerHeight - this.header.clientHeight - 64 + "px";
-        cont.body.style.maxWidth = window.innerWidth - 50 + "px";
-      });
-    }
-  }
-  container.ContainerElement = ContainerElement;
-  var dropdown = {};
-  Object.defineProperty(dropdown, "__esModule", { value: true });
-  dropdown.DropdownElement = void 0;
-  const interface_1$4 = _interface;
-  const dom_1$4 = dom;
-  class DropdownElement extends interface_1$4.IElement {
-    constructor() {
-      super(...arguments);
-      this.triggerElement = (0, dom_1$4.h)("button");
-      this.content = (0, dom_1$4.h)("div", { className: "dropdown-content" });
-      this.trigger = "hover";
-      this.hideDelay = 50;
-    }
-    connectedCallback() {
-      this.append(this.triggerElement, this.content);
-      this.classList.add("dropdown");
-      if (this.trigger === "click") {
-        this.triggerElement.onclick = () => {
-          this.content.classList.toggle("show");
-        };
-        this.removeDocumentClickHandler();
-        this.documentClickHandler = (e) => {
-          if (this.content.classList.contains("show") && e.composedPath().includes(this) === false) {
-            this.content.classList.remove("show");
-          }
-        };
-        document.addEventListener("click", this.documentClickHandler);
-      } else {
-        let hideTimer;
-        const show = () => {
-          if (hideTimer !== void 0) {
-            clearTimeout(hideTimer);
-            hideTimer = void 0;
-          }
-          this.content.classList.add("show");
-        };
-        const hide = () => {
-          if (hideTimer !== void 0) {
-            clearTimeout(hideTimer);
-          }
-          hideTimer = setTimeout(() => {
-            this.content.classList.remove("show");
-            hideTimer = void 0;
-          }, this.hideDelay);
-        };
-        this.triggerElement.onmouseenter = show;
-        this.triggerElement.onmouseleave = hide;
-        this.content.onmouseenter = show;
-        this.content.onmouseleave = hide;
-      }
-      this.content.onclick = () => {
-        this.content.classList.remove("show");
-      };
-    }
-    disconnectedCallback() {
-      this.removeDocumentClickHandler();
-    }
-    removeDocumentClickHandler() {
-      if (this.documentClickHandler) {
-        document.removeEventListener("click", this.documentClickHandler);
-        this.documentClickHandler = void 0;
-      }
-    }
-  }
-  dropdown.DropdownElement = DropdownElement;
-  var header = {};
-  Object.defineProperty(header, "__esModule", { value: true });
-  header.HeaderElement = void 0;
-  const interface_1$3 = _interface;
-  class HeaderElement extends interface_1$3.IElement {
-    connectedCallback() {
-      this.append(this.visualSwitcher || "");
-    }
-  }
-  header.HeaderElement = HeaderElement;
-  var message = {};
-  Object.defineProperty(message, "__esModule", { value: true });
-  message.MessageElement = void 0;
-  const dom_1$3 = dom;
-  const interface_1$2 = _interface;
-  class MessageElement extends interface_1$2.IElement {
-    constructor() {
-      super(...arguments);
-      this.closer = (0, dom_1$3.h)("span", { className: "message-closer" }, "x");
-      this.contentContainer = (0, dom_1$3.h)("span", { className: "message-content-container" });
-      this.type = "info";
-      this.content = "";
-      this.closeable = true;
-    }
-    connectedCallback() {
-      var _a;
-      this.classList.add(this.type);
-      if (typeof this.content === "string") {
-        this.contentContainer.innerHTML = this.content;
-      } else {
-        this.contentContainer.append(this.content);
-      }
-      this.duration = Math.max((_a = this.duration) !== null && _a !== void 0 ? _a : 5, 0);
-      this.append(this.contentContainer);
-      if (this.closeable) {
-        this.append(this.closer);
-        this.closer.addEventListener("click", () => {
-          var _a2;
-          (_a2 = this.onClose) === null || _a2 === void 0 ? void 0 : _a2.call(this);
-          this.remove();
-        });
-      }
-      if (this.duration) {
-        setTimeout(() => {
-          var _a2;
-          (_a2 = this.onClose) === null || _a2 === void 0 ? void 0 : _a2.call(this);
-          this.remove();
-        }, this.duration * 1e3);
-      }
-    }
-  }
-  message.MessageElement = MessageElement;
-  var modal$1 = {};
-  var __awaiter$2 = commonjsGlobal && commonjsGlobal.__awaiter || function(thisArg, _arguments, P, generator) {
-    function adopt(value) {
-      return value instanceof P ? value : new P(function(resolve) {
-        resolve(value);
-      });
-    }
-    return new (P || (P = Promise))(function(resolve, reject) {
-      function fulfilled(value) {
-        try {
-          step(generator.next(value));
-        } catch (e) {
-          reject(e);
-        }
-      }
-      function rejected(value) {
-        try {
-          step(generator["throw"](value));
-        } catch (e) {
-          reject(e);
-        }
-      }
-      function step(result) {
-        result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected);
-      }
-      step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-  };
-  Object.defineProperty(modal$1, "__esModule", { value: true });
-  modal$1.ModalElement = void 0;
-  const common_1$1 = common;
-  const dom_1$2 = dom;
-  const tampermonkey_1 = tampermonkey;
-  const interface_1$1 = _interface;
-  class ModalElement extends interface_1$1.IElement {
-    constructor() {
-      super(...arguments);
-      this._title = (0, dom_1$2.h)("div", { className: "modal-title" });
-      this.body = (0, dom_1$2.h)("div", { className: "modal-body" });
-      this.footerContainer = (0, dom_1$2.h)("div", { className: "modal-footer" });
-      this.modalInput = (0, dom_1$2.h)("input", { className: "modal-input" });
-      this.modalInputType = "input";
-      this.type = "alert";
-      this.content = "";
-      this.inputDefaultValue = "";
-      this.placeholder = "";
-      this.modalStyle = {};
-    }
-    connectedCallback() {
-      var _a;
-      this.classList.add(this.type);
-      Object.assign(this.style, this.modalStyle || {});
-      const profile = (0, dom_1$2.h)("div", {
-        innerText: this.profile || "弹窗来自: OCS " + (((_a = tampermonkey_1.$gm.getInfos()) === null || _a === void 0 ? void 0 : _a.script.version) || ""),
-        className: "modal-profile"
-      });
-      this._title.innerText = this.title;
-      this.body.append(typeof this.content === "string" ? (0, dom_1$2.h)("div", { innerHTML: this.content }) : this.content);
-      if (this.modalInputType === "textarea") {
-        this.modalInput = (0, dom_1$2.h)("textarea", { className: "modal-input", style: { height: "100px" } });
-      }
-      this.modalInput.placeholder = this.placeholder || "";
-      this.modalInput.value = this.inputDefaultValue || "";
-      this.append(profile, this._title, this.body, this.footerContainer);
-      this.style.width = (this.width || 400) + "px";
-      if (this.footer === void 0) {
-        this.footerContainer.append(this.modalInput);
-        if (this.cancelButton === void 0) {
-          this.cancelButton = (0, dom_1$2.h)("button", { className: "modal-cancel-button" });
-          this.cancelButton.innerText = this.cancelButtonText || "取消";
-          this.cancelButton.onclick = () => {
-            var _a2, _b;
-            (_a2 = this.onCancel) === null || _a2 === void 0 ? void 0 : _a2.call(this);
-            (_b = this.onClose) === null || _b === void 0 ? void 0 : _b.call(this);
-            this.remove();
-          };
-        }
-        if (this.confirmButton === void 0) {
-          this.confirmButton = (0, dom_1$2.h)("button", { className: "modal-confirm-button" });
-          this.confirmButton.innerText = this.confirmButtonText || "确定";
-          this.confirmButton.onclick = () => __awaiter$2(this, void 0, void 0, function* () {
-            var _b, _c;
-            if ((yield (_b = this.onConfirm) === null || _b === void 0 ? void 0 : _b.call(this, this.modalInput.value)) !== false) {
-              this.remove();
-              (_c = this.onClose) === null || _c === void 0 ? void 0 : _c.call(this, this.modalInput.value);
-            }
-          });
-        }
-        this.cancelButton && this.footerContainer.append(this.cancelButton);
-        this.confirmButton && this.footerContainer.append(this.confirmButton);
-        if (this.type === "simple") {
-          this.footerContainer.remove();
-        } else if (this.type === "prompt") {
-          this.modalInput.focus();
-        }
-      } else {
-        this.footerContainer.append(this.footer);
-      }
-      common_1$1.$.onresize(this.body, (modal2) => {
-        this.body.style.maxHeight = window.innerHeight - 100 + "px";
-        this.body.style.maxWidth = window.innerWidth - 50 + "px";
-      });
-    }
-  }
-  modal$1.ModalElement = ModalElement;
-  var script_panel = {};
-  Object.defineProperty(script_panel, "__esModule", { value: true });
-  script_panel.ScriptPanelElement = void 0;
-  const dom_1$1 = dom;
-  const interface_1 = _interface;
-  class ScriptPanelElement extends interface_1.IElement {
-    constructor() {
-      super(...arguments);
-      this.separator = (0, dom_1$1.h)("div", { className: "separator" });
-      this.notesContainer = (0, dom_1$1.h)("div", { className: "notes card" });
-      this.notesHeader = (0, dom_1$1.h)("div", { className: "notes-header" });
-      this.notesBody = (0, dom_1$1.h)("div", { className: "notes-body" });
-      this.configsContainer = (0, dom_1$1.h)("div", { className: "configs-container card" });
-      this.body = (0, dom_1$1.h)("div", { className: "script-panel-body" });
-      this.lockWrapper = (0, dom_1$1.h)("div", { className: "lock-wrapper" });
-    }
-    connectedCallback() {
-      this.separator.innerText = this.name || "";
-      this.notesHeader.append((0, dom_1$1.h)("span", { className: "notes-title" }, [(0, dom_1$1.h)("span", { className: "notes-info-icon" }, "i"), "提示"]), (0, dom_1$1.h)("span", { className: "notes-collapse-icon" }, "▼"));
-      this.notesContainer.append(this.notesHeader);
-      this.notesContainer.append(this.notesBody);
-      this.append(this.separator);
-      this.append(this.notesContainer);
-      this.append(this.configsContainer);
-      this.append(this.body);
-    }
-    setNotesExpanded(expanded) {
-      this.notesContainer.classList.toggle("collapsed", !expanded);
-    }
-    isNotesExpanded() {
-      return !this.notesContainer.classList.contains("collapsed");
-    }
-  }
-  script_panel.ScriptPanelElement = ScriptPanelElement;
-  (function(exports3) {
-    Object.defineProperty(exports3, "__esModule", { value: true });
-    exports3.definedCustomElements = exports3.ScriptPanelElement = exports3.ModalElement = exports3.MessageElement = exports3.HeaderElement = exports3.ContainerElement = exports3.ConfigElement = void 0;
-    const config_1 = config;
-    const container_1 = container;
-    const dropdown_1 = dropdown;
-    const header_1 = header;
-    const message_1 = message;
-    const modal_1 = modal$1;
-    const script_panel_1 = script_panel;
-    var config_2 = config;
-    Object.defineProperty(exports3, "ConfigElement", { enumerable: true, get: function() {
-      return config_2.ConfigElement;
-    } });
-    var container_2 = container;
-    Object.defineProperty(exports3, "ContainerElement", { enumerable: true, get: function() {
-      return container_2.ContainerElement;
-    } });
-    var header_2 = header;
-    Object.defineProperty(exports3, "HeaderElement", { enumerable: true, get: function() {
-      return header_2.HeaderElement;
-    } });
-    var message_2 = message;
-    Object.defineProperty(exports3, "MessageElement", { enumerable: true, get: function() {
-      return message_2.MessageElement;
-    } });
-    var modal_2 = modal$1;
-    Object.defineProperty(exports3, "ModalElement", { enumerable: true, get: function() {
-      return modal_2.ModalElement;
-    } });
-    var script_panel_2 = script_panel;
-    Object.defineProperty(exports3, "ScriptPanelElement", { enumerable: true, get: function() {
-      return script_panel_2.ScriptPanelElement;
-    } });
-    exports3.definedCustomElements = [
-      config_1.ConfigElement,
-      container_1.ContainerElement,
-      header_1.HeaderElement,
-      modal_1.ModalElement,
-      message_1.MessageElement,
-      script_panel_1.ScriptPanelElement,
-      dropdown_1.DropdownElement
-    ];
-  })(elements);
-  var __awaiter$1 = commonjsGlobal && commonjsGlobal.__awaiter || function(thisArg, _arguments, P, generator) {
-    function adopt(value) {
-      return value instanceof P ? value : new P(function(resolve) {
-        resolve(value);
-      });
-    }
-    return new (P || (P = Promise))(function(resolve, reject) {
-      function fulfilled(value) {
-        try {
-          step(generator.next(value));
-        } catch (e) {
-          reject(e);
-        }
-      }
-      function rejected(value) {
-        try {
-          step(generator["throw"](value));
-        } catch (e) {
-          reject(e);
-        }
-      }
-      function step(result) {
-        result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected);
-      }
-      step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-  };
-  var __rest = commonjsGlobal && commonjsGlobal.__rest || function(s, e) {
-    var t2 = {};
-    for (var p in s)
-      if (Object.prototype.hasOwnProperty.call(s, p) && e.indexOf(p) < 0)
-        t2[p] = s[p];
-    if (s != null && typeof Object.getOwnPropertySymbols === "function")
-      for (var i = 0, p = Object.getOwnPropertySymbols(s); i < p.length; i++) {
-        if (e.indexOf(p[i]) < 0 && Object.prototype.propertyIsEnumerable.call(s, p[i]))
-          t2[p[i]] = s[p[i]];
-      }
-    return t2;
-  };
-  Object.defineProperty(customWindow, "__esModule", { value: true });
-  customWindow.modal = customWindow.CustomWindow = void 0;
-  const _1 = interfaces;
-  const elements_1$1 = elements;
-  const utils_1 = utils;
-  const start_1 = start$1;
-  const minimizeSvg = '<svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0V0z" fill="none"/><path d="M19 13H5v-2h14v2z"/></svg>';
-  const expandSvg = '<svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0V0z" fill="none"/><path d="M18 4H6c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 14H6V6h12v12z"/></svg>';
-  class CustomWindow {
-    constructor(projects, inputStoreProvider, config2) {
-      this.messageContainer = (0, utils_1.h)("div", { className: "message-container" });
-      this.menuBar = utils_1.$ui.tooltip(
-        (0, utils_1.h)("div", { className: "header-menu-bar", title: "菜单栏-可拖动区域", style: { display: "flex", width: "100%" } }),
-        "top"
-      );
-      this.extraMenuBar = (0, utils_1.h)("div", { className: "extra-menu-bar" });
-      this.defaults = {
-        urls: (urls) => urls && urls.length ? urls : [location.href],
-        panelName: (name) => name || this.config.render.defaultPanelName || ""
-      };
-      this.projects = projects;
-      this.inputStoreProvider = inputStoreProvider;
-      this.config = config2;
-      handleLowLevelBrowser();
-      utils_1.$.loadCustomElements(elements_1$1.definedCustomElements);
-      this.wrapper = (0, utils_1.h)("div");
-      utils_1.$elements.tooltipContainer = (0, utils_1.h)("div", { className: "tooltip-container" });
-      utils_1.$elements.wrapper = this.wrapper;
-      this.root = this.wrapper.attachShadow({ mode: "closed" });
-      utils_1.$elements.root = this.root;
-      this.container = (0, utils_1.h)("container-element");
-      this.root.append(this.container);
-      const styles = config2.render.styles.map((s) => (0, utils_1.h)("style", s));
-      this.container.append(...styles, this.messageContainer);
-      new MutationObserver(() => this.layoutViewportTopMessages()).observe(this.messageContainer, { childList: true });
-      const handlePosition = () => {
-        const pos = config2.store.getPosition();
-        if (pos.x > document.documentElement.clientWidth || pos.x < 0) {
-          config2.store.setPosition(10, 10);
-        }
-        if (pos.y > document.documentElement.clientHeight || pos.y < 0) {
-          config2.store.setPosition(10, 10);
-        }
-        this.container.style.left = pos.x + "px";
-        this.container.style.top = pos.y + "px";
-        const positionHandler = () => {
-          config2.store.setPosition(this.container.offsetLeft, this.container.offsetTop);
-        };
-        (0, utils_1.enableElementDraggable)(this.menuBar, this.container, positionHandler);
-        (0, utils_1.enableElementTouchDraggable)(this.menuBar, this.container, positionHandler);
-      };
-      const handleVisible = () => {
-        window.addEventListener("click", (e) => {
-          if (e.detail === Math.max(config2.render.switchPoint, 3)) {
-            this.container.style.top = e.y + "px";
-            this.container.style.left = e.x + "px";
-            config2.store.setPosition(e.x, e.y);
-            this.setVisual("normal");
-          }
-        });
-      };
-      const initCorsModalSystem = () => {
-        _1.cors.on("modal", (args) => __awaiter$1(this, void 0, void 0, function* () {
-          const [type, _attrs] = args || [];
-          return new Promise((resolve, reject) => {
-            const attrs = _attrs;
-            attrs.onCancel = () => resolve("");
-            attrs.onConfirm = resolve;
-            attrs.onClose = resolve;
-            modal(type, attrs);
-          });
-        }));
-      };
-      const initCorsMessageSystem = () => {
-        _1.cors.on("message", (args) => __awaiter$1(this, void 0, void 0, function* () {
-          const [type, attrs] = args || [];
-          console.log("message", type, attrs);
-          this.message(type, attrs);
-        }));
-      };
-      const switchVisual = () => {
-        this.setVisual(config2.store.getVisual() === "hidden" ? "normal" : "hidden");
-      };
-      window.addEventListener("keydown", (e) => {
-        if (e.ctrlKey && e.key === config2.render.switchKey) {
-          e.stopPropagation();
-          e.preventDefault();
-          switchVisual();
-        }
-      }, { capture: true });
-      _1.cors.on("switch-visual", () => {
-        switchVisual();
-      });
-      handleVisible();
-      this.setVisual(config2.store.getVisual());
-      (() => __awaiter$1(this, void 0, void 0, function* () {
-        const urls = yield config2.store.getRenderURLs();
-        const currentPanelName = yield config2.store.getCurrentPanelName();
-        yield this.rerender(this.defaults.urls(urls), this.defaults.panelName(currentPanelName));
-      }))();
-      initCorsModalSystem();
-      initCorsMessageSystem();
-      handlePosition();
-      this.setFontSize(config2.render.fontsize);
-    }
-    rerender(urls, currentPanelName) {
-      return __awaiter$1(this, void 0, void 0, function* () {
-        this.initHeader(urls, currentPanelName);
-        yield this.renderBody(currentPanelName);
-      });
-    }
-    initHeader(urls, currentPanelName) {
-      const title = this.config.render.title;
-      const profile = utils_1.$ui.tooltip((0, utils_1.h)("div", { className: "profile", title: "菜单栏（可拖动区域）" }, (el) => {
-        if (title instanceof HTMLElement) {
-          el.append(title);
-        } else {
-          el.innerHTML = title || "无标题";
-        }
-      }));
-      const scriptDropdowns = [];
-      for (const project2 of this.projects) {
-        const dropdown2 = (0, utils_1.h)("dropdown-element");
-        let selected = false;
-        const options = [];
-        const scripts = utils_1.$.getMatchedScripts([project2], urls).filter((s) => !s.hideInPanel);
-        if (scripts.length) {
-          for (const key in project2.scripts) {
-            if (Object.prototype.hasOwnProperty.call(project2.scripts, key)) {
-              const script2 = project2.scripts[key];
-              if (!script2.hideInPanel) {
-                const optionSelected = isCurrentPanel(project2.name, script2, currentPanelName);
-                const option = (0, utils_1.h)("div", { className: "dropdown-option" }, script2.name);
-                if (optionSelected) {
-                  option.classList.add("active");
-                }
-                if (selected !== true && optionSelected) {
-                  selected = true;
-                }
-                option.onclick = () => __awaiter$1(this, void 0, void 0, function* () {
-                  yield this.config.store.setCurrentPanelName(project2.name + "-" + script2.name);
-                });
-                options.push(option);
-              }
-            }
-          }
-          if (selected) {
-            dropdown2.classList.add("active");
-          }
-          dropdown2.triggerElement = (0, utils_1.h)("div", { className: "dropdown-trigger-element" }, project2.name);
-          dropdown2.content.append(...options);
-          scriptDropdowns.push(dropdown2);
-        }
-      }
-      const isMinimize = () => this.config.store.getVisual() === "minimize";
-      const visualSwitcher = utils_1.$ui.tooltip((0, utils_1.h)("div", {
-        className: "switch ",
-        title: isMinimize() ? "点击展开窗口" : "点击最小化窗口",
-        innerHTML: isMinimize() ? expandSvg : minimizeSvg,
-        onclick: () => {
-          this.setVisual(isMinimize() ? "normal" : "minimize");
-          visualSwitcher.title = isMinimize() ? "点击展开窗口" : "点击最小化窗口";
-          visualSwitcher.innerHTML = isMinimize() ? expandSvg : minimizeSvg;
-        }
-      }));
-      this.container.header.visualSwitcher = visualSwitcher;
-      this.container.header.replaceChildren();
-      this.menuBar.replaceChildren(profile, ...scriptDropdowns, this.container.header.visualSwitcher || "");
-      this.container.header.append((0, utils_1.h)("div", { style: { width: "100%" } }, [
-        this.menuBar,
-        (0, utils_1.h)("div", { style: { display: "flex", width: "100%" } }, [this.extraMenuBar])
-      ]));
-    }
-    renderBody(currentPanelName) {
-      var _a;
-      return __awaiter$1(this, void 0, void 0, function* () {
-        for (const project2 of this.projects) {
-          for (const key in project2.scripts) {
-            if (Object.prototype.hasOwnProperty.call(project2.scripts, key)) {
-              const script2 = project2.scripts[key];
-              if (isCurrentPanel(project2.name, script2, currentPanelName)) {
-                const panel = utils_1.$ui.scriptPanel(script2, utils_1.$.createPanelStoreAdapter(script2, this.inputStoreProvider));
-                script2.projectName = project2.name;
-                script2.panel = panel;
-                script2.header = this.container.header;
-                utils_1.$elements.currentScriptPanel = panel;
-                this.container.body.replaceChildren(panel);
-                (_a = script2.onrender) === null || _a === void 0 ? void 0 : _a.call(script2, { panel, header: this.container.header });
-                script2.emit("render", { panel, header: this.container.header });
-              }
-            }
-          }
-        }
-      });
-    }
-    setFontSize(fontsize) {
-      this.container.style.font = `${fontsize}px  Menlo, Monaco, Consolas, 'Courier New', monospace`;
-    }
-    setVisual(value) {
-      this.container.className = "";
-      if (value === "minimize") {
-        this.container.classList.add("minimize");
-      } else if (value === "hidden") {
-        this.container.classList.add("hidden");
-      } else {
-        this.container.classList.add("normal");
-      }
-      this.config.store.setVisual(value);
-    }
-    changeRenderURLs(urls) {
-      return __awaiter$1(this, void 0, void 0, function* () {
-        const currentPanelName = yield this.config.store.getCurrentPanelName();
-        yield this.rerender(this.defaults.urls(urls), this.defaults.panelName(currentPanelName));
-      });
-    }
-    changePanel(currentPanelName) {
-      return __awaiter$1(this, void 0, void 0, function* () {
-        this.currentPanelNameCache = currentPanelName;
-        const urls = (yield this.config.store.getRenderURLs()) || [location.href];
-        yield this.rerender(this.defaults.urls(urls), this.defaults.panelName(currentPanelName));
-      });
-    }
-    getCurrentPanelNameCached() {
-      if (this.currentPanelNamePromise === void 0) {
-        this.currentPanelNamePromise = Promise.resolve(this.config.store.getCurrentPanelName()).then((name) => {
-          this.currentPanelNameCache = name;
-          return name;
-        });
-      }
-      return this.currentPanelNamePromise;
-    }
-    refreshPanel() {
-      return __awaiter$1(this, void 0, void 0, function* () {
-        const urls = this.defaults.urls((yield this.config.store.getRenderURLs()) || [location.href]);
-        let currentPanelName = this.defaults.panelName(yield this.config.store.getCurrentPanelName());
-        const visibleScripts = utils_1.$.getMatchedScripts(this.projects, urls).filter((s) => !s.hideInPanel);
-        const isCurrentVisible = visibleScripts.some((s) => isCurrentPanel(s.projectName, s, currentPanelName));
-        if (!isCurrentVisible && visibleScripts.length > 0) {
-          currentPanelName = visibleScripts[0].fullName();
-        }
-        yield this.rerender(urls, currentPanelName);
-      });
-    }
-    pin(script2) {
-      return __awaiter$1(this, void 0, void 0, function* () {
-        if (script2.projectName) {
-          yield this.config.store.setCurrentPanelName(`${script2.projectName}-${script2.name}`);
-        } else if (script2.namespace) {
-          yield this.config.store.setCurrentPanelName(script2.namespace);
-        } else {
-          console.warn("[ERROR]", `${script2.name} 无法置顶， projectName 与 namespace 都为 undefined`);
-        }
-      });
-    }
-    minimize() {
-      this.setVisual("minimize");
-    }
-    normal() {
-      this.setVisual("normal");
-    }
-    hidden() {
-      this.setVisual("hidden");
-    }
-    message(type, attrs) {
-      if (typeof attrs === "string") {
-        attrs = { content: attrs };
-      }
-      const message2 = (0, utils_1.h)("message-element", Object.assign({ type }, attrs));
-      this.messageContainer.append(message2);
-      requestAnimationFrame(() => {
-        const rect = message2.getBoundingClientRect();
-        const outOfViewport = rect.left < 0 || rect.top < 0 || rect.right > window.innerWidth || rect.bottom > window.innerHeight;
-        if (outOfViewport) {
-          message2.classList.add("message-viewport-top");
-          this.layoutViewportTopMessages();
-        }
-      });
-      return message2;
-    }
-    layoutViewportTopMessages() {
-      let top2 = 12;
-      const gap = 8;
-      const messages = (0, utils_1.$qsa)(this.messageContainer, "message-element.message-viewport-top");
-      for (const el of messages) {
-        el.style.top = top2 + "px";
-        top2 += el.offsetHeight + gap;
-      }
-    }
-    menu(label, config2) {
-      return __awaiter$1(this, void 0, void 0, function* () {
-        this.extraMenuBar.style.display = "flex";
-        const btn = (0, utils_1.h)("button", label);
-        btn.addEventListener("click", () => {
-          if (config2.scriptPanelLink) {
-            this.pin(config2.scriptPanelLink).then(() => {
-              this.normal();
-            }).catch(console.error);
-          }
-        });
-        if (config2.scriptPanelLink) {
-          const full_name = (config2.scriptPanelLink.projectName ? config2.scriptPanelLink.projectName + " -> " : "") + config2.scriptPanelLink.name;
-          btn.title = "快捷跳转：" + full_name;
-          btn.setAttribute("data-name", (config2.scriptPanelLink.projectName + "-" + config2.scriptPanelLink.name).replace(/\s/g, "_"));
-          btn.classList.add("script-panel-link");
-        }
-        this.extraMenuBar.append(utils_1.$ui.tooltip(btn));
-        const name = yield this.getCurrentPanelNameCached();
-        if (config2.scriptPanelLink) {
-          if (isCurrentPanel(config2.scriptPanelLink.projectName, config2.scriptPanelLink, name)) {
-            (0, utils_1.$qsa)(this.extraMenuBar, ".script-panel-link").forEach((el) => el.classList.remove("active"));
-            btn.classList.add("active");
-          }
-        }
-        return btn;
-      });
-    }
-    mount(parent) {
-      parent.children[utils_1.$.random(0, parent.children.length - 1)].after(this.wrapper);
-    }
-  }
-  customWindow.CustomWindow = CustomWindow;
-  function isCurrentPanel(projectName, script2, currentPanelName) {
-    return projectName + "-" + script2.name === currentPanelName || script2.namespace === currentPanelName;
-  }
-  function handleLowLevelBrowser() {
-    if (typeof Element.prototype.replaceChildren === "undefined") {
-      Element.prototype.replaceChildren = function(...nodes) {
-        this.innerHTML = "";
-        for (const node of nodes) {
-          this.append(node);
-        }
-      };
-    }
-  }
-  function modal(type, attrs, parent = (start_1.$win === null || start_1.$win === void 0 ? void 0 : start_1.$win.container) || utils_1.$elements.root || document.body) {
-    const { maskCloseable = true, onConfirm, onCancel, onClose, notification: notify, notificationOptions, duration } = attrs, _attrs = __rest(attrs, ["maskCloseable", "onConfirm", "onCancel", "onClose", "notification", "notificationOptions", "duration"]);
-    if (notify) {
-      utils_1.$gm.notification(typeof _attrs.content === "string" ? _attrs.content : _attrs.content.textContent || "", notificationOptions);
-    }
-    const wrapper = (0, utils_1.h)("div", { className: "modal-wrapper" }, (wrapper2) => {
-      const modal2 = (0, utils_1.h)("modal-element", Object.assign({
-        onConfirm(val) {
-          return __awaiter$1(this, void 0, void 0, function* () {
-            const isClose = yield onConfirm === null || onConfirm === void 0 ? void 0 : onConfirm.apply(modal2, [val]);
-            if (isClose !== false) {
-              wrapper2.remove();
-            }
-            return isClose;
-          });
-        },
-        onCancel() {
-          onCancel === null || onCancel === void 0 ? void 0 : onCancel.apply(modal2);
-          wrapper2.remove();
-        },
-        onClose(val) {
-          onClose === null || onClose === void 0 ? void 0 : onClose.apply(modal2, [val]);
-          wrapper2.remove();
-        },
-        type
-      }, _attrs));
-      wrapper2.append(modal2);
-      modal2.addEventListener("click", (e) => {
-        e.stopPropagation();
-      });
-      if (maskCloseable) {
-        wrapper2.addEventListener("click", () => {
-          onClose === null || onClose === void 0 ? void 0 : onClose.apply(modal2);
-          wrapper2.remove();
-        });
-      }
-    });
-    if (duration) {
-      setTimeout(() => {
-        wrapper.remove();
-      }, duration * 1e3);
-    }
-    parent.append(wrapper);
-    return wrapper;
-  }
-  customWindow.modal = modal;
-  var __awaiter = commonjsGlobal && commonjsGlobal.__awaiter || function(thisArg, _arguments, P, generator) {
-    function adopt(value) {
-      return value instanceof P ? value : new P(function(resolve) {
-        resolve(value);
-      });
-    }
-    return new (P || (P = Promise))(function(resolve, reject) {
-      function fulfilled(value) {
-        try {
-          step(generator.next(value));
-        } catch (e) {
-          reject(e);
-        }
-      }
-      function rejected(value) {
-        try {
-          step(generator["throw"](value));
-        } catch (e) {
-          reject(e);
-        }
-      }
-      function step(result) {
-        result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected);
-      }
-      step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-  };
-  var __importDefault = commonjsGlobal && commonjsGlobal.__importDefault || function(mod) {
-    return mod && mod.__esModule ? mod : { "default": mod };
-  };
-  Object.defineProperty(start$1, "__esModule", { value: true });
-  start$1.addFunctionEventListener = start$1.start = start$1.$win = void 0;
-  const interfaces_1 = interfaces;
-  const custom_window_1 = customWindow;
-  const common_1 = common;
-  const const_1 = _const;
-  const dom_1 = dom;
-  const elements_1 = elements$1;
-  const store_1 = store;
-  const debounce_1 = __importDefault(debounce_1$1);
-  let mounted = false;
-  function start(startConfig) {
-    return __awaiter(this, void 0, void 0, function* () {
-      startConfig.projects = startConfig.projects.map((p) => {
-        for (const key in p.scripts) {
-          if (Object.prototype.hasOwnProperty.call(p.scripts, key)) {
-            p.scripts[key].cfg = common_1.$.createConfigProxy(p.scripts[key]);
-          }
-        }
-        return p;
-      });
-      const scripts = common_1.$.getMatchedScripts(startConfig.projects, [location.href]).sort((a, b) => b.priority - a.priority);
-      scripts.forEach((script2) => {
-        var _a;
-        script2.startConfig = startConfig;
-        script2.emit("start", startConfig);
-        (_a = script2.onstart) === null || _a === void 0 ? void 0 : _a.call(script2, startConfig);
-      });
-      const uid = yield store_1.$store.getTab(const_1.$const.TAB_UID);
-      if (uid === void 0) {
-        yield store_1.$store.setTab(const_1.$const.TAB_UID, common_1.$.uuid());
-      }
-      const urls = yield store_1.$store.getTab(const_1.$const.TAB_URLS);
-      yield store_1.$store.setTab(const_1.$const.TAB_URLS, Array.from(new Set((urls || []).concat(location.href))));
-      let active = false;
-      if (document.readyState === "interactive") {
-        active = true;
-        mount(startConfig);
-        scripts.forEach((script2) => {
-          var _a;
-          return (_a = script2.onactive) === null || _a === void 0 ? void 0 : _a.call(script2, startConfig);
-        });
-      } else if (document.readyState === "complete") {
-        mount(startConfig);
-        scripts.forEach((script2) => {
-          var _a;
-          return (_a = script2.onactive) === null || _a === void 0 ? void 0 : _a.call(script2, startConfig);
-        });
-        scripts.forEach((script2) => {
-          var _a;
-          return (_a = script2.oncomplete) === null || _a === void 0 ? void 0 : _a.call(script2, startConfig);
-        });
-      }
-      document.addEventListener("readystatechange", () => {
-        mount(startConfig);
-        if (document.readyState === "interactive" && active === false) {
-          scripts.forEach((script2) => {
-            var _a;
-            script2.emit("active", startConfig);
-            (_a = script2.onactive) === null || _a === void 0 ? void 0 : _a.call(script2, startConfig);
-          });
-        }
-        if (document.readyState === "complete") {
-          scripts.forEach((script2) => {
-            var _a;
-            script2.emit("complete");
-            (_a = script2.oncomplete) === null || _a === void 0 ? void 0 : _a.call(script2, startConfig);
-          });
-        }
-      });
-      window.addEventListener("hashchange", () => {
-        scripts.forEach((script2) => {
-          var _a;
-          script2.emit("hashchange", startConfig);
-          (_a = script2.onhashchange) === null || _a === void 0 ? void 0 : _a.call(script2, startConfig);
-        });
-      });
-      history.pushState = addFunctionEventListener(history, "pushState");
-      history.replaceState = addFunctionEventListener(history, "replaceState");
-      window.addEventListener("pushState", () => {
-        scripts.forEach((script2) => {
-          var _a;
-          script2.emit("historychange", "push", startConfig);
-          (_a = script2.onhistorychange) === null || _a === void 0 ? void 0 : _a.call(script2, "push", startConfig);
-        });
-        const new_scripts = common_1.$.getMatchedScripts(startConfig.projects, [location.href]).sort((a, b) => b.priority - a.priority);
-        new_scripts.forEach((ns) => {
-          var _a;
-          ns.emit("historychanged", "pushed", startConfig);
-          (_a = ns.onhistorychanged) === null || _a === void 0 ? void 0 : _a.call(ns, "pushed", startConfig);
-        });
-      });
-      window.addEventListener("replaceState", () => {
-        scripts.forEach((script2) => {
-          var _a;
-          script2.emit("historychange", "replace", startConfig);
-          (_a = script2.onhistorychange) === null || _a === void 0 ? void 0 : _a.call(script2, "replace", startConfig);
-        });
-        const new_scripts = common_1.$.getMatchedScripts(startConfig.projects, [location.href]).sort((a, b) => b.priority - a.priority);
-        new_scripts.forEach((ns) => {
-          var _a;
-          ns.emit("historychanged", "replaced", startConfig);
-          (_a = ns.onhistorychanged) === null || _a === void 0 ? void 0 : _a.call(ns, "replaced", startConfig);
-        });
-      });
-      window.addEventListener("beforeunload", (e) => {
-        var _a;
-        let prevent;
-        for (const script2 of scripts) {
-          script2.emit("beforeunload");
-          if ((_a = script2.onbeforeunload) === null || _a === void 0 ? void 0 : _a.call(script2, startConfig)) {
-            prevent = true;
-          }
-        }
-        if (prevent) {
-          e.preventDefault();
-          e.returnValue = true;
-          return true;
-        }
-      });
-    });
-  }
-  start$1.start = start;
-  function addFunctionEventListener(obj, type) {
-    const origin = obj[type];
-    return function(...args) {
-      const res = origin.apply(this, args);
-      const e = new Event(type.toString());
-      e.arguments = args;
-      window.dispatchEvent(e);
-      return res;
-    };
-  }
-  start$1.addFunctionEventListener = addFunctionEventListener;
-  function mount(startConfig) {
-    return __awaiter(this, void 0, void 0, function* () {
-      if (mounted === true) {
-        return;
-      }
-      mounted = true;
-      if (startConfig === void 0 || startConfig.renderConfig === void 0) {
-        console.warn("the script will not have ui because the renderConfig is not defined.");
-        return;
-      }
-      if (self !== top && startConfig.renderConfig) {
-        window.addEventListener("keydown", (e) => {
-          if (e.ctrlKey && e.key === "o") {
-            e.stopPropagation();
-            e.preventDefault();
-            interfaces_1.cors.emit("switch-visual", []);
-          }
-        }, { capture: true });
-      }
-      if (self === top) {
-        const { projects, renderConfig } = startConfig;
-        if (typeof renderConfig.renderScript === "undefined") {
-          console.warn("the script will not have ui because the RenderScript is not defined.");
-          return;
-        }
-        const scripts = common_1.$.getMatchedScripts(projects, [location.href]).filter((s) => !!s.hideInPanel === false);
-        if (scripts.length <= 0) {
-          return;
-        }
-        const RenderScript2 = renderConfig.renderScript;
-        const win = new custom_window_1.CustomWindow(startConfig.projects, store_1.$store, {
-          render: {
-            title: renderConfig.title,
-            styles: renderConfig.styles,
-            defaultPanelName: renderConfig.defaultPanelName,
-            fontsize: RenderScript2.cfg.fontsize,
-            switchPoint: RenderScript2.cfg.switchPoint,
-            switchKey: "o"
-          },
-          store: {
-            getPosition: () => {
-              return { x: RenderScript2.cfg.x, y: RenderScript2.cfg.y };
-            },
-            setPosition: (x, y) => {
-              RenderScript2.cfg.x = x;
-              RenderScript2.cfg.y = y;
-            },
-            getVisual: () => {
-              return RenderScript2.cfg.visual;
-            },
-            setVisual: (size) => {
-              RenderScript2.cfg.visual = size;
-            },
-            getRenderURLs() {
-              return __awaiter(this, void 0, void 0, function* () {
-                return yield store_1.$store.getTab(const_1.$const.TAB_URLS);
-              });
-            },
-            setRenderURLs(urls) {
-              return __awaiter(this, void 0, void 0, function* () {
-                return yield store_1.$store.setTab(const_1.$const.TAB_URLS, urls);
-              });
-            },
-            getCurrentPanelName() {
-              return __awaiter(this, void 0, void 0, function* () {
-                return yield store_1.$store.getTab(const_1.$const.TAB_CURRENT_PANEL_NAME);
-              });
-            },
-            setCurrentPanelName(name) {
-              return __awaiter(this, void 0, void 0, function* () {
-                return yield store_1.$store.setTab(const_1.$const.TAB_CURRENT_PANEL_NAME, name);
-              });
-            }
-          }
-        });
-        RenderScript2.onConfigChange("fontsize", (fs) => {
-          win.setFontSize(fs);
-        });
-        store_1.$store.addTabChangeListener(const_1.$const.TAB_URLS, (0, debounce_1.default)((curr, pre) => {
-          if (JSON.stringify(curr) === JSON.stringify(pre)) {
-            return;
-          }
-          win.changeRenderURLs(curr);
-        }, 2e3));
-        store_1.$store.addTabChangeListener(const_1.$const.TAB_CURRENT_PANEL_NAME, (curr, pre) => {
-          if (curr === pre) {
-            return;
-          }
-          win.changePanel(curr);
-          updateMenusState(win, curr);
-        });
-        win.mount(startConfig.mountElement || document.body);
-        elements_1.$elements.tooltipContainer && win.container.append(elements_1.$elements.tooltipContainer);
-        start$1.$win = win;
-      }
-    });
-  }
-  function updateMenusState(win, name) {
-    var _a;
-    (0, dom_1.$qsa)(win.root, ".extra-menu-bar .script-panel-link").forEach((el) => el.classList.remove("active"));
-    (_a = (0, dom_1.$qs)(win.root, '.extra-menu-bar [data-name="' + name.replace(/\s/g, "_") + '"]')) === null || _a === void 0 ? void 0 : _a.classList.add("active");
-  }
-  var render = {};
-  (function(exports3) {
-    Object.defineProperty(exports3, "__esModule", { value: true });
-    exports3.$menu = exports3.$message = exports3.$modal = exports3.createRenderScript = void 0;
-    const script_1 = script;
-    const ui_12 = ui;
-    const dom_12 = dom;
-    const custom_window_12 = customWindow;
-    const start_12 = start$1;
-    const interfaces_12 = interfaces;
-    const createRenderScript = (config2) => new script_1.Script({
-      name: (config2 === null || config2 === void 0 ? void 0 : config2.name) || "窗口设置",
-      matches: (config2 === null || config2 === void 0 ? void 0 : config2.matches) || [["所有", /.*/]],
-      namespace: "render.panel",
-      configs: {
-        notes: {
-          defaultValue: ui_12.$ui.notes([
-            [
-              "如果需要隐藏整个窗口，可以点击下方隐藏按钮，",
-              "隐藏后可以快速三击屏幕中的任意地方",
-              "来重新在鼠标位置显示窗口。"
-            ],
-            "窗口连续点击显示的次数可以自定义，默认为三次",
-            ["窗口快捷键列表：", "ctrl + o : 隐藏/打开 面板"]
-          ]).outerHTML
-        },
-        x: { defaultValue: window.innerWidth * 0.1 },
-        y: { defaultValue: window.innerWidth * 0.1 },
-        visual: { defaultValue: "normal" },
-        firstCloseAlert: {
-          defaultValue: true
-        },
-        fontsize: {
-          label: "字体大小（像素）",
-          attrs: { type: "number", min: 12, max: 24, step: 1 },
-          defaultValue: 14
-        },
-        switchPoint: {
-          label: "窗口显示连点（次数）",
-          attrs: {
-            type: "number",
-            min: 3,
-            max: 10,
-            step: 1,
-            title: "设置当连续点击屏幕 N 次时，可以进行面板的 隐藏/显示 切换，默认连续点击屏幕三下"
-          },
-          defaultValue: 3
-        }
-      },
-      methods() {
-        return {
-          pin: (script2) => start_12.$win === null || start_12.$win === void 0 ? void 0 : start_12.$win.pin(script2),
-          minimize: () => start_12.$win === null || start_12.$win === void 0 ? void 0 : start_12.$win.minimize(),
-          setPosition: (x, y) => {
-            if (start_12.$win) {
-              start_12.$win.config.store.setPosition(x, y);
-              start_12.$win.container.style.left = x + "px";
-              start_12.$win.container.style.top = y + "px";
-            }
-          },
-          normal: () => {
-            start_12.$win === null || start_12.$win === void 0 ? void 0 : start_12.$win.normal();
-          }
-        };
-      },
-      onrender({ panel }) {
-        const closeBtn = (0, dom_12.h)("button", { className: "base-style-button" }, "隐藏窗口");
-        closeBtn.onclick = () => {
-          if (this.cfg.firstCloseAlert) {
-            exports3.$modal.confirm({
-              content: ui_12.$ui.notes([
-                "隐藏脚本页面后，快速点击页面三下（可以在悬浮窗设置中调整次数）即可重新显示脚本。如果三下无效，可以尝试删除脚本重新安装。",
-                "请确认是否关闭。（此后不再显示此弹窗）"
-              ]),
-              onConfirm: () => {
-                start_12.$win === null || start_12.$win === void 0 ? void 0 : start_12.$win.hidden();
-                this.cfg.firstCloseAlert = false;
-              }
-            });
-          } else {
-            start_12.$win === null || start_12.$win === void 0 ? void 0 : start_12.$win.hidden();
-          }
-        };
-        panel.body.replaceChildren((0, dom_12.h)("hr"), closeBtn);
-      }
-    });
-    exports3.createRenderScript = createRenderScript;
-    function _modal(type, attrs, parent) {
-      if (self === top) {
-        return (0, custom_window_12.modal)(type, attrs, parent);
-      } else {
-        interfaces_12.cors.emit("modal", [type, attrs], (args) => {
-          var _a, _b, _c;
-          if (args) {
-            (_a = attrs.onConfirm) === null || _a === void 0 ? void 0 : _a.call(attrs, args);
-          } else {
-            (_b = attrs.onCancel) === null || _b === void 0 ? void 0 : _b.call(attrs);
-          }
-          (_c = attrs.onClose) === null || _c === void 0 ? void 0 : _c.call(attrs, args);
-        });
-      }
-    }
-    exports3.$modal = {
-      confirm: (attrs, parent) => _modal("confirm", attrs, parent),
-      alert: (attrs, parent) => _modal("alert", attrs, parent),
-      prompt: (attrs, parent) => _modal("prompt", attrs, parent),
-      simple: (attrs, parent) => _modal("simple", attrs, parent)
-    };
-    function _message(type, attrs) {
-      if (self === top) {
-        return start_12.$win === null || start_12.$win === void 0 ? void 0 : start_12.$win.message(type, attrs);
-      } else {
-        if (typeof attrs === "string") {
-          attrs = { content: attrs };
-        } else if (typeof attrs.content !== "string") {
-          attrs.content = attrs.content.innerHTML;
-        }
-        interfaces_12.cors.emit("message", [type, attrs]);
-      }
-    }
-    exports3.$message = {
-      info: (attrs) => _message("info", attrs),
-      success: (attrs) => _message("success", attrs),
-      warn: (attrs) => _message("warn", attrs),
-      error: (attrs) => _message("error", attrs)
-    };
-    function $menu(label, config2) {
-      if (self !== top) {
-        return;
-      }
-      return start_12.$win === null || start_12.$win === void 0 ? void 0 : start_12.$win.menu(label, config2);
-    }
-    exports3.$menu = $menu;
-  })(render);
-  (function(exports3) {
-    var __createBinding = commonjsGlobal && commonjsGlobal.__createBinding || (Object.create ? function(o, m, k, k2) {
-      if (k2 === void 0)
-        k2 = k;
-      var desc = Object.getOwnPropertyDescriptor(m, k);
-      if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
-        desc = { enumerable: true, get: function() {
-          return m[k];
-        } };
-      }
-      Object.defineProperty(o, k2, desc);
-    } : function(o, m, k, k2) {
-      if (k2 === void 0)
-        k2 = k;
-      o[k2] = m[k];
-    });
-    var __exportStar = commonjsGlobal && commonjsGlobal.__exportStar || function(m, exports4) {
-      for (var p in m)
-        if (p !== "default" && !Object.prototype.hasOwnProperty.call(exports4, p))
-          __createBinding(exports4, m, p);
-    };
-    Object.defineProperty(exports3, "__esModule", { value: true });
-    exports3.start = void 0;
-    var start_12 = start$1;
-    Object.defineProperty(exports3, "start", { enumerable: true, get: function() {
-      return start_12.start;
-    } });
-    __exportStar(utils, exports3);
-    __exportStar(render, exports3);
-    __exportStar(elements, exports3);
-    __exportStar(interfaces, exports3);
-  })(lib);
+// ── [模块] 源码: packages/core/src/utils/playwright.ts ──
   const ListOfActions = [
     "click",
     "check",
@@ -4051,6 +791,7 @@ var __publicField = (obj, key, value) => {
       window.addEventListener("mousemove", onMouseMove);
     });
   }
+// ── [模块] 源码: packages/core/src/core/worker/utils.ts ──
   function defaultWorkTypeResolver(ctx) {
     function count2(selector) {
       let c = 0;
@@ -4122,8 +863,8 @@ var __publicField = (obj, key, value) => {
       /\bclass\s+\w+\s*\{/,
       /\bstruct\s+\w+\s*\{/
     ];
-    for (const re2 of strong)
-      if (re2.test(code))
+    for (const re of strong)
+      if (re.test(code))
         score += 2;
     const medium = [
       /=>/,
@@ -4145,8 +886,8 @@ var __publicField = (obj, key, value) => {
       /\bcout\b/,
       /\bcin\b/
     ];
-    for (const re2 of medium)
-      if (re2.test(code))
+    for (const re of medium)
+      if (re.test(code))
         score += 1;
     if (/\{/.test(code) && /\}/.test(code))
       score += 1;
@@ -4208,6 +949,44 @@ var __publicField = (obj, key, value) => {
     }
     return parts;
   }
+  function splitAnswerByNumberedList(answer) {
+    const text2 = answer.trim();
+    if (!text2)
+      return void 0;
+    const markers = [];
+    const dotOrSpaceRe = /(^|[\s：:，,;；(（])(\d+)(?:[.．](?:\s+|(?=[一-鿿＀-￯]))|\s+)/g;
+    const dunhaoRe = /(^|[^\d.])(\d+)、\s*/g;
+    for (const re of [dotOrSpaceRe, dunhaoRe]) {
+      let match;
+      while (match = re.exec(text2)) {
+        markers.push({
+          num: Number(match[2]),
+          numberStart: match.index + match[1].length,
+          contentStart: match.index + match[0].length
+        });
+      }
+    }
+    markers.sort((a, b) => a.numberStart - b.numberStart);
+    if (markers.length < 2)
+      return void 0;
+    const first = markers[0].num;
+    if (first !== 0 && first !== 1)
+      return void 0;
+    for (let i = 1; i < markers.length; i++) {
+      if (markers[i].num !== first + i)
+        return void 0;
+    }
+    const result = [];
+    for (let i = 0; i < markers.length; i++) {
+      const end = i + 1 < markers.length ? markers[i + 1].numberStart : text2.length;
+      const item = text2.slice(markers[i].contentStart, end).trim();
+      if (!item)
+        return void 0;
+      result.push(item);
+    }
+    return result;
+  }
+// ── [模块] 源码: packages/core/src/core/worker/resolvers/single.ts ──
   function resolveSingle(answers, options, separators) {
     const allAnswer = answers.map((a) => splitAnswer(a, separators)).flat();
     const optionStrings = options.map(removeRedundant);
@@ -4274,6 +1053,7 @@ var __publicField = (obj, key, value) => {
     }
     return { finish: false, allAnswer, options: optionStrings };
   }
+// ── [模块] 源码: packages/core/src/core/worker/resolvers/multiple.ts ──
   function resolveMultiple(resultAnswers, options, separators) {
     const optionStrings = options.map(removeRedundant);
     const buildSortedGroups = (splitter) => {
@@ -4447,6 +1227,7 @@ var __publicField = (obj, key, value) => {
     }
     return -1;
   }
+// ── [模块] 源码: packages/core/src/core/worker/resolvers/judgement.ts ──
   const CORRECT_WORDS = ["是", "对", "正确", "确定", "√", "对的", "是的", "正确的", "true", "True", "T", "yes", "1"];
   const INCORRECT_WORDS = [
     "非",
@@ -4499,11 +1280,18 @@ var __publicField = (obj, key, value) => {
     const hasIncorrect = options.some((opt) => matches(opt, INCORRECT_WORDS));
     return hasCorrect && hasIncorrect;
   }
+// ── [模块] 源码: packages/core/src/core/worker/resolvers/completion.ts ──
   function resolveCompletion(answerGroups, blankCount, separators) {
     for (const answers of answerGroups) {
       let ans = answers.filter((a) => a);
       if (ans.length === 1) {
         ans = splitAnswer(ans[0], separators);
+      }
+      if (ans.length === 1 && blankCount > 1) {
+        const numbered = splitAnswerByNumberedList(ans[0]);
+        if (numbered && numbered.length === blankCount) {
+          return { finish: true, answers: numbered };
+        }
       }
       if (ans.length !== 0 && (ans.length === blankCount || blankCount === 1)) {
         if (ans.length === blankCount) {
@@ -4526,6 +1314,7 @@ var __publicField = (obj, key, value) => {
     }
     return { finish: false };
   }
+// ── [模块] 源码: packages/core/src/core/worker/question.resolver.ts ──
   function createDefaultQuestionResolver(ctx, optionText) {
     const toText = (o, i) => optionText ? optionText(o, i) : o.innerText;
     return {
@@ -4588,6 +1377,7 @@ var __publicField = (obj, key, value) => {
       }
     };
   }
+// ── [模块] 源码: packages/core/src/core/answer-wrapper/answer.wrapper.handler.ts ──
   const AnswerWrapperHandlerConfig = {
     timeout_seconds: 60
   };
@@ -4731,6 +1521,7 @@ var __publicField = (obj, key, value) => {
     }
     return searchInfos;
   }
+// ── [模块] 源码: packages/core/src/core/answer-wrapper/answer.wrapper.parser.ts ──
   class AnswerWrapperParser {
     static fromObject(json) {
       const aw = json;
@@ -4796,6 +1587,7 @@ var __publicField = (obj, key, value) => {
       }
     }
   }
+// ── [模块] 源码: packages/core/src/core/worker/worker.ts ──
   class OCSWorker extends lib.CommonEventEmitter {
     constructor(opts) {
       super();
@@ -4805,7 +1597,7 @@ var __publicField = (obj, key, value) => {
       this.totalQuestionCount = 0;
       this.opts = opts;
     }
-    startRootObserver() {
+    startRootObserver(roots) {
       var _a, _b;
       const cfg = this.opts.rootObserver;
       if (!(cfg == null ? void 0 : cfg.enabled) || this.rootObserverTimer !== void 0) {
@@ -4819,7 +1611,7 @@ var __publicField = (obj, key, value) => {
           this.stopRootObserver();
           return;
         }
-        const alive = typeof this.opts.root === "string" ? !!lib.$qs(this.opts.root) : this.opts.root.some((el) => el.isConnected);
+        const alive = typeof this.opts.root === "string" && !Array.isArray(this.opts.elements) ? !!lib.$qs(this.opts.root) : roots.some((el) => el.isConnected);
         if (alive) {
           this.rootLostSince = void 0;
           return;
@@ -4846,21 +1638,22 @@ var __publicField = (obj, key, value) => {
       this.rootLostSince = void 0;
     }
     async doWork(options) {
-      var _a, _b, _c, _d, _e, _f, _g, _h;
+      var _a, _b, _c, _d, _e, _f, _g;
       this.emit("start");
       this.isRunning = true;
       this.once("close", () => {
         this.isClose = true;
         this.stopRootObserver();
       });
-      this.startRootObserver();
       this.on("stop", () => {
         this.isStop = true;
       });
       this.on("continuate", () => {
         this.isStop = false;
       });
-      const questionRoots = typeof this.opts.root === "string" ? lib.$qsa(this.opts.root) : this.opts.root;
+      const precomputed = Array.isArray(this.opts.elements) ? this.opts.elements : void 0;
+      const questionRoots = precomputed ? precomputed.map((item) => item.root) : typeof this.opts.root === "string" ? lib.$qsa(this.opts.root) : (_a = this.opts.root) != null ? _a : [];
+      this.startRootObserver(questionRoots);
       this.totalQuestionCount += questionRoots.length;
       if (options == null ? void 0 : options.enable_debug) {
         console.debug("开始答题", this);
@@ -4871,17 +1664,22 @@ var __publicField = (obj, key, value) => {
       if (questionRoots.length === 0) {
         throw new Error("未找到任何题目，答题结束。");
       }
-      for (const questionRoot of questionRoots) {
+      for (let index = 0; index < questionRoots.length; index++) {
+        const questionRoot = questionRoots[index];
         const ctx = {
           searchInfos: [],
           root: questionRoot,
-          elements: domSearchAll(this.opts.elements, questionRoot),
+          elements: precomputed ? precomputed[index] : domSearchAll(this.opts.elements, questionRoot),
           type: void 0,
           answerSeparators: this.opts.answerSeparators
         };
-        await ((_b = (_a = this.opts).onElementSearched) == null ? void 0 : _b.call(_a, ctx.elements, questionRoot));
-        ctx.elements.title = (_c = ctx.elements.title) == null ? void 0 : _c.filter(Boolean);
-        ctx.elements.options = (_d = ctx.elements.options) == null ? void 0 : _d.filter(Boolean);
+        await ((_c = (_b = this.opts).onElementSearched) == null ? void 0 : _c.call(_b, ctx.elements, questionRoot));
+        if (Array.isArray(ctx.elements.titles)) {
+          ctx.elements.titles = ctx.elements.titles.filter(Boolean);
+        }
+        if (Array.isArray(ctx.elements.options)) {
+          ctx.elements.options = ctx.elements.options.filter(Boolean);
+        }
         if (typeof this.opts.work === "object") {
           ctx.type = this.opts.work.type === void 0 ? defaultWorkTypeResolver(ctx) : typeof this.opts.work.type === "string" ? this.opts.work.type : this.opts.work.type(ctx);
         }
@@ -4890,13 +1688,13 @@ var __publicField = (obj, key, value) => {
           resolved: false,
           ctx
         });
-        await ((_f = (_e = this.opts).onQuestionDetected) == null ? void 0 : _f.call(_e, results[results.length - 1], results));
+        await ((_e = (_d = this.opts).onQuestionDetected) == null ? void 0 : _e.call(_d, results[results.length - 1], results));
       }
       if (options == null ? void 0 : options.enable_debug) {
         console.debug("上下文已初始化: ", results);
       }
       if (results.length > 0) {
-        await ((_h = (_g = this.opts).onResultsInit) == null ? void 0 : _h.call(_g, results[0], 0, results));
+        await ((_g = (_f = this.opts).onResultsInit) == null ? void 0 : _g.call(_f, results[0], 0, results));
       }
       const requestThread = async (index) => {
         var _a2, _b2, _c2, _d2, _e2;
@@ -4918,7 +1716,7 @@ var __publicField = (obj, key, value) => {
             console.groupEnd();
             console.group(
               "开始搜题: ",
-              (_c2 = ctx.elements.title) == null ? void 0 : _c2.map((t2) => t2 == null ? void 0 : t2.innerText).filter(Boolean).join(", ").slice(0, 20)
+              (_c2 = ctx.elements.titles) == null ? void 0 : _c2.map((t) => t == null ? void 0 : t.innerText).filter(Boolean).join(", ").slice(0, 20)
             );
             console.log("ctx", result.ctx);
           }
@@ -4986,7 +1784,7 @@ var __publicField = (obj, key, value) => {
                     const handler = this.opts.work.handler;
                     res = await resolver(result.ctx.searchInfos, result.ctx.elements.options, handler);
                   } else {
-                    error = "题目类型解析失败, 请自行提供解析器, 或者忽略此题。";
+                    error = "题目类型解析失败, 清前往交流群找到管理员，截图并反馈问题。";
                   }
                 } else {
                   error = "elements.options 为空 ! 使用默认处理器, 必须提供题目选项的选择器。";
@@ -5007,7 +1805,7 @@ var __publicField = (obj, key, value) => {
           if (options == null ? void 0 : options.enable_debug) {
             console.log(
               "答题完成: ",
-              (_b2 = (_a2 = result.ctx) == null ? void 0 : _a2.elements.title) == null ? void 0 : _b2.map((t2) => t2 == null ? void 0 : t2.innerText).join(", ").slice(0, 20),
+              (_b2 = (_a2 = result.ctx) == null ? void 0 : _a2.elements.titles) == null ? void 0 : _b2.map((t) => t == null ? void 0 : t.innerText).join(", ").slice(0, 20),
               result
             );
           }
@@ -5123,6 +1921,7 @@ var __publicField = (obj, key, value) => {
         const question = questions[index];
         results[index] = {
           question: question.text,
+          options: question.options,
           requested: false,
           resolved: false,
           searchInfos: [],
@@ -5174,4162 +1973,75 @@ var __publicField = (obj, key, value) => {
       });
     }
   }
-  function getDefaults() {
-    return {
-      async: false,
-      baseUrl: null,
-      breaks: false,
-      extensions: null,
-      gfm: true,
-      headerIds: true,
-      headerPrefix: "",
-      highlight: null,
-      hooks: null,
-      langPrefix: "language-",
-      mangle: true,
-      pedantic: false,
-      renderer: null,
-      sanitize: false,
-      sanitizer: null,
-      silent: false,
-      smartypants: false,
-      tokenizer: null,
-      walkTokens: null,
-      xhtml: false
-    };
+// ── [模块] 源码: packages/scripts/src/utils/markdown.ts ──
+  function escapeHtml(text2) {
+    return text2.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
   }
-  let defaults = getDefaults();
-  function changeDefaults(newDefaults) {
-    defaults = newDefaults;
-  }
-  const escapeTest = /[&<>"']/;
-  const escapeReplace = new RegExp(escapeTest.source, "g");
-  const escapeTestNoEncode = /[<>"']|&(?!(#\d{1,7}|#[Xx][a-fA-F0-9]{1,6}|\w+);)/;
-  const escapeReplaceNoEncode = new RegExp(escapeTestNoEncode.source, "g");
-  const escapeReplacements = {
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;"
-  };
-  const getEscapeReplacement = (ch) => escapeReplacements[ch];
-  function escape$1(html2, encode) {
-    if (encode) {
-      if (escapeTest.test(html2)) {
-        return html2.replace(escapeReplace, getEscapeReplacement);
-      }
-    } else {
-      if (escapeTestNoEncode.test(html2)) {
-        return html2.replace(escapeReplaceNoEncode, getEscapeReplacement);
-      }
+  function safeUrl(url) {
+    const trimmed = url.trim();
+    if (/^(https?:|mailto:)/i.test(trimmed)) {
+      return trimmed;
     }
-    return html2;
+    return void 0;
   }
-  const unescapeTest = /&(#(?:\d+)|(?:#x[0-9A-Fa-f]+)|(?:\w+));?/ig;
-  function unescape$1(html2) {
-    return html2.replace(unescapeTest, (_, n) => {
-      n = n.toLowerCase();
-      if (n === "colon")
-        return ":";
-      if (n.charAt(0) === "#") {
-        return n.charAt(1) === "x" ? String.fromCharCode(parseInt(n.substring(2), 16)) : String.fromCharCode(+n.substring(1));
+  function renderInline(text2) {
+    let out = text2;
+    out = out.replace(/`([^`]+)`/g, (_m, code) => `<code>${code}</code>`);
+    out = out.replace(/\[([^\]]*)\]\(([^)\s]+)\)/g, (_m, label, url) => {
+      const safe = safeUrl(url);
+      if (!safe) {
+        return label;
       }
-      return "";
+      return `<a href="${encodeURI(safe)}" target="_blank" rel="noopener noreferrer">${label}</a>`;
     });
-  }
-  const caret = /(^|[^\[])\^/g;
-  function edit(regex, opt) {
-    regex = typeof regex === "string" ? regex : regex.source;
-    opt = opt || "";
-    const obj = {
-      replace: (name, val) => {
-        val = val.source || val;
-        val = val.replace(caret, "$1");
-        regex = regex.replace(name, val);
-        return obj;
-      },
-      getRegex: () => {
-        return new RegExp(regex, opt);
-      }
-    };
-    return obj;
-  }
-  const nonWordAndColonTest = /[^\w:]/g;
-  const originIndependentUrl = /^$|^[a-z][a-z0-9+.-]*:|^[?#]/i;
-  function cleanUrl(sanitize, base, href) {
-    if (sanitize) {
-      let prot;
-      try {
-        prot = decodeURIComponent(unescape$1(href)).replace(nonWordAndColonTest, "").toLowerCase();
-      } catch (e) {
-        return null;
-      }
-      if (prot.indexOf("javascript:") === 0 || prot.indexOf("vbscript:") === 0 || prot.indexOf("data:") === 0) {
-        return null;
-      }
-    }
-    if (base && !originIndependentUrl.test(href)) {
-      href = resolveUrl(base, href);
-    }
-    try {
-      href = encodeURI(href).replace(/%25/g, "%");
-    } catch (e) {
-      return null;
-    }
-    return href;
-  }
-  const baseUrls = {};
-  const justDomain = /^[^:]+:\/*[^/]*$/;
-  const protocol = /^([^:]+:)[\s\S]*$/;
-  const domain = /^([^:]+:\/*[^/]*)[\s\S]*$/;
-  function resolveUrl(base, href) {
-    if (!baseUrls[" " + base]) {
-      if (justDomain.test(base)) {
-        baseUrls[" " + base] = base + "/";
-      } else {
-        baseUrls[" " + base] = rtrim(base, "/", true);
-      }
-    }
-    base = baseUrls[" " + base];
-    const relativeBase = base.indexOf(":") === -1;
-    if (href.substring(0, 2) === "//") {
-      if (relativeBase) {
-        return href;
-      }
-      return base.replace(protocol, "$1") + href;
-    } else if (href.charAt(0) === "/") {
-      if (relativeBase) {
-        return href;
-      }
-      return base.replace(domain, "$1") + href;
-    } else {
-      return base + href;
-    }
-  }
-  const noopTest = { exec: function noopTest2() {
-  } };
-  function splitCells(tableRow, count2) {
-    const row = tableRow.replace(/\|/g, (match, offset, str) => {
-      let escaped = false, curr = offset;
-      while (--curr >= 0 && str[curr] === "\\")
-        escaped = !escaped;
-      if (escaped) {
-        return "|";
-      } else {
-        return " |";
-      }
-    }), cells = row.split(/ \|/);
-    let i = 0;
-    if (!cells[0].trim()) {
-      cells.shift();
-    }
-    if (cells.length > 0 && !cells[cells.length - 1].trim()) {
-      cells.pop();
-    }
-    if (cells.length > count2) {
-      cells.splice(count2);
-    } else {
-      while (cells.length < count2)
-        cells.push("");
-    }
-    for (; i < cells.length; i++) {
-      cells[i] = cells[i].trim().replace(/\\\|/g, "|");
-    }
-    return cells;
-  }
-  function rtrim(str, c, invert) {
-    const l = str.length;
-    if (l === 0) {
-      return "";
-    }
-    let suffLen = 0;
-    while (suffLen < l) {
-      const currChar = str.charAt(l - suffLen - 1);
-      if (currChar === c && !invert) {
-        suffLen++;
-      } else if (currChar !== c && invert) {
-        suffLen++;
-      } else {
-        break;
-      }
-    }
-    return str.slice(0, l - suffLen);
-  }
-  function findClosingBracket(str, b) {
-    if (str.indexOf(b[1]) === -1) {
-      return -1;
-    }
-    const l = str.length;
-    let level = 0, i = 0;
-    for (; i < l; i++) {
-      if (str[i] === "\\") {
-        i++;
-      } else if (str[i] === b[0]) {
-        level++;
-      } else if (str[i] === b[1]) {
-        level--;
-        if (level < 0) {
-          return i;
-        }
-      }
-    }
-    return -1;
-  }
-  function checkSanitizeDeprecation(opt) {
-    if (opt && opt.sanitize && !opt.silent) {
-      console.warn("marked(): sanitize and sanitizer parameters are deprecated since version 0.7.0, should not be used and will be removed in the future. Read more here: https://marked.js.org/#/USING_ADVANCED.md#options");
-    }
-  }
-  function repeatString(pattern, count2) {
-    if (count2 < 1) {
-      return "";
-    }
-    let result = "";
-    while (count2 > 1) {
-      if (count2 & 1) {
-        result += pattern;
-      }
-      count2 >>= 1;
-      pattern += pattern;
-    }
-    return result + pattern;
-  }
-  function outputLink(cap, link, raw, lexer) {
-    const href = link.href;
-    const title = link.title ? escape$1(link.title) : null;
-    const text2 = cap[1].replace(/\\([\[\]])/g, "$1");
-    if (cap[0].charAt(0) !== "!") {
-      lexer.state.inLink = true;
-      const token = {
-        type: "link",
-        raw,
-        href,
-        title,
-        text: text2,
-        tokens: lexer.inlineTokens(text2)
-      };
-      lexer.state.inLink = false;
-      return token;
-    }
-    return {
-      type: "image",
-      raw,
-      href,
-      title,
-      text: escape$1(text2)
-    };
-  }
-  function indentCodeCompensation(raw, text2) {
-    const matchIndentToCode = raw.match(/^(\s+)(?:```)/);
-    if (matchIndentToCode === null) {
-      return text2;
-    }
-    const indentToCode = matchIndentToCode[1];
-    return text2.split("\n").map((node) => {
-      const matchIndentInNode = node.match(/^\s+/);
-      if (matchIndentInNode === null) {
-        return node;
-      }
-      const [indentInNode] = matchIndentInNode;
-      if (indentInNode.length >= indentToCode.length) {
-        return node.slice(indentToCode.length);
-      }
-      return node;
-    }).join("\n");
-  }
-  class Tokenizer {
-    constructor(options) {
-      this.options = options || defaults;
-    }
-    space(src2) {
-      const cap = this.rules.block.newline.exec(src2);
-      if (cap && cap[0].length > 0) {
-        return {
-          type: "space",
-          raw: cap[0]
-        };
-      }
-    }
-    code(src2) {
-      const cap = this.rules.block.code.exec(src2);
-      if (cap) {
-        const text2 = cap[0].replace(/^ {1,4}/gm, "");
-        return {
-          type: "code",
-          raw: cap[0],
-          codeBlockStyle: "indented",
-          text: !this.options.pedantic ? rtrim(text2, "\n") : text2
-        };
-      }
-    }
-    fences(src2) {
-      const cap = this.rules.block.fences.exec(src2);
-      if (cap) {
-        const raw = cap[0];
-        const text2 = indentCodeCompensation(raw, cap[3] || "");
-        return {
-          type: "code",
-          raw,
-          lang: cap[2] ? cap[2].trim().replace(this.rules.inline._escapes, "$1") : cap[2],
-          text: text2
-        };
-      }
-    }
-    heading(src2) {
-      const cap = this.rules.block.heading.exec(src2);
-      if (cap) {
-        let text2 = cap[2].trim();
-        if (/#$/.test(text2)) {
-          const trimmed = rtrim(text2, "#");
-          if (this.options.pedantic) {
-            text2 = trimmed.trim();
-          } else if (!trimmed || / $/.test(trimmed)) {
-            text2 = trimmed.trim();
-          }
-        }
-        return {
-          type: "heading",
-          raw: cap[0],
-          depth: cap[1].length,
-          text: text2,
-          tokens: this.lexer.inline(text2)
-        };
-      }
-    }
-    hr(src2) {
-      const cap = this.rules.block.hr.exec(src2);
-      if (cap) {
-        return {
-          type: "hr",
-          raw: cap[0]
-        };
-      }
-    }
-    blockquote(src2) {
-      const cap = this.rules.block.blockquote.exec(src2);
-      if (cap) {
-        const text2 = cap[0].replace(/^ *>[ \t]?/gm, "");
-        const top2 = this.lexer.state.top;
-        this.lexer.state.top = true;
-        const tokens = this.lexer.blockTokens(text2);
-        this.lexer.state.top = top2;
-        return {
-          type: "blockquote",
-          raw: cap[0],
-          tokens,
-          text: text2
-        };
-      }
-    }
-    list(src2) {
-      let cap = this.rules.block.list.exec(src2);
-      if (cap) {
-        let raw, istask, ischecked, indent, i, blankLine, endsWithBlankLine, line, nextLine, rawLine, itemContents, endEarly;
-        let bull = cap[1].trim();
-        const isordered = bull.length > 1;
-        const list = {
-          type: "list",
-          raw: "",
-          ordered: isordered,
-          start: isordered ? +bull.slice(0, -1) : "",
-          loose: false,
-          items: []
-        };
-        bull = isordered ? `\\d{1,9}\\${bull.slice(-1)}` : `\\${bull}`;
-        if (this.options.pedantic) {
-          bull = isordered ? bull : "[*+-]";
-        }
-        const itemRegex = new RegExp(`^( {0,3}${bull})((?:[	 ][^\\n]*)?(?:\\n|$))`);
-        while (src2) {
-          endEarly = false;
-          if (!(cap = itemRegex.exec(src2))) {
-            break;
-          }
-          if (this.rules.block.hr.test(src2)) {
-            break;
-          }
-          raw = cap[0];
-          src2 = src2.substring(raw.length);
-          line = cap[2].split("\n", 1)[0].replace(/^\t+/, (t2) => " ".repeat(3 * t2.length));
-          nextLine = src2.split("\n", 1)[0];
-          if (this.options.pedantic) {
-            indent = 2;
-            itemContents = line.trimLeft();
-          } else {
-            indent = cap[2].search(/[^ ]/);
-            indent = indent > 4 ? 1 : indent;
-            itemContents = line.slice(indent);
-            indent += cap[1].length;
-          }
-          blankLine = false;
-          if (!line && /^ *$/.test(nextLine)) {
-            raw += nextLine + "\n";
-            src2 = src2.substring(nextLine.length + 1);
-            endEarly = true;
-          }
-          if (!endEarly) {
-            const nextBulletRegex = new RegExp(`^ {0,${Math.min(3, indent - 1)}}(?:[*+-]|\\d{1,9}[.)])((?:[ 	][^\\n]*)?(?:\\n|$))`);
-            const hrRegex = new RegExp(`^ {0,${Math.min(3, indent - 1)}}((?:- *){3,}|(?:_ *){3,}|(?:\\* *){3,})(?:\\n+|$)`);
-            const fencesBeginRegex = new RegExp(`^ {0,${Math.min(3, indent - 1)}}(?:\`\`\`|~~~)`);
-            const headingBeginRegex = new RegExp(`^ {0,${Math.min(3, indent - 1)}}#`);
-            while (src2) {
-              rawLine = src2.split("\n", 1)[0];
-              nextLine = rawLine;
-              if (this.options.pedantic) {
-                nextLine = nextLine.replace(/^ {1,4}(?=( {4})*[^ ])/g, "  ");
-              }
-              if (fencesBeginRegex.test(nextLine)) {
-                break;
-              }
-              if (headingBeginRegex.test(nextLine)) {
-                break;
-              }
-              if (nextBulletRegex.test(nextLine)) {
-                break;
-              }
-              if (hrRegex.test(src2)) {
-                break;
-              }
-              if (nextLine.search(/[^ ]/) >= indent || !nextLine.trim()) {
-                itemContents += "\n" + nextLine.slice(indent);
-              } else {
-                if (blankLine) {
-                  break;
-                }
-                if (line.search(/[^ ]/) >= 4) {
-                  break;
-                }
-                if (fencesBeginRegex.test(line)) {
-                  break;
-                }
-                if (headingBeginRegex.test(line)) {
-                  break;
-                }
-                if (hrRegex.test(line)) {
-                  break;
-                }
-                itemContents += "\n" + nextLine;
-              }
-              if (!blankLine && !nextLine.trim()) {
-                blankLine = true;
-              }
-              raw += rawLine + "\n";
-              src2 = src2.substring(rawLine.length + 1);
-              line = nextLine.slice(indent);
-            }
-          }
-          if (!list.loose) {
-            if (endsWithBlankLine) {
-              list.loose = true;
-            } else if (/\n *\n *$/.test(raw)) {
-              endsWithBlankLine = true;
-            }
-          }
-          if (this.options.gfm) {
-            istask = /^\[[ xX]\] /.exec(itemContents);
-            if (istask) {
-              ischecked = istask[0] !== "[ ] ";
-              itemContents = itemContents.replace(/^\[[ xX]\] +/, "");
-            }
-          }
-          list.items.push({
-            type: "list_item",
-            raw,
-            task: !!istask,
-            checked: ischecked,
-            loose: false,
-            text: itemContents
-          });
-          list.raw += raw;
-        }
-        list.items[list.items.length - 1].raw = raw.trimRight();
-        list.items[list.items.length - 1].text = itemContents.trimRight();
-        list.raw = list.raw.trimRight();
-        const l = list.items.length;
-        for (i = 0; i < l; i++) {
-          this.lexer.state.top = false;
-          list.items[i].tokens = this.lexer.blockTokens(list.items[i].text, []);
-          if (!list.loose) {
-            const spacers = list.items[i].tokens.filter((t2) => t2.type === "space");
-            const hasMultipleLineBreaks = spacers.length > 0 && spacers.some((t2) => /\n.*\n/.test(t2.raw));
-            list.loose = hasMultipleLineBreaks;
-          }
-        }
-        if (list.loose) {
-          for (i = 0; i < l; i++) {
-            list.items[i].loose = true;
-          }
-        }
-        return list;
-      }
-    }
-    html(src2) {
-      const cap = this.rules.block.html.exec(src2);
-      if (cap) {
-        const token = {
-          type: "html",
-          raw: cap[0],
-          pre: !this.options.sanitizer && (cap[1] === "pre" || cap[1] === "script" || cap[1] === "style"),
-          text: cap[0]
-        };
-        if (this.options.sanitize) {
-          const text2 = this.options.sanitizer ? this.options.sanitizer(cap[0]) : escape$1(cap[0]);
-          token.type = "paragraph";
-          token.text = text2;
-          token.tokens = this.lexer.inline(text2);
-        }
-        return token;
-      }
-    }
-    def(src2) {
-      const cap = this.rules.block.def.exec(src2);
-      if (cap) {
-        const tag = cap[1].toLowerCase().replace(/\s+/g, " ");
-        const href = cap[2] ? cap[2].replace(/^<(.*)>$/, "$1").replace(this.rules.inline._escapes, "$1") : "";
-        const title = cap[3] ? cap[3].substring(1, cap[3].length - 1).replace(this.rules.inline._escapes, "$1") : cap[3];
-        return {
-          type: "def",
-          tag,
-          raw: cap[0],
-          href,
-          title
-        };
-      }
-    }
-    table(src2) {
-      const cap = this.rules.block.table.exec(src2);
-      if (cap) {
-        const item = {
-          type: "table",
-          header: splitCells(cap[1]).map((c) => {
-            return { text: c };
-          }),
-          align: cap[2].replace(/^ *|\| *$/g, "").split(/ *\| */),
-          rows: cap[3] && cap[3].trim() ? cap[3].replace(/\n[ \t]*$/, "").split("\n") : []
-        };
-        if (item.header.length === item.align.length) {
-          item.raw = cap[0];
-          let l = item.align.length;
-          let i, j, k, row;
-          for (i = 0; i < l; i++) {
-            if (/^ *-+: *$/.test(item.align[i])) {
-              item.align[i] = "right";
-            } else if (/^ *:-+: *$/.test(item.align[i])) {
-              item.align[i] = "center";
-            } else if (/^ *:-+ *$/.test(item.align[i])) {
-              item.align[i] = "left";
-            } else {
-              item.align[i] = null;
-            }
-          }
-          l = item.rows.length;
-          for (i = 0; i < l; i++) {
-            item.rows[i] = splitCells(item.rows[i], item.header.length).map((c) => {
-              return { text: c };
-            });
-          }
-          l = item.header.length;
-          for (j = 0; j < l; j++) {
-            item.header[j].tokens = this.lexer.inline(item.header[j].text);
-          }
-          l = item.rows.length;
-          for (j = 0; j < l; j++) {
-            row = item.rows[j];
-            for (k = 0; k < row.length; k++) {
-              row[k].tokens = this.lexer.inline(row[k].text);
-            }
-          }
-          return item;
-        }
-      }
-    }
-    lheading(src2) {
-      const cap = this.rules.block.lheading.exec(src2);
-      if (cap) {
-        return {
-          type: "heading",
-          raw: cap[0],
-          depth: cap[2].charAt(0) === "=" ? 1 : 2,
-          text: cap[1],
-          tokens: this.lexer.inline(cap[1])
-        };
-      }
-    }
-    paragraph(src2) {
-      const cap = this.rules.block.paragraph.exec(src2);
-      if (cap) {
-        const text2 = cap[1].charAt(cap[1].length - 1) === "\n" ? cap[1].slice(0, -1) : cap[1];
-        return {
-          type: "paragraph",
-          raw: cap[0],
-          text: text2,
-          tokens: this.lexer.inline(text2)
-        };
-      }
-    }
-    text(src2) {
-      const cap = this.rules.block.text.exec(src2);
-      if (cap) {
-        return {
-          type: "text",
-          raw: cap[0],
-          text: cap[0],
-          tokens: this.lexer.inline(cap[0])
-        };
-      }
-    }
-    escape(src2) {
-      const cap = this.rules.inline.escape.exec(src2);
-      if (cap) {
-        return {
-          type: "escape",
-          raw: cap[0],
-          text: escape$1(cap[1])
-        };
-      }
-    }
-    tag(src2) {
-      const cap = this.rules.inline.tag.exec(src2);
-      if (cap) {
-        if (!this.lexer.state.inLink && /^<a /i.test(cap[0])) {
-          this.lexer.state.inLink = true;
-        } else if (this.lexer.state.inLink && /^<\/a>/i.test(cap[0])) {
-          this.lexer.state.inLink = false;
-        }
-        if (!this.lexer.state.inRawBlock && /^<(pre|code|kbd|script)(\s|>)/i.test(cap[0])) {
-          this.lexer.state.inRawBlock = true;
-        } else if (this.lexer.state.inRawBlock && /^<\/(pre|code|kbd|script)(\s|>)/i.test(cap[0])) {
-          this.lexer.state.inRawBlock = false;
-        }
-        return {
-          type: this.options.sanitize ? "text" : "html",
-          raw: cap[0],
-          inLink: this.lexer.state.inLink,
-          inRawBlock: this.lexer.state.inRawBlock,
-          text: this.options.sanitize ? this.options.sanitizer ? this.options.sanitizer(cap[0]) : escape$1(cap[0]) : cap[0]
-        };
-      }
-    }
-    link(src2) {
-      const cap = this.rules.inline.link.exec(src2);
-      if (cap) {
-        const trimmedUrl = cap[2].trim();
-        if (!this.options.pedantic && /^</.test(trimmedUrl)) {
-          if (!/>$/.test(trimmedUrl)) {
-            return;
-          }
-          const rtrimSlash = rtrim(trimmedUrl.slice(0, -1), "\\");
-          if ((trimmedUrl.length - rtrimSlash.length) % 2 === 0) {
-            return;
-          }
-        } else {
-          const lastParenIndex = findClosingBracket(cap[2], "()");
-          if (lastParenIndex > -1) {
-            const start2 = cap[0].indexOf("!") === 0 ? 5 : 4;
-            const linkLen = start2 + cap[1].length + lastParenIndex;
-            cap[2] = cap[2].substring(0, lastParenIndex);
-            cap[0] = cap[0].substring(0, linkLen).trim();
-            cap[3] = "";
-          }
-        }
-        let href = cap[2];
-        let title = "";
-        if (this.options.pedantic) {
-          const link = /^([^'"]*[^\s])\s+(['"])(.*)\2/.exec(href);
-          if (link) {
-            href = link[1];
-            title = link[3];
-          }
-        } else {
-          title = cap[3] ? cap[3].slice(1, -1) : "";
-        }
-        href = href.trim();
-        if (/^</.test(href)) {
-          if (this.options.pedantic && !/>$/.test(trimmedUrl)) {
-            href = href.slice(1);
-          } else {
-            href = href.slice(1, -1);
-          }
-        }
-        return outputLink(cap, {
-          href: href ? href.replace(this.rules.inline._escapes, "$1") : href,
-          title: title ? title.replace(this.rules.inline._escapes, "$1") : title
-        }, cap[0], this.lexer);
-      }
-    }
-    reflink(src2, links) {
-      let cap;
-      if ((cap = this.rules.inline.reflink.exec(src2)) || (cap = this.rules.inline.nolink.exec(src2))) {
-        let link = (cap[2] || cap[1]).replace(/\s+/g, " ");
-        link = links[link.toLowerCase()];
-        if (!link) {
-          const text2 = cap[0].charAt(0);
-          return {
-            type: "text",
-            raw: text2,
-            text: text2
-          };
-        }
-        return outputLink(cap, link, cap[0], this.lexer);
-      }
-    }
-    emStrong(src2, maskedSrc, prevChar = "") {
-      let match = this.rules.inline.emStrong.lDelim.exec(src2);
-      if (!match)
-        return;
-      if (match[3] && prevChar.match(/[\p{L}\p{N}]/u))
-        return;
-      const nextChar = match[1] || match[2] || "";
-      if (!nextChar || nextChar && (prevChar === "" || this.rules.inline.punctuation.exec(prevChar))) {
-        const lLength = match[0].length - 1;
-        let rDelim, rLength, delimTotal = lLength, midDelimTotal = 0;
-        const endReg = match[0][0] === "*" ? this.rules.inline.emStrong.rDelimAst : this.rules.inline.emStrong.rDelimUnd;
-        endReg.lastIndex = 0;
-        maskedSrc = maskedSrc.slice(-1 * src2.length + lLength);
-        while ((match = endReg.exec(maskedSrc)) != null) {
-          rDelim = match[1] || match[2] || match[3] || match[4] || match[5] || match[6];
-          if (!rDelim)
-            continue;
-          rLength = rDelim.length;
-          if (match[3] || match[4]) {
-            delimTotal += rLength;
-            continue;
-          } else if (match[5] || match[6]) {
-            if (lLength % 3 && !((lLength + rLength) % 3)) {
-              midDelimTotal += rLength;
-              continue;
-            }
-          }
-          delimTotal -= rLength;
-          if (delimTotal > 0)
-            continue;
-          rLength = Math.min(rLength, rLength + delimTotal + midDelimTotal);
-          const raw = src2.slice(0, lLength + match.index + (match[0].length - rDelim.length) + rLength);
-          if (Math.min(lLength, rLength) % 2) {
-            const text3 = raw.slice(1, -1);
-            return {
-              type: "em",
-              raw,
-              text: text3,
-              tokens: this.lexer.inlineTokens(text3)
-            };
-          }
-          const text2 = raw.slice(2, -2);
-          return {
-            type: "strong",
-            raw,
-            text: text2,
-            tokens: this.lexer.inlineTokens(text2)
-          };
-        }
-      }
-    }
-    codespan(src2) {
-      const cap = this.rules.inline.code.exec(src2);
-      if (cap) {
-        let text2 = cap[2].replace(/\n/g, " ");
-        const hasNonSpaceChars = /[^ ]/.test(text2);
-        const hasSpaceCharsOnBothEnds = /^ /.test(text2) && / $/.test(text2);
-        if (hasNonSpaceChars && hasSpaceCharsOnBothEnds) {
-          text2 = text2.substring(1, text2.length - 1);
-        }
-        text2 = escape$1(text2, true);
-        return {
-          type: "codespan",
-          raw: cap[0],
-          text: text2
-        };
-      }
-    }
-    br(src2) {
-      const cap = this.rules.inline.br.exec(src2);
-      if (cap) {
-        return {
-          type: "br",
-          raw: cap[0]
-        };
-      }
-    }
-    del(src2) {
-      const cap = this.rules.inline.del.exec(src2);
-      if (cap) {
-        return {
-          type: "del",
-          raw: cap[0],
-          text: cap[2],
-          tokens: this.lexer.inlineTokens(cap[2])
-        };
-      }
-    }
-    autolink(src2, mangle2) {
-      const cap = this.rules.inline.autolink.exec(src2);
-      if (cap) {
-        let text2, href;
-        if (cap[2] === "@") {
-          text2 = escape$1(this.options.mangle ? mangle2(cap[1]) : cap[1]);
-          href = "mailto:" + text2;
-        } else {
-          text2 = escape$1(cap[1]);
-          href = text2;
-        }
-        return {
-          type: "link",
-          raw: cap[0],
-          text: text2,
-          href,
-          tokens: [
-            {
-              type: "text",
-              raw: text2,
-              text: text2
-            }
-          ]
-        };
-      }
-    }
-    url(src2, mangle2) {
-      let cap;
-      if (cap = this.rules.inline.url.exec(src2)) {
-        let text2, href;
-        if (cap[2] === "@") {
-          text2 = escape$1(this.options.mangle ? mangle2(cap[0]) : cap[0]);
-          href = "mailto:" + text2;
-        } else {
-          let prevCapZero;
-          do {
-            prevCapZero = cap[0];
-            cap[0] = this.rules.inline._backpedal.exec(cap[0])[0];
-          } while (prevCapZero !== cap[0]);
-          text2 = escape$1(cap[0]);
-          if (cap[1] === "www.") {
-            href = "http://" + cap[0];
-          } else {
-            href = cap[0];
-          }
-        }
-        return {
-          type: "link",
-          raw: cap[0],
-          text: text2,
-          href,
-          tokens: [
-            {
-              type: "text",
-              raw: text2,
-              text: text2
-            }
-          ]
-        };
-      }
-    }
-    inlineText(src2, smartypants2) {
-      const cap = this.rules.inline.text.exec(src2);
-      if (cap) {
-        let text2;
-        if (this.lexer.state.inRawBlock) {
-          text2 = this.options.sanitize ? this.options.sanitizer ? this.options.sanitizer(cap[0]) : escape$1(cap[0]) : cap[0];
-        } else {
-          text2 = escape$1(this.options.smartypants ? smartypants2(cap[0]) : cap[0]);
-        }
-        return {
-          type: "text",
-          raw: cap[0],
-          text: text2
-        };
-      }
-    }
-  }
-  const block = {
-    newline: /^(?: *(?:\n|$))+/,
-    code: /^( {4}[^\n]+(?:\n(?: *(?:\n|$))*)?)+/,
-    fences: /^ {0,3}(`{3,}(?=[^`\n]*(?:\n|$))|~{3,})([^\n]*)(?:\n|$)(?:|([\s\S]*?)(?:\n|$))(?: {0,3}\1[~`]* *(?=\n|$)|$)/,
-    hr: /^ {0,3}((?:-[\t ]*){3,}|(?:_[ \t]*){3,}|(?:\*[ \t]*){3,})(?:\n+|$)/,
-    heading: /^ {0,3}(#{1,6})(?=\s|$)(.*)(?:\n+|$)/,
-    blockquote: /^( {0,3}> ?(paragraph|[^\n]*)(?:\n|$))+/,
-    list: /^( {0,3}bull)([ \t][^\n]+?)?(?:\n|$)/,
-    html: "^ {0,3}(?:<(script|pre|style|textarea)[\\s>][\\s\\S]*?(?:</\\1>[^\\n]*\\n+|$)|comment[^\\n]*(\\n+|$)|<\\?[\\s\\S]*?(?:\\?>\\n*|$)|<![A-Z][\\s\\S]*?(?:>\\n*|$)|<!\\[CDATA\\[[\\s\\S]*?(?:\\]\\]>\\n*|$)|</?(tag)(?: +|\\n|/?>)[\\s\\S]*?(?:(?:\\n *)+\\n|$)|<(?!script|pre|style|textarea)([a-z][\\w-]*)(?:attribute)*? */?>(?=[ \\t]*(?:\\n|$))[\\s\\S]*?(?:(?:\\n *)+\\n|$)|</(?!script|pre|style|textarea)[a-z][\\w-]*\\s*>(?=[ \\t]*(?:\\n|$))[\\s\\S]*?(?:(?:\\n *)+\\n|$))",
-    def: /^ {0,3}\[(label)\]: *(?:\n *)?([^<\s][^\s]*|<.*?>)(?:(?: +(?:\n *)?| *\n *)(title))? *(?:\n+|$)/,
-    table: noopTest,
-    lheading: /^((?:.|\n(?!\n))+?)\n {0,3}(=+|-+) *(?:\n+|$)/,
-    _paragraph: /^([^\n]+(?:\n(?!hr|heading|lheading|blockquote|fences|list|html|table| +\n)[^\n]+)*)/,
-    text: /^[^\n]+/
-  };
-  block._label = /(?!\s*\])(?:\\.|[^\[\]\\])+/;
-  block._title = /(?:"(?:\\"?|[^"\\])*"|'[^'\n]*(?:\n[^'\n]+)*\n?'|\([^()]*\))/;
-  block.def = edit(block.def).replace("label", block._label).replace("title", block._title).getRegex();
-  block.bullet = /(?:[*+-]|\d{1,9}[.)])/;
-  block.listItemStart = edit(/^( *)(bull) */).replace("bull", block.bullet).getRegex();
-  block.list = edit(block.list).replace(/bull/g, block.bullet).replace("hr", "\\n+(?=\\1?(?:(?:- *){3,}|(?:_ *){3,}|(?:\\* *){3,})(?:\\n+|$))").replace("def", "\\n+(?=" + block.def.source + ")").getRegex();
-  block._tag = "address|article|aside|base|basefont|blockquote|body|caption|center|col|colgroup|dd|details|dialog|dir|div|dl|dt|fieldset|figcaption|figure|footer|form|frame|frameset|h[1-6]|head|header|hr|html|iframe|legend|li|link|main|menu|menuitem|meta|nav|noframes|ol|optgroup|option|p|param|section|source|summary|table|tbody|td|tfoot|th|thead|title|tr|track|ul";
-  block._comment = /<!--(?!-?>)[\s\S]*?(?:-->|$)/;
-  block.html = edit(block.html, "i").replace("comment", block._comment).replace("tag", block._tag).replace("attribute", / +[a-zA-Z:_][\w.:-]*(?: *= *"[^"\n]*"| *= *'[^'\n]*'| *= *[^\s"'=<>`]+)?/).getRegex();
-  block.paragraph = edit(block._paragraph).replace("hr", block.hr).replace("heading", " {0,3}#{1,6} ").replace("|lheading", "").replace("|table", "").replace("blockquote", " {0,3}>").replace("fences", " {0,3}(?:`{3,}(?=[^`\\n]*\\n)|~{3,})[^\\n]*\\n").replace("list", " {0,3}(?:[*+-]|1[.)]) ").replace("html", "</?(?:tag)(?: +|\\n|/?>)|<(?:script|pre|style|textarea|!--)").replace("tag", block._tag).getRegex();
-  block.blockquote = edit(block.blockquote).replace("paragraph", block.paragraph).getRegex();
-  block.normal = { ...block };
-  block.gfm = {
-    ...block.normal,
-    table: "^ *([^\\n ].*\\|.*)\\n {0,3}(?:\\| *)?(:?-+:? *(?:\\| *:?-+:? *)*)(?:\\| *)?(?:\\n((?:(?! *\\n|hr|heading|blockquote|code|fences|list|html).*(?:\\n|$))*)\\n*|$)"
-  };
-  block.gfm.table = edit(block.gfm.table).replace("hr", block.hr).replace("heading", " {0,3}#{1,6} ").replace("blockquote", " {0,3}>").replace("code", " {4}[^\\n]").replace("fences", " {0,3}(?:`{3,}(?=[^`\\n]*\\n)|~{3,})[^\\n]*\\n").replace("list", " {0,3}(?:[*+-]|1[.)]) ").replace("html", "</?(?:tag)(?: +|\\n|/?>)|<(?:script|pre|style|textarea|!--)").replace("tag", block._tag).getRegex();
-  block.gfm.paragraph = edit(block._paragraph).replace("hr", block.hr).replace("heading", " {0,3}#{1,6} ").replace("|lheading", "").replace("table", block.gfm.table).replace("blockquote", " {0,3}>").replace("fences", " {0,3}(?:`{3,}(?=[^`\\n]*\\n)|~{3,})[^\\n]*\\n").replace("list", " {0,3}(?:[*+-]|1[.)]) ").replace("html", "</?(?:tag)(?: +|\\n|/?>)|<(?:script|pre|style|textarea|!--)").replace("tag", block._tag).getRegex();
-  block.pedantic = {
-    ...block.normal,
-    html: edit(
-      `^ *(?:comment *(?:\\n|\\s*$)|<(tag)[\\s\\S]+?</\\1> *(?:\\n{2,}|\\s*$)|<tag(?:"[^"]*"|'[^']*'|\\s[^'"/>\\s]*)*?/?> *(?:\\n{2,}|\\s*$))`
-    ).replace("comment", block._comment).replace(/tag/g, "(?!(?:a|em|strong|small|s|cite|q|dfn|abbr|data|time|code|var|samp|kbd|sub|sup|i|b|u|mark|ruby|rt|rp|bdi|bdo|span|br|wbr|ins|del|img)\\b)\\w+(?!:|[^\\w\\s@]*@)\\b").getRegex(),
-    def: /^ *\[([^\]]+)\]: *<?([^\s>]+)>?(?: +(["(][^\n]+[")]))? *(?:\n+|$)/,
-    heading: /^(#{1,6})(.*)(?:\n+|$)/,
-    fences: noopTest,
-    lheading: /^(.+?)\n {0,3}(=+|-+) *(?:\n+|$)/,
-    paragraph: edit(block.normal._paragraph).replace("hr", block.hr).replace("heading", " *#{1,6} *[^\n]").replace("lheading", block.lheading).replace("blockquote", " {0,3}>").replace("|fences", "").replace("|list", "").replace("|html", "").getRegex()
-  };
-  const inline = {
-    escape: /^\\([!"#$%&'()*+,\-./:;<=>?@\[\]\\^_`{|}~])/,
-    autolink: /^<(scheme:[^\s\x00-\x1f<>]*|email)>/,
-    url: noopTest,
-    tag: "^comment|^</[a-zA-Z][\\w:-]*\\s*>|^<[a-zA-Z][\\w-]*(?:attribute)*?\\s*/?>|^<\\?[\\s\\S]*?\\?>|^<![a-zA-Z]+\\s[\\s\\S]*?>|^<!\\[CDATA\\[[\\s\\S]*?\\]\\]>",
-    link: /^!?\[(label)\]\(\s*(href)(?:\s+(title))?\s*\)/,
-    reflink: /^!?\[(label)\]\[(ref)\]/,
-    nolink: /^!?\[(ref)\](?:\[\])?/,
-    reflinkSearch: "reflink|nolink(?!\\()",
-    emStrong: {
-      lDelim: /^(?:\*+(?:([punct_])|[^\s*]))|^_+(?:([punct*])|([^\s_]))/,
-      rDelimAst: /^(?:[^_*\\]|\\.)*?\_\_(?:[^_*\\]|\\.)*?\*(?:[^_*\\]|\\.)*?(?=\_\_)|(?:[^*\\]|\\.)+(?=[^*])|[punct_](\*+)(?=[\s]|$)|(?:[^punct*_\s\\]|\\.)(\*+)(?=[punct_\s]|$)|[punct_\s](\*+)(?=[^punct*_\s])|[\s](\*+)(?=[punct_])|[punct_](\*+)(?=[punct_])|(?:[^punct*_\s\\]|\\.)(\*+)(?=[^punct*_\s])/,
-      rDelimUnd: /^(?:[^_*\\]|\\.)*?\*\*(?:[^_*\\]|\\.)*?\_(?:[^_*\\]|\\.)*?(?=\*\*)|(?:[^_\\]|\\.)+(?=[^_])|[punct*](\_+)(?=[\s]|$)|(?:[^punct*_\s\\]|\\.)(\_+)(?=[punct*\s]|$)|[punct*\s](\_+)(?=[^punct*_\s])|[\s](\_+)(?=[punct*])|[punct*](\_+)(?=[punct*])/
-    },
-    code: /^(`+)([^`]|[^`][\s\S]*?[^`])\1(?!`)/,
-    br: /^( {2,}|\\)\n(?!\s*$)/,
-    del: noopTest,
-    text: /^(`+|[^`])(?:(?= {2,}\n)|[\s\S]*?(?:(?=[\\<!\[`*_]|\b_|$)|[^ ](?= {2,}\n)))/,
-    punctuation: /^([\spunctuation])/
-  };
-  inline._punctuation = "!\"#$%&'()+\\-.,/:;<=>?@\\[\\]`^{|}~";
-  inline.punctuation = edit(inline.punctuation).replace(/punctuation/g, inline._punctuation).getRegex();
-  inline.blockSkip = /\[[^\]]*?\]\([^\)]*?\)|`[^`]*?`|<[^>]*?>/g;
-  inline.escapedEmSt = /(?:^|[^\\])(?:\\\\)*\\[*_]/g;
-  inline._comment = edit(block._comment).replace("(?:-->|$)", "-->").getRegex();
-  inline.emStrong.lDelim = edit(inline.emStrong.lDelim).replace(/punct/g, inline._punctuation).getRegex();
-  inline.emStrong.rDelimAst = edit(inline.emStrong.rDelimAst, "g").replace(/punct/g, inline._punctuation).getRegex();
-  inline.emStrong.rDelimUnd = edit(inline.emStrong.rDelimUnd, "g").replace(/punct/g, inline._punctuation).getRegex();
-  inline._escapes = /\\([!"#$%&'()*+,\-./:;<=>?@\[\]\\^_`{|}~])/g;
-  inline._scheme = /[a-zA-Z][a-zA-Z0-9+.-]{1,31}/;
-  inline._email = /[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+(@)[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+(?![-_])/;
-  inline.autolink = edit(inline.autolink).replace("scheme", inline._scheme).replace("email", inline._email).getRegex();
-  inline._attribute = /\s+[a-zA-Z:_][\w.:-]*(?:\s*=\s*"[^"]*"|\s*=\s*'[^']*'|\s*=\s*[^\s"'=<>`]+)?/;
-  inline.tag = edit(inline.tag).replace("comment", inline._comment).replace("attribute", inline._attribute).getRegex();
-  inline._label = /(?:\[(?:\\.|[^\[\]\\])*\]|\\.|`[^`]*`|[^\[\]\\`])*?/;
-  inline._href = /<(?:\\.|[^\n<>\\])+>|[^\s\x00-\x1f]*/;
-  inline._title = /"(?:\\"?|[^"\\])*"|'(?:\\'?|[^'\\])*'|\((?:\\\)?|[^)\\])*\)/;
-  inline.link = edit(inline.link).replace("label", inline._label).replace("href", inline._href).replace("title", inline._title).getRegex();
-  inline.reflink = edit(inline.reflink).replace("label", inline._label).replace("ref", block._label).getRegex();
-  inline.nolink = edit(inline.nolink).replace("ref", block._label).getRegex();
-  inline.reflinkSearch = edit(inline.reflinkSearch, "g").replace("reflink", inline.reflink).replace("nolink", inline.nolink).getRegex();
-  inline.normal = { ...inline };
-  inline.pedantic = {
-    ...inline.normal,
-    strong: {
-      start: /^__|\*\*/,
-      middle: /^__(?=\S)([\s\S]*?\S)__(?!_)|^\*\*(?=\S)([\s\S]*?\S)\*\*(?!\*)/,
-      endAst: /\*\*(?!\*)/g,
-      endUnd: /__(?!_)/g
-    },
-    em: {
-      start: /^_|\*/,
-      middle: /^()\*(?=\S)([\s\S]*?\S)\*(?!\*)|^_(?=\S)([\s\S]*?\S)_(?!_)/,
-      endAst: /\*(?!\*)/g,
-      endUnd: /_(?!_)/g
-    },
-    link: edit(/^!?\[(label)\]\((.*?)\)/).replace("label", inline._label).getRegex(),
-    reflink: edit(/^!?\[(label)\]\s*\[([^\]]*)\]/).replace("label", inline._label).getRegex()
-  };
-  inline.gfm = {
-    ...inline.normal,
-    escape: edit(inline.escape).replace("])", "~|])").getRegex(),
-    _extended_email: /[A-Za-z0-9._+-]+(@)[a-zA-Z0-9-_]+(?:\.[a-zA-Z0-9-_]*[a-zA-Z0-9])+(?![-_])/,
-    url: /^((?:ftp|https?):\/\/|www\.)(?:[a-zA-Z0-9\-]+\.?)+[^\s<]*|^email/,
-    _backpedal: /(?:[^?!.,:;*_'"~()&]+|\([^)]*\)|&(?![a-zA-Z0-9]+;$)|[?!.,:;*_'"~)]+(?!$))+/,
-    del: /^(~~?)(?=[^\s~])([\s\S]*?[^\s~])\1(?=[^~]|$)/,
-    text: /^([`~]+|[^`~])(?:(?= {2,}\n)|(?=[a-zA-Z0-9.!#$%&'*+\/=?_`{\|}~-]+@)|[\s\S]*?(?:(?=[\\<!\[`*~_]|\b_|https?:\/\/|ftp:\/\/|www\.|$)|[^ ](?= {2,}\n)|[^a-zA-Z0-9.!#$%&'*+\/=?_`{\|}~-](?=[a-zA-Z0-9.!#$%&'*+\/=?_`{\|}~-]+@)))/
-  };
-  inline.gfm.url = edit(inline.gfm.url, "i").replace("email", inline.gfm._extended_email).getRegex();
-  inline.breaks = {
-    ...inline.gfm,
-    br: edit(inline.br).replace("{2,}", "*").getRegex(),
-    text: edit(inline.gfm.text).replace("\\b_", "\\b_| {2,}\\n").replace(/\{2,\}/g, "*").getRegex()
-  };
-  function smartypants(text2) {
-    return text2.replace(/---/g, "—").replace(/--/g, "–").replace(/(^|[-\u2014/(\[{"\s])'/g, "$1‘").replace(/'/g, "’").replace(/(^|[-\u2014/(\[{\u2018\s])"/g, "$1“").replace(/"/g, "”").replace(/\.{3}/g, "…");
-  }
-  function mangle(text2) {
-    let out = "", i, ch;
-    const l = text2.length;
-    for (i = 0; i < l; i++) {
-      ch = text2.charCodeAt(i);
-      if (Math.random() > 0.5) {
-        ch = "x" + ch.toString(16);
-      }
-      out += "&#" + ch + ";";
-    }
+    out = out.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+    out = out.replace(/\*([^*\n]+)\*/g, "<em>$1</em>");
     return out;
   }
-  class Lexer {
-    constructor(options) {
-      this.tokens = [];
-      this.tokens.links = /* @__PURE__ */ Object.create(null);
-      this.options = options || defaults;
-      this.options.tokenizer = this.options.tokenizer || new Tokenizer();
-      this.tokenizer = this.options.tokenizer;
-      this.tokenizer.options = this.options;
-      this.tokenizer.lexer = this;
-      this.inlineQueue = [];
-      this.state = {
-        inLink: false,
-        inRawBlock: false,
-        top: true
-      };
-      const rules = {
-        block: block.normal,
-        inline: inline.normal
-      };
-      if (this.options.pedantic) {
-        rules.block = block.pedantic;
-        rules.inline = inline.pedantic;
-      } else if (this.options.gfm) {
-        rules.block = block.gfm;
-        if (this.options.breaks) {
-          rules.inline = inline.breaks;
-        } else {
-          rules.inline = inline.gfm;
-        }
-      }
-      this.tokenizer.rules = rules;
-    }
-    static get rules() {
-      return {
-        block,
-        inline
-      };
-    }
-    static lex(src2, options) {
-      const lexer = new Lexer(options);
-      return lexer.lex(src2);
-    }
-    static lexInline(src2, options) {
-      const lexer = new Lexer(options);
-      return lexer.inlineTokens(src2);
-    }
-    lex(src2) {
-      src2 = src2.replace(/\r\n|\r/g, "\n");
-      this.blockTokens(src2, this.tokens);
-      let next2;
-      while (next2 = this.inlineQueue.shift()) {
-        this.inlineTokens(next2.src, next2.tokens);
-      }
-      return this.tokens;
-    }
-    blockTokens(src2, tokens = []) {
-      if (this.options.pedantic) {
-        src2 = src2.replace(/\t/g, "    ").replace(/^ +$/gm, "");
-      } else {
-        src2 = src2.replace(/^( *)(\t+)/gm, (_, leading, tabs) => {
-          return leading + "    ".repeat(tabs.length);
-        });
-      }
-      let token, lastToken, cutSrc, lastParagraphClipped;
-      while (src2) {
-        if (this.options.extensions && this.options.extensions.block && this.options.extensions.block.some((extTokenizer) => {
-          if (token = extTokenizer.call({ lexer: this }, src2, tokens)) {
-            src2 = src2.substring(token.raw.length);
-            tokens.push(token);
-            return true;
-          }
-          return false;
-        })) {
-          continue;
-        }
-        if (token = this.tokenizer.space(src2)) {
-          src2 = src2.substring(token.raw.length);
-          if (token.raw.length === 1 && tokens.length > 0) {
-            tokens[tokens.length - 1].raw += "\n";
-          } else {
-            tokens.push(token);
-          }
-          continue;
-        }
-        if (token = this.tokenizer.code(src2)) {
-          src2 = src2.substring(token.raw.length);
-          lastToken = tokens[tokens.length - 1];
-          if (lastToken && (lastToken.type === "paragraph" || lastToken.type === "text")) {
-            lastToken.raw += "\n" + token.raw;
-            lastToken.text += "\n" + token.text;
-            this.inlineQueue[this.inlineQueue.length - 1].src = lastToken.text;
-          } else {
-            tokens.push(token);
-          }
-          continue;
-        }
-        if (token = this.tokenizer.fences(src2)) {
-          src2 = src2.substring(token.raw.length);
-          tokens.push(token);
-          continue;
-        }
-        if (token = this.tokenizer.heading(src2)) {
-          src2 = src2.substring(token.raw.length);
-          tokens.push(token);
-          continue;
-        }
-        if (token = this.tokenizer.hr(src2)) {
-          src2 = src2.substring(token.raw.length);
-          tokens.push(token);
-          continue;
-        }
-        if (token = this.tokenizer.blockquote(src2)) {
-          src2 = src2.substring(token.raw.length);
-          tokens.push(token);
-          continue;
-        }
-        if (token = this.tokenizer.list(src2)) {
-          src2 = src2.substring(token.raw.length);
-          tokens.push(token);
-          continue;
-        }
-        if (token = this.tokenizer.html(src2)) {
-          src2 = src2.substring(token.raw.length);
-          tokens.push(token);
-          continue;
-        }
-        if (token = this.tokenizer.def(src2)) {
-          src2 = src2.substring(token.raw.length);
-          lastToken = tokens[tokens.length - 1];
-          if (lastToken && (lastToken.type === "paragraph" || lastToken.type === "text")) {
-            lastToken.raw += "\n" + token.raw;
-            lastToken.text += "\n" + token.raw;
-            this.inlineQueue[this.inlineQueue.length - 1].src = lastToken.text;
-          } else if (!this.tokens.links[token.tag]) {
-            this.tokens.links[token.tag] = {
-              href: token.href,
-              title: token.title
-            };
-          }
-          continue;
-        }
-        if (token = this.tokenizer.table(src2)) {
-          src2 = src2.substring(token.raw.length);
-          tokens.push(token);
-          continue;
-        }
-        if (token = this.tokenizer.lheading(src2)) {
-          src2 = src2.substring(token.raw.length);
-          tokens.push(token);
-          continue;
-        }
-        cutSrc = src2;
-        if (this.options.extensions && this.options.extensions.startBlock) {
-          let startIndex = Infinity;
-          const tempSrc = src2.slice(1);
-          let tempStart;
-          this.options.extensions.startBlock.forEach(function(getStartIndex) {
-            tempStart = getStartIndex.call({ lexer: this }, tempSrc);
-            if (typeof tempStart === "number" && tempStart >= 0) {
-              startIndex = Math.min(startIndex, tempStart);
-            }
-          });
-          if (startIndex < Infinity && startIndex >= 0) {
-            cutSrc = src2.substring(0, startIndex + 1);
-          }
-        }
-        if (this.state.top && (token = this.tokenizer.paragraph(cutSrc))) {
-          lastToken = tokens[tokens.length - 1];
-          if (lastParagraphClipped && lastToken.type === "paragraph") {
-            lastToken.raw += "\n" + token.raw;
-            lastToken.text += "\n" + token.text;
-            this.inlineQueue.pop();
-            this.inlineQueue[this.inlineQueue.length - 1].src = lastToken.text;
-          } else {
-            tokens.push(token);
-          }
-          lastParagraphClipped = cutSrc.length !== src2.length;
-          src2 = src2.substring(token.raw.length);
-          continue;
-        }
-        if (token = this.tokenizer.text(src2)) {
-          src2 = src2.substring(token.raw.length);
-          lastToken = tokens[tokens.length - 1];
-          if (lastToken && lastToken.type === "text") {
-            lastToken.raw += "\n" + token.raw;
-            lastToken.text += "\n" + token.text;
-            this.inlineQueue.pop();
-            this.inlineQueue[this.inlineQueue.length - 1].src = lastToken.text;
-          } else {
-            tokens.push(token);
-          }
-          continue;
-        }
-        if (src2) {
-          const errMsg = "Infinite loop on byte: " + src2.charCodeAt(0);
-          if (this.options.silent) {
-            console.error(errMsg);
-            break;
-          } else {
-            throw new Error(errMsg);
-          }
-        }
-      }
-      this.state.top = true;
-      return tokens;
-    }
-    inline(src2, tokens = []) {
-      this.inlineQueue.push({ src: src2, tokens });
-      return tokens;
-    }
-    inlineTokens(src2, tokens = []) {
-      let token, lastToken, cutSrc;
-      let maskedSrc = src2;
-      let match;
-      let keepPrevChar, prevChar;
-      if (this.tokens.links) {
-        const links = Object.keys(this.tokens.links);
-        if (links.length > 0) {
-          while ((match = this.tokenizer.rules.inline.reflinkSearch.exec(maskedSrc)) != null) {
-            if (links.includes(match[0].slice(match[0].lastIndexOf("[") + 1, -1))) {
-              maskedSrc = maskedSrc.slice(0, match.index) + "[" + repeatString("a", match[0].length - 2) + "]" + maskedSrc.slice(this.tokenizer.rules.inline.reflinkSearch.lastIndex);
-            }
-          }
-        }
-      }
-      while ((match = this.tokenizer.rules.inline.blockSkip.exec(maskedSrc)) != null) {
-        maskedSrc = maskedSrc.slice(0, match.index) + "[" + repeatString("a", match[0].length - 2) + "]" + maskedSrc.slice(this.tokenizer.rules.inline.blockSkip.lastIndex);
-      }
-      while ((match = this.tokenizer.rules.inline.escapedEmSt.exec(maskedSrc)) != null) {
-        maskedSrc = maskedSrc.slice(0, match.index + match[0].length - 2) + "++" + maskedSrc.slice(this.tokenizer.rules.inline.escapedEmSt.lastIndex);
-        this.tokenizer.rules.inline.escapedEmSt.lastIndex--;
-      }
-      while (src2) {
-        if (!keepPrevChar) {
-          prevChar = "";
-        }
-        keepPrevChar = false;
-        if (this.options.extensions && this.options.extensions.inline && this.options.extensions.inline.some((extTokenizer) => {
-          if (token = extTokenizer.call({ lexer: this }, src2, tokens)) {
-            src2 = src2.substring(token.raw.length);
-            tokens.push(token);
-            return true;
-          }
-          return false;
-        })) {
-          continue;
-        }
-        if (token = this.tokenizer.escape(src2)) {
-          src2 = src2.substring(token.raw.length);
-          tokens.push(token);
-          continue;
-        }
-        if (token = this.tokenizer.tag(src2)) {
-          src2 = src2.substring(token.raw.length);
-          lastToken = tokens[tokens.length - 1];
-          if (lastToken && token.type === "text" && lastToken.type === "text") {
-            lastToken.raw += token.raw;
-            lastToken.text += token.text;
-          } else {
-            tokens.push(token);
-          }
-          continue;
-        }
-        if (token = this.tokenizer.link(src2)) {
-          src2 = src2.substring(token.raw.length);
-          tokens.push(token);
-          continue;
-        }
-        if (token = this.tokenizer.reflink(src2, this.tokens.links)) {
-          src2 = src2.substring(token.raw.length);
-          lastToken = tokens[tokens.length - 1];
-          if (lastToken && token.type === "text" && lastToken.type === "text") {
-            lastToken.raw += token.raw;
-            lastToken.text += token.text;
-          } else {
-            tokens.push(token);
-          }
-          continue;
-        }
-        if (token = this.tokenizer.emStrong(src2, maskedSrc, prevChar)) {
-          src2 = src2.substring(token.raw.length);
-          tokens.push(token);
-          continue;
-        }
-        if (token = this.tokenizer.codespan(src2)) {
-          src2 = src2.substring(token.raw.length);
-          tokens.push(token);
-          continue;
-        }
-        if (token = this.tokenizer.br(src2)) {
-          src2 = src2.substring(token.raw.length);
-          tokens.push(token);
-          continue;
-        }
-        if (token = this.tokenizer.del(src2)) {
-          src2 = src2.substring(token.raw.length);
-          tokens.push(token);
-          continue;
-        }
-        if (token = this.tokenizer.autolink(src2, mangle)) {
-          src2 = src2.substring(token.raw.length);
-          tokens.push(token);
-          continue;
-        }
-        if (!this.state.inLink && (token = this.tokenizer.url(src2, mangle))) {
-          src2 = src2.substring(token.raw.length);
-          tokens.push(token);
-          continue;
-        }
-        cutSrc = src2;
-        if (this.options.extensions && this.options.extensions.startInline) {
-          let startIndex = Infinity;
-          const tempSrc = src2.slice(1);
-          let tempStart;
-          this.options.extensions.startInline.forEach(function(getStartIndex) {
-            tempStart = getStartIndex.call({ lexer: this }, tempSrc);
-            if (typeof tempStart === "number" && tempStart >= 0) {
-              startIndex = Math.min(startIndex, tempStart);
-            }
-          });
-          if (startIndex < Infinity && startIndex >= 0) {
-            cutSrc = src2.substring(0, startIndex + 1);
-          }
-        }
-        if (token = this.tokenizer.inlineText(cutSrc, smartypants)) {
-          src2 = src2.substring(token.raw.length);
-          if (token.raw.slice(-1) !== "_") {
-            prevChar = token.raw.slice(-1);
-          }
-          keepPrevChar = true;
-          lastToken = tokens[tokens.length - 1];
-          if (lastToken && lastToken.type === "text") {
-            lastToken.raw += token.raw;
-            lastToken.text += token.text;
-          } else {
-            tokens.push(token);
-          }
-          continue;
-        }
-        if (src2) {
-          const errMsg = "Infinite loop on byte: " + src2.charCodeAt(0);
-          if (this.options.silent) {
-            console.error(errMsg);
-            break;
-          } else {
-            throw new Error(errMsg);
-          }
-        }
-      }
-      return tokens;
-    }
-  }
-  class Renderer {
-    constructor(options) {
-      this.options = options || defaults;
-    }
-    code(code, infostring, escaped) {
-      const lang = (infostring || "").match(/\S*/)[0];
-      if (this.options.highlight) {
-        const out = this.options.highlight(code, lang);
-        if (out != null && out !== code) {
-          escaped = true;
-          code = out;
-        }
-      }
-      code = code.replace(/\n$/, "") + "\n";
-      if (!lang) {
-        return "<pre><code>" + (escaped ? code : escape$1(code, true)) + "</code></pre>\n";
-      }
-      return '<pre><code class="' + this.options.langPrefix + escape$1(lang) + '">' + (escaped ? code : escape$1(code, true)) + "</code></pre>\n";
-    }
-    blockquote(quote) {
-      return `<blockquote>
-${quote}</blockquote>
-`;
-    }
-    html(html2) {
-      return html2;
-    }
-    heading(text2, level, raw, slugger) {
-      if (this.options.headerIds) {
-        const id = this.options.headerPrefix + slugger.slug(raw);
-        return `<h${level} id="${id}">${text2}</h${level}>
-`;
-      }
-      return `<h${level}>${text2}</h${level}>
-`;
-    }
-    hr() {
-      return this.options.xhtml ? "<hr/>\n" : "<hr>\n";
-    }
-    list(body, ordered, start2) {
-      const type = ordered ? "ol" : "ul", startatt = ordered && start2 !== 1 ? ' start="' + start2 + '"' : "";
-      return "<" + type + startatt + ">\n" + body + "</" + type + ">\n";
-    }
-    listitem(text2) {
-      return `<li>${text2}</li>
-`;
-    }
-    checkbox(checked) {
-      return "<input " + (checked ? 'checked="" ' : "") + 'disabled="" type="checkbox"' + (this.options.xhtml ? " /" : "") + "> ";
-    }
-    paragraph(text2) {
-      return `<p>${text2}</p>
-`;
-    }
-    table(header2, body) {
-      if (body)
-        body = `<tbody>${body}</tbody>`;
-      return "<table>\n<thead>\n" + header2 + "</thead>\n" + body + "</table>\n";
-    }
-    tablerow(content) {
-      return `<tr>
-${content}</tr>
-`;
-    }
-    tablecell(content, flags) {
-      const type = flags.header ? "th" : "td";
-      const tag = flags.align ? `<${type} align="${flags.align}">` : `<${type}>`;
-      return tag + content + `</${type}>
-`;
-    }
-    strong(text2) {
-      return `<strong>${text2}</strong>`;
-    }
-    em(text2) {
-      return `<em>${text2}</em>`;
-    }
-    codespan(text2) {
-      return `<code>${text2}</code>`;
-    }
-    br() {
-      return this.options.xhtml ? "<br/>" : "<br>";
-    }
-    del(text2) {
-      return `<del>${text2}</del>`;
-    }
-    link(href, title, text2) {
-      href = cleanUrl(this.options.sanitize, this.options.baseUrl, href);
-      if (href === null) {
-        return text2;
-      }
-      let out = '<a href="' + href + '"';
-      if (title) {
-        out += ' title="' + title + '"';
-      }
-      out += ">" + text2 + "</a>";
-      return out;
-    }
-    image(href, title, text2) {
-      href = cleanUrl(this.options.sanitize, this.options.baseUrl, href);
-      if (href === null) {
-        return text2;
-      }
-      let out = `<img src="${href}" alt="${text2}"`;
-      if (title) {
-        out += ` title="${title}"`;
-      }
-      out += this.options.xhtml ? "/>" : ">";
-      return out;
-    }
-    text(text2) {
-      return text2;
-    }
-  }
-  class TextRenderer {
-    strong(text2) {
-      return text2;
-    }
-    em(text2) {
-      return text2;
-    }
-    codespan(text2) {
-      return text2;
-    }
-    del(text2) {
-      return text2;
-    }
-    html(text2) {
-      return text2;
-    }
-    text(text2) {
-      return text2;
-    }
-    link(href, title, text2) {
-      return "" + text2;
-    }
-    image(href, title, text2) {
-      return "" + text2;
-    }
-    br() {
-      return "";
-    }
-  }
-  class Slugger {
-    constructor() {
-      this.seen = {};
-    }
-    serialize(value) {
-      return value.toLowerCase().trim().replace(/<[!\/a-z].*?>/ig, "").replace(/[\u2000-\u206F\u2E00-\u2E7F\\'!"#$%&()*+,./:;<=>?@[\]^`{|}~]/g, "").replace(/\s/g, "-");
-    }
-    getNextSafeSlug(originalSlug, isDryRun) {
-      let slug = originalSlug;
-      let occurenceAccumulator = 0;
-      if (this.seen.hasOwnProperty(slug)) {
-        occurenceAccumulator = this.seen[originalSlug];
-        do {
-          occurenceAccumulator++;
-          slug = originalSlug + "-" + occurenceAccumulator;
-        } while (this.seen.hasOwnProperty(slug));
-      }
-      if (!isDryRun) {
-        this.seen[originalSlug] = occurenceAccumulator;
-        this.seen[slug] = 0;
-      }
-      return slug;
-    }
-    slug(value, options = {}) {
-      const slug = this.serialize(value);
-      return this.getNextSafeSlug(slug, options.dryrun);
-    }
-  }
-  class Parser {
-    constructor(options) {
-      this.options = options || defaults;
-      this.options.renderer = this.options.renderer || new Renderer();
-      this.renderer = this.options.renderer;
-      this.renderer.options = this.options;
-      this.textRenderer = new TextRenderer();
-      this.slugger = new Slugger();
-    }
-    static parse(tokens, options) {
-      const parser = new Parser(options);
-      return parser.parse(tokens);
-    }
-    static parseInline(tokens, options) {
-      const parser = new Parser(options);
-      return parser.parseInline(tokens);
-    }
-    parse(tokens, top2 = true) {
-      let out = "", i, j, k, l2, l3, row, cell, header2, body, token, ordered, start2, loose, itemBody, item, checked, task, checkbox, ret;
-      const l = tokens.length;
-      for (i = 0; i < l; i++) {
-        token = tokens[i];
-        if (this.options.extensions && this.options.extensions.renderers && this.options.extensions.renderers[token.type]) {
-          ret = this.options.extensions.renderers[token.type].call({ parser: this }, token);
-          if (ret !== false || !["space", "hr", "heading", "code", "table", "blockquote", "list", "html", "paragraph", "text"].includes(token.type)) {
-            out += ret || "";
-            continue;
-          }
-        }
-        switch (token.type) {
-          case "space": {
-            continue;
-          }
-          case "hr": {
-            out += this.renderer.hr();
-            continue;
-          }
-          case "heading": {
-            out += this.renderer.heading(
-              this.parseInline(token.tokens),
-              token.depth,
-              unescape$1(this.parseInline(token.tokens, this.textRenderer)),
-              this.slugger
-            );
-            continue;
-          }
-          case "code": {
-            out += this.renderer.code(
-              token.text,
-              token.lang,
-              token.escaped
-            );
-            continue;
-          }
-          case "table": {
-            header2 = "";
-            cell = "";
-            l2 = token.header.length;
-            for (j = 0; j < l2; j++) {
-              cell += this.renderer.tablecell(
-                this.parseInline(token.header[j].tokens),
-                { header: true, align: token.align[j] }
-              );
-            }
-            header2 += this.renderer.tablerow(cell);
-            body = "";
-            l2 = token.rows.length;
-            for (j = 0; j < l2; j++) {
-              row = token.rows[j];
-              cell = "";
-              l3 = row.length;
-              for (k = 0; k < l3; k++) {
-                cell += this.renderer.tablecell(
-                  this.parseInline(row[k].tokens),
-                  { header: false, align: token.align[k] }
-                );
-              }
-              body += this.renderer.tablerow(cell);
-            }
-            out += this.renderer.table(header2, body);
-            continue;
-          }
-          case "blockquote": {
-            body = this.parse(token.tokens);
-            out += this.renderer.blockquote(body);
-            continue;
-          }
-          case "list": {
-            ordered = token.ordered;
-            start2 = token.start;
-            loose = token.loose;
-            l2 = token.items.length;
-            body = "";
-            for (j = 0; j < l2; j++) {
-              item = token.items[j];
-              checked = item.checked;
-              task = item.task;
-              itemBody = "";
-              if (item.task) {
-                checkbox = this.renderer.checkbox(checked);
-                if (loose) {
-                  if (item.tokens.length > 0 && item.tokens[0].type === "paragraph") {
-                    item.tokens[0].text = checkbox + " " + item.tokens[0].text;
-                    if (item.tokens[0].tokens && item.tokens[0].tokens.length > 0 && item.tokens[0].tokens[0].type === "text") {
-                      item.tokens[0].tokens[0].text = checkbox + " " + item.tokens[0].tokens[0].text;
-                    }
-                  } else {
-                    item.tokens.unshift({
-                      type: "text",
-                      text: checkbox
-                    });
-                  }
-                } else {
-                  itemBody += checkbox;
-                }
-              }
-              itemBody += this.parse(item.tokens, loose);
-              body += this.renderer.listitem(itemBody, task, checked);
-            }
-            out += this.renderer.list(body, ordered, start2);
-            continue;
-          }
-          case "html": {
-            out += this.renderer.html(token.text);
-            continue;
-          }
-          case "paragraph": {
-            out += this.renderer.paragraph(this.parseInline(token.tokens));
-            continue;
-          }
-          case "text": {
-            body = token.tokens ? this.parseInline(token.tokens) : token.text;
-            while (i + 1 < l && tokens[i + 1].type === "text") {
-              token = tokens[++i];
-              body += "\n" + (token.tokens ? this.parseInline(token.tokens) : token.text);
-            }
-            out += top2 ? this.renderer.paragraph(body) : body;
-            continue;
-          }
-          default: {
-            const errMsg = 'Token with "' + token.type + '" type was not found.';
-            if (this.options.silent) {
-              console.error(errMsg);
-              return;
-            } else {
-              throw new Error(errMsg);
-            }
-          }
-        }
-      }
-      return out;
-    }
-    parseInline(tokens, renderer) {
-      renderer = renderer || this.renderer;
-      let out = "", i, token, ret;
-      const l = tokens.length;
-      for (i = 0; i < l; i++) {
-        token = tokens[i];
-        if (this.options.extensions && this.options.extensions.renderers && this.options.extensions.renderers[token.type]) {
-          ret = this.options.extensions.renderers[token.type].call({ parser: this }, token);
-          if (ret !== false || !["escape", "html", "link", "image", "strong", "em", "codespan", "br", "del", "text"].includes(token.type)) {
-            out += ret || "";
-            continue;
-          }
-        }
-        switch (token.type) {
-          case "escape": {
-            out += renderer.text(token.text);
-            break;
-          }
-          case "html": {
-            out += renderer.html(token.text);
-            break;
-          }
-          case "link": {
-            out += renderer.link(token.href, token.title, this.parseInline(token.tokens, renderer));
-            break;
-          }
-          case "image": {
-            out += renderer.image(token.href, token.title, token.text);
-            break;
-          }
-          case "strong": {
-            out += renderer.strong(this.parseInline(token.tokens, renderer));
-            break;
-          }
-          case "em": {
-            out += renderer.em(this.parseInline(token.tokens, renderer));
-            break;
-          }
-          case "codespan": {
-            out += renderer.codespan(token.text);
-            break;
-          }
-          case "br": {
-            out += renderer.br();
-            break;
-          }
-          case "del": {
-            out += renderer.del(this.parseInline(token.tokens, renderer));
-            break;
-          }
-          case "text": {
-            out += renderer.text(token.text);
-            break;
-          }
-          default: {
-            const errMsg = 'Token with "' + token.type + '" type was not found.';
-            if (this.options.silent) {
-              console.error(errMsg);
-              return;
-            } else {
-              throw new Error(errMsg);
-            }
-          }
-        }
-      }
-      return out;
-    }
-  }
-  class Hooks {
-    constructor(options) {
-      this.options = options || defaults;
-    }
-    preprocess(markdown2) {
-      return markdown2;
-    }
-    postprocess(html2) {
-      return html2;
-    }
-  }
-  __publicField(Hooks, "passThroughHooks", /* @__PURE__ */ new Set([
-    "preprocess",
-    "postprocess"
-  ]));
-  function onError(silent, async, callback) {
-    return (e) => {
-      e.message += "\nPlease report this to https://github.com/markedjs/marked.";
-      if (silent) {
-        const msg = "<p>An error occurred:</p><pre>" + escape$1(e.message + "", true) + "</pre>";
-        if (async) {
-          return Promise.resolve(msg);
-        }
-        if (callback) {
-          callback(null, msg);
-          return;
-        }
-        return msg;
-      }
-      if (async) {
-        return Promise.reject(e);
-      }
-      if (callback) {
-        callback(e);
-        return;
-      }
-      throw e;
-    };
-  }
-  function parseMarkdown(lexer, parser) {
-    return (src2, opt, callback) => {
-      if (typeof opt === "function") {
-        callback = opt;
-        opt = null;
-      }
-      const origOpt = { ...opt };
-      opt = { ...marked.defaults, ...origOpt };
-      const throwError = onError(opt.silent, opt.async, callback);
-      if (typeof src2 === "undefined" || src2 === null) {
-        return throwError(new Error("marked(): input parameter is undefined or null"));
-      }
-      if (typeof src2 !== "string") {
-        return throwError(new Error("marked(): input parameter is of type " + Object.prototype.toString.call(src2) + ", string expected"));
-      }
-      checkSanitizeDeprecation(opt);
-      if (opt.hooks) {
-        opt.hooks.options = opt;
-      }
-      if (callback) {
-        const highlight = opt.highlight;
-        let tokens;
-        try {
-          if (opt.hooks) {
-            src2 = opt.hooks.preprocess(src2);
-          }
-          tokens = lexer(src2, opt);
-        } catch (e) {
-          return throwError(e);
-        }
-        const done = function(err) {
-          let out;
-          if (!err) {
-            try {
-              if (opt.walkTokens) {
-                marked.walkTokens(tokens, opt.walkTokens);
-              }
-              out = parser(tokens, opt);
-              if (opt.hooks) {
-                out = opt.hooks.postprocess(out);
-              }
-            } catch (e) {
-              err = e;
-            }
-          }
-          opt.highlight = highlight;
-          return err ? throwError(err) : callback(null, out);
-        };
-        if (!highlight || highlight.length < 3) {
-          return done();
-        }
-        delete opt.highlight;
-        if (!tokens.length)
-          return done();
-        let pending = 0;
-        marked.walkTokens(tokens, function(token) {
-          if (token.type === "code") {
-            pending++;
-            setTimeout(() => {
-              highlight(token.text, token.lang, function(err, code) {
-                if (err) {
-                  return done(err);
-                }
-                if (code != null && code !== token.text) {
-                  token.text = code;
-                  token.escaped = true;
-                }
-                pending--;
-                if (pending === 0) {
-                  done();
-                }
-              });
-            }, 0);
-          }
-        });
-        if (pending === 0) {
-          done();
-        }
-        return;
-      }
-      if (opt.async) {
-        return Promise.resolve(opt.hooks ? opt.hooks.preprocess(src2) : src2).then((src3) => lexer(src3, opt)).then((tokens) => opt.walkTokens ? Promise.all(marked.walkTokens(tokens, opt.walkTokens)).then(() => tokens) : tokens).then((tokens) => parser(tokens, opt)).then((html2) => opt.hooks ? opt.hooks.postprocess(html2) : html2).catch(throwError);
-      }
-      try {
-        if (opt.hooks) {
-          src2 = opt.hooks.preprocess(src2);
-        }
-        const tokens = lexer(src2, opt);
-        if (opt.walkTokens) {
-          marked.walkTokens(tokens, opt.walkTokens);
-        }
-        let html2 = parser(tokens, opt);
-        if (opt.hooks) {
-          html2 = opt.hooks.postprocess(html2);
-        }
-        return html2;
-      } catch (e) {
-        return throwError(e);
-      }
-    };
-  }
-  function marked(src2, opt, callback) {
-    return parseMarkdown(Lexer.lex, Parser.parse)(src2, opt, callback);
-  }
-  marked.options = marked.setOptions = function(opt) {
-    marked.defaults = { ...marked.defaults, ...opt };
-    changeDefaults(marked.defaults);
-    return marked;
-  };
-  marked.getDefaults = getDefaults;
-  marked.defaults = defaults;
-  marked.use = function(...args) {
-    const extensions = marked.defaults.extensions || { renderers: {}, childTokens: {} };
-    args.forEach((pack) => {
-      const opts = { ...pack };
-      opts.async = marked.defaults.async || opts.async || false;
-      if (pack.extensions) {
-        pack.extensions.forEach((ext) => {
-          if (!ext.name) {
-            throw new Error("extension name required");
-          }
-          if (ext.renderer) {
-            const prevRenderer = extensions.renderers[ext.name];
-            if (prevRenderer) {
-              extensions.renderers[ext.name] = function(...args2) {
-                let ret = ext.renderer.apply(this, args2);
-                if (ret === false) {
-                  ret = prevRenderer.apply(this, args2);
-                }
-                return ret;
-              };
-            } else {
-              extensions.renderers[ext.name] = ext.renderer;
-            }
-          }
-          if (ext.tokenizer) {
-            if (!ext.level || ext.level !== "block" && ext.level !== "inline") {
-              throw new Error("extension level must be 'block' or 'inline'");
-            }
-            if (extensions[ext.level]) {
-              extensions[ext.level].unshift(ext.tokenizer);
-            } else {
-              extensions[ext.level] = [ext.tokenizer];
-            }
-            if (ext.start) {
-              if (ext.level === "block") {
-                if (extensions.startBlock) {
-                  extensions.startBlock.push(ext.start);
-                } else {
-                  extensions.startBlock = [ext.start];
-                }
-              } else if (ext.level === "inline") {
-                if (extensions.startInline) {
-                  extensions.startInline.push(ext.start);
-                } else {
-                  extensions.startInline = [ext.start];
-                }
-              }
-            }
-          }
-          if (ext.childTokens) {
-            extensions.childTokens[ext.name] = ext.childTokens;
-          }
-        });
-        opts.extensions = extensions;
-      }
-      if (pack.renderer) {
-        const renderer = marked.defaults.renderer || new Renderer();
-        for (const prop in pack.renderer) {
-          const prevRenderer = renderer[prop];
-          renderer[prop] = (...args2) => {
-            let ret = pack.renderer[prop].apply(renderer, args2);
-            if (ret === false) {
-              ret = prevRenderer.apply(renderer, args2);
-            }
-            return ret;
-          };
-        }
-        opts.renderer = renderer;
-      }
-      if (pack.tokenizer) {
-        const tokenizer = marked.defaults.tokenizer || new Tokenizer();
-        for (const prop in pack.tokenizer) {
-          const prevTokenizer = tokenizer[prop];
-          tokenizer[prop] = (...args2) => {
-            let ret = pack.tokenizer[prop].apply(tokenizer, args2);
-            if (ret === false) {
-              ret = prevTokenizer.apply(tokenizer, args2);
-            }
-            return ret;
-          };
-        }
-        opts.tokenizer = tokenizer;
-      }
-      if (pack.hooks) {
-        const hooks = marked.defaults.hooks || new Hooks();
-        for (const prop in pack.hooks) {
-          const prevHook = hooks[prop];
-          if (Hooks.passThroughHooks.has(prop)) {
-            hooks[prop] = (arg) => {
-              if (marked.defaults.async) {
-                return Promise.resolve(pack.hooks[prop].call(hooks, arg)).then((ret2) => {
-                  return prevHook.call(hooks, ret2);
-                });
-              }
-              const ret = pack.hooks[prop].call(hooks, arg);
-              return prevHook.call(hooks, ret);
-            };
-          } else {
-            hooks[prop] = (...args2) => {
-              let ret = pack.hooks[prop].apply(hooks, args2);
-              if (ret === false) {
-                ret = prevHook.apply(hooks, args2);
-              }
-              return ret;
-            };
-          }
-        }
-        opts.hooks = hooks;
-      }
-      if (pack.walkTokens) {
-        const walkTokens = marked.defaults.walkTokens;
-        opts.walkTokens = function(token) {
-          let values = [];
-          values.push(pack.walkTokens.call(this, token));
-          if (walkTokens) {
-            values = values.concat(walkTokens.call(this, token));
-          }
-          return values;
-        };
-      }
-      marked.setOptions(opts);
-    });
-  };
-  marked.walkTokens = function(tokens, callback) {
-    let values = [];
-    for (const token of tokens) {
-      values = values.concat(callback.call(marked, token));
-      switch (token.type) {
-        case "table": {
-          for (const cell of token.header) {
-            values = values.concat(marked.walkTokens(cell.tokens, callback));
-          }
-          for (const row of token.rows) {
-            for (const cell of row) {
-              values = values.concat(marked.walkTokens(cell.tokens, callback));
-            }
-          }
-          break;
-        }
-        case "list": {
-          values = values.concat(marked.walkTokens(token.items, callback));
-          break;
-        }
-        default: {
-          if (marked.defaults.extensions && marked.defaults.extensions.childTokens && marked.defaults.extensions.childTokens[token.type]) {
-            marked.defaults.extensions.childTokens[token.type].forEach(function(childTokens) {
-              values = values.concat(marked.walkTokens(token[childTokens], callback));
-            });
-          } else if (token.tokens) {
-            values = values.concat(marked.walkTokens(token.tokens, callback));
-          }
-        }
-      }
-    }
-    return values;
-  };
-  marked.parseInline = parseMarkdown(Lexer.lexInline, Parser.parseInline);
-  marked.Parser = Parser;
-  marked.parser = Parser.parse;
-  marked.Renderer = Renderer;
-  marked.TextRenderer = TextRenderer;
-  marked.Lexer = Lexer;
-  marked.lexer = Lexer.lex;
-  marked.Tokenizer = Tokenizer;
-  marked.Slugger = Slugger;
-  marked.Hooks = Hooks;
-  marked.parse = marked;
-  marked.options;
-  marked.setOptions;
-  marked.use;
-  marked.walkTokens;
-  marked.parseInline;
-  Parser.parse;
-  Lexer.lex;
-  /*! @license DOMPurify 3.4.16 | (c) Cure53 and other contributors | Released under the Apache license 2.0 and Mozilla Public License 2.0 | github.com/cure53/DOMPurify/blob/3.4.16/LICENSE */
-  function _arrayLikeToArray(r, a) {
-    (null == a || a > r.length) && (a = r.length);
-    for (var e = 0, n = Array(a); e < a; e++)
-      n[e] = r[e];
-    return n;
-  }
-  function _arrayWithHoles(r) {
-    if (Array.isArray(r))
-      return r;
-  }
-  function _iterableToArrayLimit(r, l) {
-    var t2 = null == r ? null : "undefined" != typeof Symbol && r[Symbol.iterator] || r["@@iterator"];
-    if (null != t2) {
-      var e, n, i, u, a = [], f = true, o = false;
-      try {
-        if (i = (t2 = t2.call(r)).next, 0 === l) {
-          if (Object(t2) !== t2)
-            return;
-          f = false;
-        } else
-          for (; !(f = (e = i.call(t2)).done) && (a.push(e.value), a.length !== l); f = true)
-            ;
-      } catch (r2) {
-        o = true, n = r2;
-      } finally {
-        try {
-          if (!f && null != t2.return && (u = t2.return(), Object(u) !== u))
-            return;
-        } finally {
-          if (o)
-            throw n;
-        }
-      }
-      return a;
-    }
-  }
-  function _nonIterableRest() {
-    throw new TypeError("Invalid attempt to destructure non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
-  }
-  /*! regenerator-runtime -- Copyright (c) 2014-present, Facebook, Inc. -- license (MIT): https://github.com/babel/babel/blob/main/packages/babel-helpers/LICENSE */
-  function _slicedToArray(r, e) {
-    return _arrayWithHoles(r) || _iterableToArrayLimit(r, e) || _unsupportedIterableToArray(r, e) || _nonIterableRest();
-  }
-  function _unsupportedIterableToArray(r, a) {
-    if (r) {
-      if ("string" == typeof r)
-        return _arrayLikeToArray(r, a);
-      var t2 = {}.toString.call(r).slice(8, -1);
-      return "Object" === t2 && r.constructor && (t2 = r.constructor.name), "Map" === t2 || "Set" === t2 ? Array.from(r) : "Arguments" === t2 || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(t2) ? _arrayLikeToArray(r, a) : void 0;
-    }
-  }
-  const entries = Object.entries;
-  const setPrototypeOf = Object.setPrototypeOf;
-  const isFrozen = Object.isFrozen;
-  const getPrototypeOf = Object.getPrototypeOf;
-  const getOwnPropertyDescriptor = Object.getOwnPropertyDescriptor;
-  let freeze = Object.freeze;
-  let seal = Object.seal;
-  let create = Object.create;
-  let _ref = typeof Reflect !== "undefined" && Reflect;
-  let apply = _ref.apply;
-  let construct = _ref.construct;
-  if (!freeze)
-    freeze = function freeze2(x) {
-      return x;
-    };
-  if (!seal)
-    seal = function seal2(x) {
-      return x;
-    };
-  if (!apply)
-    apply = function apply2(func, thisArg) {
-      for (var _len = arguments.length, args = new Array(_len > 2 ? _len - 2 : 0), _key = 2; _key < _len; _key++)
-        args[_key - 2] = arguments[_key];
-      return func.apply(thisArg, args);
-    };
-  if (!construct)
-    construct = function construct2(Func) {
-      for (var _len2 = arguments.length, args = new Array(_len2 > 1 ? _len2 - 1 : 0), _key2 = 1; _key2 < _len2; _key2++)
-        args[_key2 - 1] = arguments[_key2];
-      return new Func(...args);
-    };
-  const arrayForEach = unapply(Array.prototype.forEach);
-  const arrayLastIndexOf = unapply(Array.prototype.lastIndexOf);
-  const arrayPop = unapply(Array.prototype.pop);
-  const arrayPush = unapply(Array.prototype.push);
-  const arraySplice = unapply(Array.prototype.splice);
-  const arrayIsArray = Array.isArray;
-  const stringToLowerCase = unapply(String.prototype.toLowerCase);
-  const stringToString = unapply(String.prototype.toString);
-  const stringMatch = unapply(String.prototype.match);
-  const stringReplace = unapply(String.prototype.replace);
-  const stringIndexOf = unapply(String.prototype.indexOf);
-  const stringTrim = unapply(String.prototype.trim);
-  const numberToString = unapply(Number.prototype.toString);
-  const booleanToString = unapply(Boolean.prototype.toString);
-  const bigintToString = typeof BigInt === "undefined" ? null : unapply(BigInt.prototype.toString);
-  const symbolToString = typeof Symbol === "undefined" ? null : unapply(Symbol.prototype.toString);
-  const objectHasOwnProperty = unapply(Object.prototype.hasOwnProperty);
-  const objectToString = unapply(Object.prototype.toString);
-  const regExpTest = unapply(RegExp.prototype.test);
-  const typeErrorCreate = unconstruct(TypeError);
-  function unapply(func) {
-    return function(thisArg) {
-      if (thisArg instanceof RegExp)
-        thisArg.lastIndex = 0;
-      for (var _len3 = arguments.length, args = new Array(_len3 > 1 ? _len3 - 1 : 0), _key3 = 1; _key3 < _len3; _key3++)
-        args[_key3 - 1] = arguments[_key3];
-      return apply(func, thisArg, args);
-    };
-  }
-  function unconstruct(Func) {
-    return function() {
-      for (var _len4 = arguments.length, args = new Array(_len4), _key4 = 0; _key4 < _len4; _key4++)
-        args[_key4] = arguments[_key4];
-      return construct(Func, args);
-    };
-  }
-  function addToSet(set, array) {
-    let transformCaseFunc = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : stringToLowerCase;
-    if (setPrototypeOf)
-      setPrototypeOf(set, null);
-    if (!arrayIsArray(array))
-      return set;
-    let l = array.length;
-    while (l--) {
-      let element = array[l];
-      if (typeof element === "string") {
-        const lcElement = transformCaseFunc(element);
-        if (lcElement !== element) {
-          if (!isFrozen(array))
-            array[l] = lcElement;
-          element = lcElement;
-        }
-      }
-      set[element] = true;
-    }
-    return set;
-  }
-  function cleanArray(array) {
-    for (let index = 0; index < array.length; index++)
-      if (!objectHasOwnProperty(array, index))
-        array[index] = null;
-    return array;
-  }
-  function clone(object) {
-    const newObject = create(null);
-    for (const _ref2 of entries(object)) {
-      var _ref3 = _slicedToArray(_ref2, 2);
-      const property = _ref3[0];
-      const value = _ref3[1];
-      if (objectHasOwnProperty(object, property)) {
-        if (arrayIsArray(value))
-          newObject[property] = cleanArray(value);
-        else if (value && typeof value === "object" && value.constructor === Object)
-          newObject[property] = clone(value);
-        else
-          newObject[property] = value;
-      }
-    }
-    return newObject;
-  }
-  function stringifyValue(value) {
-    switch (typeof value) {
-      case "string":
-        return value;
-      case "number":
-        return numberToString(value);
-      case "boolean":
-        return booleanToString(value);
-      case "bigint":
-        return bigintToString ? bigintToString(value) : "0";
-      case "symbol":
-        return symbolToString ? symbolToString(value) : "Symbol()";
-      case "undefined":
-        return objectToString(value);
-      case "function":
-      case "object": {
-        if (value === null)
-          return objectToString(value);
-        const valueAsRecord = value;
-        const valueToString = lookupGetter(valueAsRecord, "toString");
-        if (typeof valueToString === "function") {
-          const stringified = valueToString(valueAsRecord);
-          return typeof stringified === "string" ? stringified : objectToString(stringified);
-        }
-        return objectToString(value);
-      }
-      default:
-        return objectToString(value);
-    }
-  }
-  function lookupGetter(object, prop) {
-    while (object !== null) {
-      const desc = getOwnPropertyDescriptor(object, prop);
-      if (desc) {
-        if (desc.get)
-          return unapply(desc.get);
-        if (typeof desc.value === "function")
-          return unapply(desc.value);
-      }
-      object = getPrototypeOf(object);
-    }
-    function fallbackValue() {
-      return null;
-    }
-    return fallbackValue;
-  }
-  function isRegex(value) {
-    try {
-      regExpTest(value, "");
-      return true;
-    } catch (_unused) {
-      return false;
-    }
-  }
-  const html$1 = freeze([
-    "a",
-    "abbr",
-    "acronym",
-    "address",
-    "area",
-    "article",
-    "aside",
-    "audio",
-    "b",
-    "bdi",
-    "bdo",
-    "big",
-    "blink",
-    "blockquote",
-    "body",
-    "br",
-    "button",
-    "canvas",
-    "caption",
-    "center",
-    "cite",
-    "code",
-    "col",
-    "colgroup",
-    "content",
-    "data",
-    "datalist",
-    "dd",
-    "decorator",
-    "del",
-    "details",
-    "dfn",
-    "dialog",
-    "dir",
-    "div",
-    "dl",
-    "dt",
-    "element",
-    "em",
-    "fieldset",
-    "figcaption",
-    "figure",
-    "font",
-    "footer",
-    "form",
-    "h1",
-    "h2",
-    "h3",
-    "h4",
-    "h5",
-    "h6",
-    "head",
-    "header",
-    "hgroup",
-    "hr",
-    "html",
-    "i",
-    "img",
-    "input",
-    "ins",
-    "kbd",
-    "label",
-    "legend",
-    "li",
-    "main",
-    "map",
-    "mark",
-    "marquee",
-    "menu",
-    "menuitem",
-    "meter",
-    "nav",
-    "nobr",
-    "ol",
-    "optgroup",
-    "option",
-    "output",
-    "p",
-    "picture",
-    "pre",
-    "progress",
-    "q",
-    "rp",
-    "rt",
-    "ruby",
-    "s",
-    "samp",
-    "search",
-    "section",
-    "select",
-    "shadow",
-    "slot",
-    "small",
-    "source",
-    "spacer",
-    "span",
-    "strike",
-    "strong",
-    "style",
-    "sub",
-    "summary",
-    "sup",
-    "table",
-    "tbody",
-    "td",
-    "template",
-    "textarea",
-    "tfoot",
-    "th",
-    "thead",
-    "time",
-    "tr",
-    "track",
-    "tt",
-    "u",
-    "ul",
-    "var",
-    "video",
-    "wbr"
-  ]);
-  const svg$1 = freeze([
-    "svg",
-    "a",
-    "altglyph",
-    "altglyphdef",
-    "altglyphitem",
-    "animatecolor",
-    "animatemotion",
-    "animatetransform",
-    "circle",
-    "clippath",
-    "defs",
-    "desc",
-    "ellipse",
-    "enterkeyhint",
-    "exportparts",
-    "filter",
-    "font",
-    "g",
-    "glyph",
-    "glyphref",
-    "hkern",
-    "image",
-    "inputmode",
-    "line",
-    "lineargradient",
-    "marker",
-    "mask",
-    "metadata",
-    "mpath",
-    "part",
-    "path",
-    "pattern",
-    "polygon",
-    "polyline",
-    "radialgradient",
-    "rect",
-    "stop",
-    "style",
-    "switch",
-    "symbol",
-    "text",
-    "textpath",
-    "title",
-    "tref",
-    "tspan",
-    "view",
-    "vkern"
-  ]);
-  const svgFilters = freeze([
-    "feBlend",
-    "feColorMatrix",
-    "feComponentTransfer",
-    "feComposite",
-    "feConvolveMatrix",
-    "feDiffuseLighting",
-    "feDisplacementMap",
-    "feDistantLight",
-    "feDropShadow",
-    "feFlood",
-    "feFuncA",
-    "feFuncB",
-    "feFuncG",
-    "feFuncR",
-    "feGaussianBlur",
-    "feImage",
-    "feMerge",
-    "feMergeNode",
-    "feMorphology",
-    "feOffset",
-    "fePointLight",
-    "feSpecularLighting",
-    "feSpotLight",
-    "feTile",
-    "feTurbulence"
-  ]);
-  const svgDisallowed = freeze([
-    "animate",
-    "color-profile",
-    "cursor",
-    "discard",
-    "font-face",
-    "font-face-format",
-    "font-face-name",
-    "font-face-src",
-    "font-face-uri",
-    "foreignobject",
-    "hatch",
-    "hatchpath",
-    "mesh",
-    "meshgradient",
-    "meshpatch",
-    "meshrow",
-    "missing-glyph",
-    "script",
-    "set",
-    "solidcolor",
-    "unknown",
-    "use"
-  ]);
-  const mathMl$1 = freeze([
-    "math",
-    "menclose",
-    "merror",
-    "mfenced",
-    "mfrac",
-    "mglyph",
-    "mi",
-    "mlabeledtr",
-    "mmultiscripts",
-    "mn",
-    "mo",
-    "mover",
-    "mpadded",
-    "mphantom",
-    "mroot",
-    "mrow",
-    "ms",
-    "mspace",
-    "msqrt",
-    "mstyle",
-    "msub",
-    "msup",
-    "msubsup",
-    "mtable",
-    "mtd",
-    "mtext",
-    "mtr",
-    "munder",
-    "munderover",
-    "mprescripts"
-  ]);
-  const mathMlDisallowed = freeze([
-    "maction",
-    "maligngroup",
-    "malignmark",
-    "mlongdiv",
-    "mscarries",
-    "mscarry",
-    "msgroup",
-    "mstack",
-    "msline",
-    "msrow",
-    "semantics",
-    "annotation",
-    "annotation-xml",
-    "mprescripts",
-    "none"
-  ]);
-  const text = freeze(["#text"]);
-  const html = freeze([
-    "accept",
-    "action",
-    "align",
-    "alt",
-    "autocapitalize",
-    "autocomplete",
-    "autopictureinpicture",
-    "autoplay",
-    "background",
-    "bgcolor",
-    "border",
-    "capture",
-    "cellpadding",
-    "cellspacing",
-    "checked",
-    "cite",
-    "class",
-    "clear",
-    "color",
-    "cols",
-    "colspan",
-    "command",
-    "commandfor",
-    "controls",
-    "controlslist",
-    "coords",
-    "crossorigin",
-    "datetime",
-    "decoding",
-    "default",
-    "dir",
-    "disabled",
-    "disablepictureinpicture",
-    "disableremoteplayback",
-    "download",
-    "draggable",
-    "enctype",
-    "enterkeyhint",
-    "exportparts",
-    "face",
-    "for",
-    "headers",
-    "height",
-    "hidden",
-    "high",
-    "href",
-    "hreflang",
-    "id",
-    "inert",
-    "inputmode",
-    "integrity",
-    "ismap",
-    "kind",
-    "label",
-    "lang",
-    "list",
-    "loading",
-    "loop",
-    "low",
-    "max",
-    "maxlength",
-    "media",
-    "method",
-    "min",
-    "minlength",
-    "multiple",
-    "muted",
-    "name",
-    "nonce",
-    "noshade",
-    "novalidate",
-    "nowrap",
-    "open",
-    "optimum",
-    "part",
-    "pattern",
-    "placeholder",
-    "playsinline",
-    "popover",
-    "popovertarget",
-    "popovertargetaction",
-    "poster",
-    "preload",
-    "pubdate",
-    "radiogroup",
-    "readonly",
-    "rel",
-    "required",
-    "rev",
-    "reversed",
-    "role",
-    "rows",
-    "rowspan",
-    "spellcheck",
-    "scope",
-    "selected",
-    "shape",
-    "size",
-    "sizes",
-    "slot",
-    "span",
-    "srclang",
-    "start",
-    "src",
-    "srcset",
-    "step",
-    "style",
-    "summary",
-    "tabindex",
-    "title",
-    "translate",
-    "type",
-    "usemap",
-    "valign",
-    "value",
-    "width",
-    "wrap",
-    "xmlns"
-  ]);
-  const svg = freeze([
-    "accent-height",
-    "accumulate",
-    "additive",
-    "alignment-baseline",
-    "amplitude",
-    "ascent",
-    "attributename",
-    "attributetype",
-    "azimuth",
-    "basefrequency",
-    "baseline-shift",
-    "begin",
-    "bias",
-    "by",
-    "class",
-    "clip",
-    "clippathunits",
-    "clip-path",
-    "clip-rule",
-    "color",
-    "color-interpolation",
-    "color-interpolation-filters",
-    "color-profile",
-    "color-rendering",
-    "cx",
-    "cy",
-    "d",
-    "dx",
-    "dy",
-    "diffuseconstant",
-    "direction",
-    "display",
-    "divisor",
-    "dominant-baseline",
-    "dur",
-    "edgemode",
-    "elevation",
-    "end",
-    "exponent",
-    "fill",
-    "fill-opacity",
-    "fill-rule",
-    "filter",
-    "filterunits",
-    "flood-color",
-    "flood-opacity",
-    "font-family",
-    "font-size",
-    "font-size-adjust",
-    "font-stretch",
-    "font-style",
-    "font-variant",
-    "font-weight",
-    "fx",
-    "fy",
-    "g1",
-    "g2",
-    "glyph-name",
-    "glyphref",
-    "gradientunits",
-    "gradienttransform",
-    "height",
-    "href",
-    "id",
-    "image-rendering",
-    "in",
-    "in2",
-    "intercept",
-    "k",
-    "k1",
-    "k2",
-    "k3",
-    "k4",
-    "kerning",
-    "keypoints",
-    "keysplines",
-    "keytimes",
-    "lang",
-    "lengthadjust",
-    "letter-spacing",
-    "kernelmatrix",
-    "kernelunitlength",
-    "lighting-color",
-    "local",
-    "marker-end",
-    "marker-mid",
-    "marker-start",
-    "markerheight",
-    "markerunits",
-    "markerwidth",
-    "maskcontentunits",
-    "maskunits",
-    "max",
-    "mask",
-    "mask-type",
-    "media",
-    "method",
-    "mode",
-    "min",
-    "name",
-    "numoctaves",
-    "offset",
-    "operator",
-    "opacity",
-    "order",
-    "orient",
-    "orientation",
-    "origin",
-    "overflow",
-    "paint-order",
-    "path",
-    "pathlength",
-    "patterncontentunits",
-    "patterntransform",
-    "patternunits",
-    "pointer-events",
-    "points",
-    "preservealpha",
-    "preserveaspectratio",
-    "primitiveunits",
-    "r",
-    "rx",
-    "ry",
-    "radius",
-    "refx",
-    "refy",
-    "repeatcount",
-    "repeatdur",
-    "restart",
-    "result",
-    "rotate",
-    "scale",
-    "seed",
-    "shape-rendering",
-    "slope",
-    "specularconstant",
-    "specularexponent",
-    "spreadmethod",
-    "startoffset",
-    "stddeviation",
-    "stitchtiles",
-    "stop-color",
-    "stop-opacity",
-    "stroke-dasharray",
-    "stroke-dashoffset",
-    "stroke-linecap",
-    "stroke-linejoin",
-    "stroke-miterlimit",
-    "stroke-opacity",
-    "stroke",
-    "stroke-width",
-    "style",
-    "surfacescale",
-    "systemlanguage",
-    "tabindex",
-    "tablevalues",
-    "targetx",
-    "targety",
-    "transform",
-    "transform-origin",
-    "text-anchor",
-    "text-decoration",
-    "text-orientation",
-    "text-rendering",
-    "textlength",
-    "type",
-    "u1",
-    "u2",
-    "unicode",
-    "values",
-    "vector-effect",
-    "viewbox",
-    "visibility",
-    "version",
-    "vert-adv-y",
-    "vert-origin-x",
-    "vert-origin-y",
-    "width",
-    "word-spacing",
-    "wrap",
-    "writing-mode",
-    "xchannelselector",
-    "ychannelselector",
-    "x",
-    "x1",
-    "x2",
-    "xmlns",
-    "y",
-    "y1",
-    "y2",
-    "z",
-    "zoomandpan"
-  ]);
-  const mathMl = freeze([
-    "accent",
-    "accentunder",
-    "align",
-    "bevelled",
-    "close",
-    "columnalign",
-    "columnlines",
-    "columnspacing",
-    "columnspan",
-    "denomalign",
-    "depth",
-    "dir",
-    "display",
-    "displaystyle",
-    "encoding",
-    "fence",
-    "frame",
-    "height",
-    "href",
-    "id",
-    "largeop",
-    "length",
-    "linethickness",
-    "lquote",
-    "lspace",
-    "mathbackground",
-    "mathcolor",
-    "mathsize",
-    "mathvariant",
-    "maxsize",
-    "minsize",
-    "movablelimits",
-    "notation",
-    "numalign",
-    "open",
-    "rowalign",
-    "rowlines",
-    "rowspacing",
-    "rowspan",
-    "rspace",
-    "rquote",
-    "scriptlevel",
-    "scriptminsize",
-    "scriptsizemultiplier",
-    "selection",
-    "separator",
-    "separators",
-    "stretchy",
-    "subscriptshift",
-    "supscriptshift",
-    "symmetric",
-    "voffset",
-    "width",
-    "xmlns"
-  ]);
-  const xml = freeze([
-    "xlink:href",
-    "xml:id",
-    "xlink:title",
-    "xml:space",
-    "xmlns:xlink"
-  ]);
-  const MUSTACHE_EXPR = seal(/{{[\w\W]*|^[\w\W]*}}/g);
-  const ERB_EXPR = seal(/<%[\w\W]*|^[\w\W]*%>/g);
-  const TMPLIT_EXPR = seal(/\${[\w\W]*/g);
-  const DATA_ATTR = seal(/^data-[\-\w.\u00B7-\uFFFF]+$/);
-  const ARIA_ATTR = seal(/^aria-[\-\w]+$/);
-  const IS_ALLOWED_URI = seal(/^(?:(?:(?:f|ht)tps?|mailto|tel|callto|sms|cid|xmpp|matrix):|[^a-z]|[a-z+.\-]+(?:[^a-z+.\-:]|$))/i);
-  const IS_SCRIPT_OR_DATA = seal(/^(?:\w+script|data):/i);
-  const ATTR_WHITESPACE = seal(/[\u0000-\u0020\u00A0\u1680\u180E\u2000-\u2029\u205F\u3000]/g);
-  const DOCTYPE_NAME = seal(/^html$/i);
-  const CUSTOM_ELEMENT = seal(/^[a-z][.\w]*(-[.\w]+)+$/i);
-  const ELEMENT_MARKUP_PROBE = seal(/<[/\w!]/g);
-  const COMMENT_MARKUP_PROBE = seal(/<[/\w]/g);
-  const FALLBACK_TAG_CLOSE = seal(/<\/no(script|embed|frames)/i);
-  const SELF_CLOSING_TAG = seal(/\/>/i);
-  const NODE_TYPE = {
-    element: 1,
-    attribute: 2,
-    text: 3,
-    cdataSection: 4,
-    entityReference: 5,
-    entityNode: 6,
-    processingInstruction: 7,
-    comment: 8,
-    document: 9,
-    documentType: 10,
-    documentFragment: 11,
-    notation: 12
-  };
-  const LITERAL_TEXT_ELEMENT_NAMES = [
-    "style",
-    "script",
-    "xmp",
-    "iframe",
-    "noembed",
-    "noframes",
-    "plaintext",
-    "noscript"
-  ];
-  const LITERAL_TEXT_ELEMENTS = freeze(addToSet({}, LITERAL_TEXT_ELEMENT_NAMES));
-  const LITERAL_TEXT_CLOSE = function() {
-    const map = {};
-    arrayForEach(LITERAL_TEXT_ELEMENT_NAMES, (name) => {
-      map[name] = seal(new RegExp("</" + name + "(?=[\\t\\n\\f\\r />])", "i"));
-    });
-    return freeze(map);
-  }();
-  const getGlobal = function getGlobal2() {
-    return typeof window === "undefined" ? null : window;
-  };
-  const _createTrustedTypesPolicy = function _createTrustedTypesPolicy2(trustedTypes, purifyHostElement) {
-    if (typeof trustedTypes !== "object" || typeof trustedTypes.createPolicy !== "function")
-      return null;
-    let suffix = null;
-    const ATTR_NAME = "data-tt-policy-suffix";
-    if (purifyHostElement && purifyHostElement.hasAttribute(ATTR_NAME))
-      suffix = purifyHostElement.getAttribute(ATTR_NAME);
-    const policyName = "dompurify" + (suffix ? "#" + suffix : "");
-    try {
-      return trustedTypes.createPolicy(policyName, {
-        createHTML(html2) {
-          return html2;
-        },
-        createScriptURL(scriptUrl) {
-          return scriptUrl;
-        }
-      });
-    } catch (_) {
-      console.warn("TrustedTypes policy " + policyName + " could not be created.");
-      return null;
-    }
-  };
-  const _createHooksMap = function _createHooksMap2() {
-    return {
-      afterSanitizeAttributes: [],
-      afterSanitizeElements: [],
-      afterSanitizeShadowDOM: [],
-      beforeSanitizeAttributes: [],
-      beforeSanitizeElements: [],
-      beforeSanitizeShadowDOM: [],
-      uponSanitizeAttribute: [],
-      uponSanitizeElement: [],
-      uponSanitizeShadowNode: []
-    };
-  };
-  const _resolveSetOption = function _resolveSetOption2(cfg, key, fallback, options) {
-    return objectHasOwnProperty(cfg, key) && arrayIsArray(cfg[key]) ? addToSet(options.base ? clone(options.base) : {}, cfg[key], options.transform) : fallback;
-  };
-  const _resolveObjectOption = function _resolveObjectOption2(cfg, key, makeFallback) {
-    const value = objectHasOwnProperty(cfg, key) ? cfg[key] : void 0;
-    return value && typeof value === "object" ? clone(value) : makeFallback();
-  };
-  function createDOMPurify() {
-    let window2 = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : getGlobal();
-    const DOMPurify = (root2) => createDOMPurify(root2);
-    DOMPurify.version = "3.4.16";
-    DOMPurify.removed = [];
-    if (!window2 || !window2.document || window2.document.nodeType !== NODE_TYPE.document || !window2.Element) {
-      DOMPurify.isSupported = false;
-      return DOMPurify;
-    }
-    let document2 = window2.document;
-    const originalDocument = document2;
-    const currentScript = originalDocument.currentScript;
-    window2.DocumentFragment;
-    const HTMLTemplateElement = window2.HTMLTemplateElement, Node2 = window2.Node, Element2 = window2.Element, NodeFilter2 = window2.NodeFilter;
-    window2.NamedNodeMap === void 0 && (window2.NamedNodeMap || window2.MozNamedAttrMap);
-    window2.HTMLFormElement;
-    const DOMParser2 = window2.DOMParser, trustedTypes = window2.trustedTypes;
-    const ElementPrototype = Element2.prototype;
-    const cloneNode = lookupGetter(ElementPrototype, "cloneNode");
-    const remove = lookupGetter(ElementPrototype, "remove");
-    const removeAttributeNode = lookupGetter(ElementPrototype, "removeAttributeNode");
-    const getNextSibling = lookupGetter(ElementPrototype, "nextSibling");
-    const getChildNodes = lookupGetter(ElementPrototype, "childNodes");
-    const getParentNode = lookupGetter(ElementPrototype, "parentNode");
-    const getShadowRoot = lookupGetter(ElementPrototype, "shadowRoot");
-    const getAttributes = lookupGetter(ElementPrototype, "attributes");
-    const getNodeType = Node2 && Node2.prototype ? lookupGetter(Node2.prototype, "nodeType") : null;
-    const getNodeName = Node2 && Node2.prototype ? lookupGetter(Node2.prototype, "nodeName") : null;
-    const getOwnerDocument = Node2 && Node2.prototype ? lookupGetter(Node2.prototype, "ownerDocument") : null;
-    const _readNodeType = function _readNodeType2(node) {
-      return getNodeType ? getNodeType(node) : node.nodeType;
-    };
-    const _readNodeName = function _readNodeName2(node) {
-      return getNodeName ? getNodeName(node) : node.nodeName;
-    };
-    if (typeof HTMLTemplateElement === "function") {
-      const template = document2.createElement("template");
-      if (template.content && template.content.ownerDocument)
-        document2 = template.content.ownerDocument;
-    }
-    let trustedTypesPolicy;
-    let emptyHTML = "";
-    let defaultTrustedTypesPolicy;
-    let defaultTrustedTypesPolicyResolved = false;
-    let IN_TRUSTED_TYPES_POLICY = 0;
-    const _assertNotInTrustedTypesPolicy = function _assertNotInTrustedTypesPolicy2() {
-      if (IN_TRUSTED_TYPES_POLICY > 0)
-        throw typeErrorCreate('A configured TRUSTED_TYPES_POLICY callback (createHTML or createScriptURL) must not call DOMPurify.sanitize, as that causes infinite recursion. Do not pass a policy whose callbacks wrap DOMPurify as TRUSTED_TYPES_POLICY; see the "DOMPurify and Trusted Types" section of the README.');
-    };
-    const _createTrustedHTML = function _createTrustedHTML2(html2) {
-      _assertNotInTrustedTypesPolicy();
-      IN_TRUSTED_TYPES_POLICY++;
-      try {
-        return trustedTypesPolicy.createHTML(html2);
-      } finally {
-        IN_TRUSTED_TYPES_POLICY--;
-      }
-    };
-    const _createTrustedScriptURL = function _createTrustedScriptURL2(scriptUrl) {
-      _assertNotInTrustedTypesPolicy();
-      IN_TRUSTED_TYPES_POLICY++;
-      try {
-        return trustedTypesPolicy.createScriptURL(scriptUrl);
-      } finally {
-        IN_TRUSTED_TYPES_POLICY--;
-      }
-    };
-    const _getDefaultTrustedTypesPolicy = function _getDefaultTrustedTypesPolicy2() {
-      if (!defaultTrustedTypesPolicyResolved) {
-        defaultTrustedTypesPolicy = _createTrustedTypesPolicy(trustedTypes, currentScript);
-        defaultTrustedTypesPolicyResolved = true;
-      }
-      return defaultTrustedTypesPolicy;
-    };
-    const _document = document2, implementation = _document.implementation, createNodeIterator = _document.createNodeIterator, createDocumentFragment = _document.createDocumentFragment, getElementsByTagName = _document.getElementsByTagName;
-    const importNode = originalDocument.importNode;
-    let hooks = _createHooksMap();
-    DOMPurify.isSupported = typeof entries === "function" && typeof getParentNode === "function" && implementation && implementation.createHTMLDocument !== void 0;
-    const MUSTACHE_EXPR$1 = MUSTACHE_EXPR, ERB_EXPR$1 = ERB_EXPR, TMPLIT_EXPR$1 = TMPLIT_EXPR, DATA_ATTR$1 = DATA_ATTR, ARIA_ATTR$1 = ARIA_ATTR, IS_SCRIPT_OR_DATA$1 = IS_SCRIPT_OR_DATA, ATTR_WHITESPACE$1 = ATTR_WHITESPACE, CUSTOM_ELEMENT$1 = CUSTOM_ELEMENT;
-    let IS_ALLOWED_URI$1 = IS_ALLOWED_URI;
-    let ALLOWED_TAGS2 = null;
-    const DEFAULT_ALLOWED_TAGS = addToSet({}, [
-      ...html$1,
-      ...svg$1,
-      ...svgFilters,
-      ...mathMl$1,
-      ...text
-    ]);
-    let ALLOWED_ATTR2 = null;
-    const DEFAULT_ALLOWED_ATTR = addToSet({}, [
-      ...html,
-      ...svg,
-      ...mathMl,
-      ...xml
-    ]);
-    let CUSTOM_ELEMENT_HANDLING = Object.seal(create(null, {
-      tagNameCheck: {
-        writable: true,
-        configurable: false,
-        enumerable: true,
-        value: null
-      },
-      attributeNameCheck: {
-        writable: true,
-        configurable: false,
-        enumerable: true,
-        value: null
-      },
-      allowCustomizedBuiltInElements: {
-        writable: true,
-        configurable: false,
-        enumerable: true,
-        value: false
-      }
-    }));
-    let FORBID_TAGS = null;
-    let FORBID_ATTR = null;
-    const EXTRA_ELEMENT_HANDLING = Object.seal(create(null, {
-      tagCheck: {
-        writable: true,
-        configurable: false,
-        enumerable: true,
-        value: null
-      },
-      attributeCheck: {
-        writable: true,
-        configurable: false,
-        enumerable: true,
-        value: null
-      }
-    }));
-    let ALLOW_ARIA_ATTR = true;
-    let ALLOW_DATA_ATTR = true;
-    let ALLOW_UNKNOWN_PROTOCOLS = false;
-    let ALLOW_SELF_CLOSE_IN_ATTR = true;
-    let SAFE_FOR_TEMPLATES = false;
-    let SAFE_FOR_XML = true;
-    let WHOLE_DOCUMENT = false;
-    let SET_CONFIG = false;
-    let SET_CONFIG_ALLOWED_TAGS = null;
-    let SET_CONFIG_ALLOWED_ATTR = null;
-    let FORCE_BODY = false;
-    let RETURN_DOM = false;
-    let RETURN_DOM_FRAGMENT = false;
-    let RETURN_TRUSTED_TYPE = false;
-    let SANITIZE_DOM = true;
-    let SANITIZE_NAMED_PROPS = false;
-    const SANITIZE_NAMED_PROPS_PREFIX = "user-content-";
-    let KEEP_CONTENT = true;
-    let IN_PLACE = false;
-    let USE_PROFILES = {};
-    let FORBID_CONTENTS = null;
-    const DEFAULT_FORBID_CONTENTS = addToSet({}, [
-      "annotation-xml",
-      "audio",
-      "colgroup",
-      "desc",
-      "foreignobject",
-      "head",
-      "iframe",
-      "math",
-      "mi",
-      "mn",
-      "mo",
-      "ms",
-      "mtext",
-      "noembed",
-      "noframes",
-      "noscript",
-      "plaintext",
-      "script",
-      "selectedcontent",
-      "style",
-      "svg",
-      "template",
-      "thead",
-      "title",
-      "video",
-      "xmp"
-    ]);
-    let DATA_URI_TAGS = null;
-    const DEFAULT_DATA_URI_TAGS = addToSet({}, [
-      "audio",
-      "video",
-      "img",
-      "source",
-      "image",
-      "track"
-    ]);
-    let URI_SAFE_ATTRIBUTES = null;
-    const DEFAULT_URI_SAFE_ATTRIBUTES = addToSet({}, [
-      "alt",
-      "class",
-      "for",
-      "id",
-      "label",
-      "name",
-      "pattern",
-      "placeholder",
-      "role",
-      "summary",
-      "title",
-      "value",
-      "style",
-      "xmlns"
-    ]);
-    const MATHML_NAMESPACE = "http://www.w3.org/1998/Math/MathML";
-    const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
-    const HTML_NAMESPACE = "http://www.w3.org/1999/xhtml";
-    let NAMESPACE = HTML_NAMESPACE;
-    let IS_EMPTY_INPUT = false;
-    let ALLOWED_NAMESPACES = null;
-    const DEFAULT_ALLOWED_NAMESPACES = addToSet({}, [
-      MATHML_NAMESPACE,
-      SVG_NAMESPACE,
-      HTML_NAMESPACE
-    ], stringToString);
-    const DEFAULT_MATHML_TEXT_INTEGRATION_POINTS = freeze([
-      "mi",
-      "mo",
-      "mn",
-      "ms",
-      "mtext"
-    ]);
-    let MATHML_TEXT_INTEGRATION_POINTS = addToSet({}, DEFAULT_MATHML_TEXT_INTEGRATION_POINTS);
-    const DEFAULT_HTML_INTEGRATION_POINTS = freeze(["annotation-xml"]);
-    let HTML_INTEGRATION_POINTS = addToSet({}, DEFAULT_HTML_INTEGRATION_POINTS);
-    const COMMON_SVG_AND_HTML_ELEMENTS = addToSet({}, [
-      "title",
-      "style",
-      "font",
-      "a",
-      "script"
-    ]);
-    let PARSER_MEDIA_TYPE = null;
-    const SUPPORTED_PARSER_MEDIA_TYPES = ["application/xhtml+xml", "text/html"];
-    const DEFAULT_PARSER_MEDIA_TYPE = "text/html";
-    let transformCaseFunc = null;
-    let CONFIG = null;
-    const formElement = document2.createElement("form");
-    const isRegexOrFunction = function isRegexOrFunction2(testValue) {
-      return testValue instanceof RegExp || testValue instanceof Function;
-    };
-    const _parseConfig = function _parseConfig2() {
-      let cfg = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : {};
-      if (CONFIG && CONFIG === cfg)
-        return;
-      if (!cfg || typeof cfg !== "object")
-        cfg = {};
-      cfg = clone(cfg);
-      PARSER_MEDIA_TYPE = SUPPORTED_PARSER_MEDIA_TYPES.indexOf(cfg.PARSER_MEDIA_TYPE) === -1 ? DEFAULT_PARSER_MEDIA_TYPE : cfg.PARSER_MEDIA_TYPE;
-      transformCaseFunc = PARSER_MEDIA_TYPE === "application/xhtml+xml" ? stringToString : stringToLowerCase;
-      ALLOWED_TAGS2 = _resolveSetOption(cfg, "ALLOWED_TAGS", DEFAULT_ALLOWED_TAGS, { transform: transformCaseFunc });
-      ALLOWED_ATTR2 = _resolveSetOption(cfg, "ALLOWED_ATTR", DEFAULT_ALLOWED_ATTR, { transform: transformCaseFunc });
-      ALLOWED_NAMESPACES = _resolveSetOption(cfg, "ALLOWED_NAMESPACES", DEFAULT_ALLOWED_NAMESPACES, { transform: stringToString });
-      URI_SAFE_ATTRIBUTES = _resolveSetOption(cfg, "ADD_URI_SAFE_ATTR", DEFAULT_URI_SAFE_ATTRIBUTES, {
-        transform: transformCaseFunc,
-        base: DEFAULT_URI_SAFE_ATTRIBUTES
-      });
-      DATA_URI_TAGS = _resolveSetOption(cfg, "ADD_DATA_URI_TAGS", DEFAULT_DATA_URI_TAGS, {
-        transform: transformCaseFunc,
-        base: DEFAULT_DATA_URI_TAGS
-      });
-      FORBID_CONTENTS = _resolveSetOption(cfg, "FORBID_CONTENTS", DEFAULT_FORBID_CONTENTS, { transform: transformCaseFunc });
-      FORBID_TAGS = _resolveSetOption(cfg, "FORBID_TAGS", clone({}), { transform: transformCaseFunc });
-      FORBID_ATTR = _resolveSetOption(cfg, "FORBID_ATTR", clone({}), { transform: transformCaseFunc });
-      USE_PROFILES = objectHasOwnProperty(cfg, "USE_PROFILES") ? cfg.USE_PROFILES && typeof cfg.USE_PROFILES === "object" ? clone(cfg.USE_PROFILES) : cfg.USE_PROFILES : false;
-      ALLOW_ARIA_ATTR = cfg.ALLOW_ARIA_ATTR !== false;
-      ALLOW_DATA_ATTR = cfg.ALLOW_DATA_ATTR !== false;
-      ALLOW_UNKNOWN_PROTOCOLS = cfg.ALLOW_UNKNOWN_PROTOCOLS || false;
-      ALLOW_SELF_CLOSE_IN_ATTR = cfg.ALLOW_SELF_CLOSE_IN_ATTR !== false;
-      SAFE_FOR_TEMPLATES = cfg.SAFE_FOR_TEMPLATES || false;
-      SAFE_FOR_XML = cfg.SAFE_FOR_XML !== false;
-      WHOLE_DOCUMENT = cfg.WHOLE_DOCUMENT || false;
-      RETURN_DOM = cfg.RETURN_DOM || false;
-      RETURN_DOM_FRAGMENT = cfg.RETURN_DOM_FRAGMENT || false;
-      RETURN_TRUSTED_TYPE = cfg.RETURN_TRUSTED_TYPE || false;
-      FORCE_BODY = cfg.FORCE_BODY || false;
-      SANITIZE_DOM = cfg.SANITIZE_DOM !== false;
-      SANITIZE_NAMED_PROPS = cfg.SANITIZE_NAMED_PROPS || false;
-      KEEP_CONTENT = cfg.KEEP_CONTENT !== false;
-      IN_PLACE = cfg.IN_PLACE || false;
-      IS_ALLOWED_URI$1 = isRegex(cfg.ALLOWED_URI_REGEXP) ? cfg.ALLOWED_URI_REGEXP : IS_ALLOWED_URI;
-      NAMESPACE = typeof cfg.NAMESPACE === "string" ? cfg.NAMESPACE : HTML_NAMESPACE;
-      MATHML_TEXT_INTEGRATION_POINTS = _resolveObjectOption(cfg, "MATHML_TEXT_INTEGRATION_POINTS", () => addToSet({}, DEFAULT_MATHML_TEXT_INTEGRATION_POINTS));
-      HTML_INTEGRATION_POINTS = _resolveObjectOption(cfg, "HTML_INTEGRATION_POINTS", () => addToSet({}, DEFAULT_HTML_INTEGRATION_POINTS));
-      const customElementHandling = _resolveObjectOption(cfg, "CUSTOM_ELEMENT_HANDLING", () => create(null));
-      CUSTOM_ELEMENT_HANDLING = create(null);
-      if (objectHasOwnProperty(customElementHandling, "tagNameCheck") && isRegexOrFunction(customElementHandling.tagNameCheck))
-        CUSTOM_ELEMENT_HANDLING.tagNameCheck = customElementHandling.tagNameCheck;
-      if (objectHasOwnProperty(customElementHandling, "attributeNameCheck") && isRegexOrFunction(customElementHandling.attributeNameCheck))
-        CUSTOM_ELEMENT_HANDLING.attributeNameCheck = customElementHandling.attributeNameCheck;
-      if (objectHasOwnProperty(customElementHandling, "allowCustomizedBuiltInElements") && typeof customElementHandling.allowCustomizedBuiltInElements === "boolean")
-        CUSTOM_ELEMENT_HANDLING.allowCustomizedBuiltInElements = customElementHandling.allowCustomizedBuiltInElements;
-      seal(CUSTOM_ELEMENT_HANDLING);
-      if (SAFE_FOR_TEMPLATES)
-        ALLOW_DATA_ATTR = false;
-      if (RETURN_DOM_FRAGMENT)
-        RETURN_DOM = true;
-      if (USE_PROFILES) {
-        ALLOWED_TAGS2 = addToSet({}, text);
-        ALLOWED_ATTR2 = create(null);
-        if (USE_PROFILES.html === true) {
-          addToSet(ALLOWED_TAGS2, html$1);
-          addToSet(ALLOWED_ATTR2, html);
-        }
-        if (USE_PROFILES.svg === true) {
-          addToSet(ALLOWED_TAGS2, svg$1);
-          addToSet(ALLOWED_ATTR2, svg);
-          addToSet(ALLOWED_ATTR2, xml);
-        }
-        if (USE_PROFILES.svgFilters === true) {
-          addToSet(ALLOWED_TAGS2, svgFilters);
-          addToSet(ALLOWED_ATTR2, svg);
-          addToSet(ALLOWED_ATTR2, xml);
-        }
-        if (USE_PROFILES.mathMl === true) {
-          addToSet(ALLOWED_TAGS2, mathMl$1);
-          addToSet(ALLOWED_ATTR2, mathMl);
-          addToSet(ALLOWED_ATTR2, xml);
-        }
-      }
-      EXTRA_ELEMENT_HANDLING.tagCheck = null;
-      EXTRA_ELEMENT_HANDLING.attributeCheck = null;
-      if (objectHasOwnProperty(cfg, "ADD_TAGS")) {
-        if (typeof cfg.ADD_TAGS === "function")
-          EXTRA_ELEMENT_HANDLING.tagCheck = cfg.ADD_TAGS;
-        else if (arrayIsArray(cfg.ADD_TAGS)) {
-          if (ALLOWED_TAGS2 === DEFAULT_ALLOWED_TAGS)
-            ALLOWED_TAGS2 = clone(ALLOWED_TAGS2);
-          addToSet(ALLOWED_TAGS2, cfg.ADD_TAGS, transformCaseFunc);
-        }
-      }
-      if (objectHasOwnProperty(cfg, "ADD_ATTR")) {
-        if (typeof cfg.ADD_ATTR === "function")
-          EXTRA_ELEMENT_HANDLING.attributeCheck = cfg.ADD_ATTR;
-        else if (arrayIsArray(cfg.ADD_ATTR)) {
-          if (ALLOWED_ATTR2 === DEFAULT_ALLOWED_ATTR)
-            ALLOWED_ATTR2 = clone(ALLOWED_ATTR2);
-          addToSet(ALLOWED_ATTR2, cfg.ADD_ATTR, transformCaseFunc);
-        }
-      }
-      if (objectHasOwnProperty(cfg, "ADD_FORBID_CONTENTS") && arrayIsArray(cfg.ADD_FORBID_CONTENTS)) {
-        if (FORBID_CONTENTS === DEFAULT_FORBID_CONTENTS)
-          FORBID_CONTENTS = clone(FORBID_CONTENTS);
-        addToSet(FORBID_CONTENTS, cfg.ADD_FORBID_CONTENTS, transformCaseFunc);
-      }
-      if (KEEP_CONTENT)
-        ALLOWED_TAGS2["#text"] = true;
-      if (WHOLE_DOCUMENT)
-        addToSet(ALLOWED_TAGS2, [
-          "html",
-          "head",
-          "body"
-        ]);
-      if (ALLOWED_TAGS2.table) {
-        addToSet(ALLOWED_TAGS2, ["tbody"]);
-        delete FORBID_TAGS.tbody;
-      }
-      if (cfg.TRUSTED_TYPES_POLICY) {
-        if (typeof cfg.TRUSTED_TYPES_POLICY.createHTML !== "function")
-          throw typeErrorCreate('TRUSTED_TYPES_POLICY configuration option must provide a "createHTML" hook.');
-        if (typeof cfg.TRUSTED_TYPES_POLICY.createScriptURL !== "function")
-          throw typeErrorCreate('TRUSTED_TYPES_POLICY configuration option must provide a "createScriptURL" hook.');
-        const previousTrustedTypesPolicy = trustedTypesPolicy;
-        trustedTypesPolicy = cfg.TRUSTED_TYPES_POLICY;
-        try {
-          emptyHTML = _createTrustedHTML("");
-        } catch (error) {
-          trustedTypesPolicy = previousTrustedTypesPolicy;
-          throw error;
-        }
-      } else if (cfg.TRUSTED_TYPES_POLICY === null) {
-        trustedTypesPolicy = void 0;
-        emptyHTML = "";
-      } else {
-        if (trustedTypesPolicy === void 0)
-          trustedTypesPolicy = _getDefaultTrustedTypesPolicy();
-        if (trustedTypesPolicy && typeof emptyHTML === "string")
-          emptyHTML = _createTrustedHTML("");
-      }
-      if (freeze)
-        freeze(cfg);
-      CONFIG = cfg;
-    };
-    const ALL_SVG_TAGS = addToSet({}, [
-      ...svg$1,
-      ...svgFilters,
-      ...svgDisallowed
-    ]);
-    const ALL_MATHML_TAGS = addToSet({}, [...mathMl$1, ...mathMlDisallowed]);
-    const _checkSvgNamespace = function _checkSvgNamespace2(tagName, parent, parentTagName) {
-      if (parent.namespaceURI === HTML_NAMESPACE)
-        return tagName === "svg";
-      if (parent.namespaceURI === MATHML_NAMESPACE)
-        return tagName === "svg" && (parentTagName === "annotation-xml" || MATHML_TEXT_INTEGRATION_POINTS[parentTagName]);
-      return Boolean(ALL_SVG_TAGS[tagName]);
-    };
-    const _checkMathMlNamespace = function _checkMathMlNamespace2(tagName, parent, parentTagName) {
-      if (parent.namespaceURI === HTML_NAMESPACE)
-        return tagName === "math";
-      if (parent.namespaceURI === SVG_NAMESPACE)
-        return tagName === "math" && HTML_INTEGRATION_POINTS[parentTagName];
-      return Boolean(ALL_MATHML_TAGS[tagName]);
-    };
-    const _checkHtmlNamespace = function _checkHtmlNamespace2(tagName, parent, parentTagName) {
-      if (parent.namespaceURI === SVG_NAMESPACE && !HTML_INTEGRATION_POINTS[parentTagName])
-        return false;
-      if (parent.namespaceURI === MATHML_NAMESPACE && !MATHML_TEXT_INTEGRATION_POINTS[parentTagName])
-        return false;
-      return !ALL_MATHML_TAGS[tagName] && (COMMON_SVG_AND_HTML_ELEMENTS[tagName] || !ALL_SVG_TAGS[tagName]);
-    };
-    const _checkValidNamespace = function _checkValidNamespace2(element) {
-      let parent = getParentNode(element);
-      if (!parent || !parent.tagName)
-        parent = {
-          namespaceURI: NAMESPACE,
-          tagName: "template"
-        };
-      const tagName = stringToLowerCase(element.tagName);
-      const parentTagName = stringToLowerCase(parent.tagName);
-      if (!ALLOWED_NAMESPACES[element.namespaceURI])
-        return false;
-      if (element.namespaceURI === SVG_NAMESPACE)
-        return _checkSvgNamespace(tagName, parent, parentTagName);
-      if (element.namespaceURI === MATHML_NAMESPACE)
-        return _checkMathMlNamespace(tagName, parent, parentTagName);
-      if (element.namespaceURI === HTML_NAMESPACE)
-        return _checkHtmlNamespace(tagName, parent, parentTagName);
-      if (PARSER_MEDIA_TYPE === "application/xhtml+xml" && ALLOWED_NAMESPACES[element.namespaceURI])
-        return true;
-      return false;
-    };
-    const _forceRemove = function _forceRemove2(node) {
-      arrayPush(DOMPurify.removed, { element: node });
-      try {
-        getParentNode(node).removeChild(node);
-      } catch (_) {
-        remove(node);
-        if (!getParentNode(node))
-          throw typeErrorCreate("a node selected for removal could not be detached from its tree and cannot be safely returned; refusing to sanitize in place");
-      }
-    };
-    const _stripAttributeNode = function _stripAttributeNode2(element, attribute, name) {
-      try {
-        removeAttributeNode(element, attribute);
-      } catch (_) {
-        try {
-          element.removeAttribute(name);
-        } catch (_2) {
-        }
-      }
-    };
-    const _neutralizeRoot = function _neutralizeRoot2(root2) {
-      _neutralizeSubtree(root2);
-      const childNodes = getChildNodes(root2);
-      if (childNodes) {
-        const snapshot = [];
-        arrayForEach(childNodes, (child) => {
-          arrayPush(snapshot, child);
-        });
-        arrayForEach(snapshot, (child) => {
-          try {
-            remove(child);
-          } catch (_) {
-          }
-        });
-      }
-      const attributes = getAttributes(root2);
-      if (attributes)
-        for (let i = attributes.length - 1; i >= 0; --i) {
-          const attribute = attributes[i];
-          const name = attribute && attribute.name;
-          if (typeof name === "string")
-            _stripAttributeNode(root2, attribute, name);
-        }
-    };
-    const _removeAttribute = function _removeAttribute2(name, element, attr) {
-      if (!attr)
-        try {
-          attr = element.getAttributeNode(name);
-        } catch (_) {
-          attr = null;
-        }
-      arrayPush(DOMPurify.removed, {
-        attribute: attr || null,
-        from: element
-      });
-      try {
-        if (attr)
-          removeAttributeNode(element, attr);
-        else
-          element.removeAttribute(name);
-      } catch (_) {
-        try {
-          element.removeAttribute(name);
-        } catch (_2) {
-        }
-      }
-      if (name === "is") {
-        if (RETURN_DOM || RETURN_DOM_FRAGMENT)
-          try {
-            _forceRemove(element);
-          } catch (_) {
-          }
-        else
-          try {
-            element.setAttribute(name, "");
-          } catch (_) {
-          }
-      }
-    };
-    const _stripDisallowedAttributes = function _stripDisallowedAttributes2(element) {
-      const attributes = getAttributes(element);
-      if (!attributes)
-        return;
-      for (let i = attributes.length - 1; i >= 0; --i) {
-        const attribute = attributes[i];
-        const name = attribute && attribute.name;
-        if (typeof name !== "string" || ALLOWED_ATTR2[transformCaseFunc(name)])
-          continue;
-        _stripAttributeNode(element, attribute, name);
-      }
-    };
-    const _neutralizeSubtree = function _neutralizeSubtree2(root2) {
-      const stack = [root2];
-      while (stack.length > 0) {
-        const node = stack.pop();
-        if (_readNodeType(node) === NODE_TYPE.element)
-          _stripDisallowedAttributes(node);
-        const childNodes = getChildNodes(node);
-        if (childNodes)
-          for (let i = childNodes.length - 1; i >= 0; --i)
-            stack.push(childNodes[i]);
-      }
-    };
-    const _isPatchLinkageAttribute = function _isPatchLinkageAttribute2(lcName, lcTag) {
-      if (!SAFE_FOR_XML)
-        return false;
-      if (lcName === "patchsrc")
-        return true;
-      return lcName === "for" && lcTag !== "label" && lcTag !== "output";
-    };
-    const _neutralizePatchLinkage = function _neutralizePatchLinkage2(root2) {
-      if (!SAFE_FOR_XML)
-        return;
-      const stack = [root2];
-      while (stack.length > 0) {
-        const node = stack.pop();
-        const nodeType = _readNodeType(node);
-        if (nodeType === NODE_TYPE.processingInstruction || nodeType === NODE_TYPE.comment && regExpTest(COMMENT_MARKUP_PROBE, node.data)) {
-          try {
-            remove(node);
-          } catch (_) {
-          }
-          continue;
-        }
-        if (nodeType === NODE_TYPE.element) {
-          const element = node;
-          const lcTag = transformCaseFunc(_readNodeName(node));
-          try {
-            if (element.hasAttribute && element.hasAttribute("patchsrc"))
-              element.removeAttribute("patchsrc");
-            if (element.hasAttribute && element.hasAttribute("for") && _isPatchLinkageAttribute("for", lcTag))
-              element.removeAttribute("for");
-          } catch (_) {
-          }
-        }
-        const childNodes = getChildNodes(node);
-        if (childNodes)
-          for (let i = childNodes.length - 1; i >= 0; --i)
-            stack.push(childNodes[i]);
-      }
-    };
-    const _initDocument = function _initDocument2(dirty) {
-      let doc = null;
-      let leadingWhitespace = null;
-      if (FORCE_BODY)
-        dirty = "<remove></remove>" + dirty;
-      else {
-        const matches2 = stringMatch(dirty, /^[\r\n\t ]+/);
-        leadingWhitespace = matches2 && matches2[0];
-      }
-      if (PARSER_MEDIA_TYPE === "application/xhtml+xml" && NAMESPACE === HTML_NAMESPACE)
-        dirty = '<html xmlns="http://www.w3.org/1999/xhtml"><head></head><body>' + dirty + "</body></html>";
-      const dirtyPayload = trustedTypesPolicy ? _createTrustedHTML(dirty) : dirty;
-      if (NAMESPACE === HTML_NAMESPACE)
-        try {
-          doc = new DOMParser2().parseFromString(dirtyPayload, PARSER_MEDIA_TYPE);
-        } catch (_) {
-        }
-      if (!doc || !doc.documentElement) {
-        doc = implementation.createDocument(NAMESPACE, "template", null);
-        try {
-          doc.documentElement.innerHTML = IS_EMPTY_INPUT ? emptyHTML : dirtyPayload;
-        } catch (_) {
-        }
-      }
-      const body = doc.body || doc.documentElement;
-      if (dirty && leadingWhitespace)
-        body.insertBefore(document2.createTextNode(leadingWhitespace), body.childNodes[0] || null);
-      if (NAMESPACE === HTML_NAMESPACE)
-        return getElementsByTagName.call(doc, WHOLE_DOCUMENT ? "html" : "body")[0];
-      return WHOLE_DOCUMENT ? doc.documentElement : body;
-    };
-    const _createNodeIterator = function _createNodeIterator2(root2) {
-      const doc = getOwnerDocument ? getOwnerDocument(root2) : root2.ownerDocument;
-      return createNodeIterator.call(doc || root2, root2, NodeFilter2.SHOW_ELEMENT | NodeFilter2.SHOW_COMMENT | NodeFilter2.SHOW_TEXT | NodeFilter2.SHOW_PROCESSING_INSTRUCTION | NodeFilter2.SHOW_CDATA_SECTION, null);
-    };
-    const _stripTemplateExpressions = function _stripTemplateExpressions2(value) {
-      value = stringReplace(value, MUSTACHE_EXPR$1, " ");
-      value = stringReplace(value, ERB_EXPR$1, " ");
-      value = stringReplace(value, TMPLIT_EXPR$1, " ");
-      return value;
-    };
-    const _scrubTemplateExpressions2 = function _scrubTemplateExpressions(node) {
-      var _node$querySelectorAl;
-      node.normalize();
-      const doc = getOwnerDocument ? getOwnerDocument(node) : node.ownerDocument;
-      const walker = createNodeIterator.call(doc || node, node, NodeFilter2.SHOW_TEXT | NodeFilter2.SHOW_COMMENT | NodeFilter2.SHOW_CDATA_SECTION | NodeFilter2.SHOW_PROCESSING_INSTRUCTION, null);
-      let currentNode = walker.nextNode();
-      while (currentNode) {
-        currentNode.data = _stripTemplateExpressions(currentNode.data);
-        currentNode = walker.nextNode();
-      }
-      const templates = (_node$querySelectorAl = node.querySelectorAll) === null || _node$querySelectorAl === void 0 ? void 0 : _node$querySelectorAl.call(node, "template");
-      if (templates)
-        arrayForEach(templates, (tmpl) => {
-          if (_isDocumentFragment(tmpl.content))
-            _scrubTemplateExpressions2(tmpl.content);
-        });
-    };
-    const _isClobbered = function _isClobbered2(element) {
-      const realTagName = getNodeName ? getNodeName(element) : null;
-      if (typeof realTagName !== "string")
-        return false;
-      if (transformCaseFunc(realTagName) !== "form")
-        return false;
-      return typeof element.nodeName !== "string" || typeof element.textContent !== "string" || typeof element.removeChild !== "function" || element.attributes !== getAttributes(element) || typeof element.removeAttribute !== "function" || typeof element.removeAttributeNode !== "function" || typeof element.getAttributeNode !== "function" || typeof element.setAttribute !== "function" || typeof element.namespaceURI !== "string" || typeof element.insertBefore !== "function" || typeof element.hasChildNodes !== "function" || element.nodeType !== getNodeType(element) || element.childNodes !== getChildNodes(element);
-    };
-    const _isDocumentFragment = function _isDocumentFragment2(value) {
-      if (!getNodeType || typeof value !== "object" || value === null)
-        return false;
-      try {
-        return getNodeType(value) === NODE_TYPE.documentFragment;
-      } catch (_) {
-        return false;
-      }
-    };
-    const _isNode = function _isNode2(value) {
-      if (!getNodeType || typeof value !== "object" || value === null)
-        return false;
-      try {
-        return typeof getNodeType(value) === "number";
-      } catch (_) {
-        return false;
-      }
-    };
-    function _executeHooks(hooks2, currentNode, data) {
-      if (hooks2.length === 0)
-        return;
-      arrayForEach(hooks2, (hook) => {
-        hook.call(DOMPurify, currentNode, data, CONFIG);
-      });
-    }
-    const _isUnsafeNode = function _isUnsafeNode2(currentNode, tagName) {
-      if (SAFE_FOR_XML && currentNode.hasChildNodes() && !_isNode(currentNode.firstElementChild) && regExpTest(ELEMENT_MARKUP_PROBE, currentNode.textContent) && regExpTest(ELEMENT_MARKUP_PROBE, currentNode.innerHTML))
-        return true;
-      if (SAFE_FOR_XML && currentNode.namespaceURI === HTML_NAMESPACE && LITERAL_TEXT_ELEMENTS[tagName] && (_isNode(currentNode.firstElementChild) || typeof currentNode.textContent === "string" && regExpTest(LITERAL_TEXT_CLOSE[tagName], currentNode.textContent)))
-        return true;
-      if (currentNode.nodeType === NODE_TYPE.processingInstruction)
-        return true;
-      if (SAFE_FOR_XML && currentNode.nodeType === NODE_TYPE.comment && regExpTest(COMMENT_MARKUP_PROBE, currentNode.data))
-        return true;
-      return false;
-    };
-    const _matchesNameCheck = function _matchesNameCheck2(check, name) {
-      if (check instanceof RegExp)
-        return regExpTest(check, name);
-      if (check instanceof Function) {
-        for (var _len = arguments.length, args = new Array(_len > 2 ? _len - 2 : 0), _key = 2; _key < _len; _key++)
-          args[_key - 2] = arguments[_key];
-        return Boolean(check(name, ...args));
-      }
-      return false;
-    };
-    const _sanitizeDisallowedNode = function _sanitizeDisallowedNode2(currentNode, tagName, root2) {
-      if (!FORBID_TAGS[tagName] && _isBasicCustomElement(tagName) && _matchesNameCheck(CUSTOM_ELEMENT_HANDLING.tagNameCheck, tagName))
-        return false;
-      if (KEEP_CONTENT && !FORBID_CONTENTS[tagName]) {
-        const parentNode = getParentNode(currentNode);
-        const childNodes = getChildNodes(currentNode);
-        if (childNodes && parentNode) {
-          const childCount = childNodes.length;
-          for (let i = childCount - 1; i >= 0; --i) {
-            const hoisted = currentNode === root2 ? cloneNode(childNodes[i], true) : childNodes[i];
-            parentNode.insertBefore(hoisted, getNextSibling(currentNode));
-          }
-        }
-      }
-      _forceRemove(currentNode);
-      return true;
-    };
-    const _forkSharedAllowlist = function _forkSharedAllowlist2(hookList, set, defaultSet, setConfigSet) {
-      if (hookList.length === 0)
-        return set;
-      return set === defaultSet || set === setConfigSet ? clone(set) : set;
-    };
-    const _handleHookDetachedNode = function _handleHookDetachedNode2(currentNode, root2) {
-      if (currentNode === root2 || getParentNode(currentNode) !== null)
-        return false;
-      if (IN_PLACE)
-        _neutralizeSubtree(currentNode);
-      return true;
-    };
-    const _sanitizeElements = function _sanitizeElements2(currentNode, root2) {
-      _executeHooks(hooks.beforeSanitizeElements, currentNode, null);
-      if (_handleHookDetachedNode(currentNode, root2))
-        return true;
-      if (_isClobbered(currentNode)) {
-        _forceRemove(currentNode);
-        return true;
-      }
-      const tagName = transformCaseFunc(_readNodeName(currentNode));
-      ALLOWED_TAGS2 = _forkSharedAllowlist(hooks.uponSanitizeElement, ALLOWED_TAGS2, DEFAULT_ALLOWED_TAGS, SET_CONFIG_ALLOWED_TAGS);
-      _executeHooks(hooks.uponSanitizeElement, currentNode, {
-        tagName,
-        allowedTags: ALLOWED_TAGS2
-      });
-      if (_handleHookDetachedNode(currentNode, root2))
-        return true;
-      if (_isUnsafeNode(currentNode, tagName)) {
-        _forceRemove(currentNode);
-        return true;
-      }
-      if (FORBID_TAGS[tagName] || !(EXTRA_ELEMENT_HANDLING.tagCheck instanceof Function && EXTRA_ELEMENT_HANDLING.tagCheck(tagName)) && !ALLOWED_TAGS2[tagName]) {
-        const removed = _sanitizeDisallowedNode(currentNode, tagName, root2);
-        if (removed === false) {
-          _executeHooks(hooks.afterSanitizeElements, currentNode, null);
-          if (_handleHookDetachedNode(currentNode, root2))
-            return true;
-        }
-        return removed;
-      }
-      if (_readNodeType(currentNode) === NODE_TYPE.element && !_checkValidNamespace(currentNode)) {
-        _forceRemove(currentNode);
-        return true;
-      }
-      if ((tagName === "noscript" || tagName === "noembed" || tagName === "noframes") && regExpTest(FALLBACK_TAG_CLOSE, currentNode.innerHTML)) {
-        _forceRemove(currentNode);
-        return true;
-      }
-      if (SAFE_FOR_TEMPLATES && currentNode.nodeType === NODE_TYPE.text) {
-        const content = _stripTemplateExpressions(currentNode.textContent);
-        if (currentNode.textContent !== content) {
-          arrayPush(DOMPurify.removed, { element: currentNode.cloneNode() });
-          currentNode.textContent = content;
-        }
-      }
-      _executeHooks(hooks.afterSanitizeElements, currentNode, null);
-      return _handleHookDetachedNode(currentNode, root2);
-    };
-    const _isValidAttribute = function _isValidAttribute2(lcTag, lcName, value) {
-      if (FORBID_ATTR[lcName])
-        return false;
-      if (_isPatchLinkageAttribute(lcName, lcTag))
-        return false;
-      if (SANITIZE_DOM && (lcName === "id" || lcName === "name") && (value in document2 || value in formElement))
-        return false;
-      const nameIsPermitted = ALLOWED_ATTR2[lcName] || EXTRA_ELEMENT_HANDLING.attributeCheck instanceof Function && EXTRA_ELEMENT_HANDLING.attributeCheck(lcName, lcTag);
-      if (ALLOW_DATA_ATTR && regExpTest(DATA_ATTR$1, lcName))
-        return true;
-      if (ALLOW_ARIA_ATTR && regExpTest(ARIA_ATTR$1, lcName))
-        return true;
-      if (!nameIsPermitted)
-        return _isBasicCustomElement(lcTag) && _matchesNameCheck(CUSTOM_ELEMENT_HANDLING.tagNameCheck, lcTag) && _matchesNameCheck(CUSTOM_ELEMENT_HANDLING.attributeNameCheck, lcName, lcTag) || lcName === "is" && CUSTOM_ELEMENT_HANDLING.allowCustomizedBuiltInElements && _matchesNameCheck(CUSTOM_ELEMENT_HANDLING.tagNameCheck, value);
-      if (URI_SAFE_ATTRIBUTES[lcName])
-        return true;
-      if (regExpTest(IS_ALLOWED_URI$1, stringReplace(value, ATTR_WHITESPACE$1, "")))
-        return true;
-      if ((lcName === "src" || lcName === "xlink:href" || lcName === "href") && lcTag !== "script" && stringIndexOf(value, "data:") === 0 && DATA_URI_TAGS[lcTag])
-        return true;
-      if (ALLOW_UNKNOWN_PROTOCOLS && !regExpTest(IS_SCRIPT_OR_DATA$1, stringReplace(value, ATTR_WHITESPACE$1, "")))
-        return true;
-      return !value;
-    };
-    const RESERVED_CUSTOM_ELEMENT_NAMES = addToSet({}, [
-      "annotation-xml",
-      "color-profile",
-      "font-face",
-      "font-face-format",
-      "font-face-name",
-      "font-face-src",
-      "font-face-uri",
-      "missing-glyph"
-    ]);
-    const _isBasicCustomElement = function _isBasicCustomElement2(tagName) {
-      return !RESERVED_CUSTOM_ELEMENT_NAMES[stringToLowerCase(tagName)] && regExpTest(CUSTOM_ELEMENT$1, tagName);
-    };
-    const _applyTrustedTypesToAttribute = function _applyTrustedTypesToAttribute2(lcTag, lcName, namespaceURI, value) {
-      if (trustedTypesPolicy && typeof trustedTypes === "object" && typeof trustedTypes.getAttributeType === "function" && !namespaceURI)
-        switch (trustedTypes.getAttributeType(lcTag, lcName)) {
-          case "TrustedHTML":
-            return _createTrustedHTML(value);
-          case "TrustedScriptURL":
-            return _createTrustedScriptURL(value);
-        }
-      return value;
-    };
-    const _setAttributeValue = function _setAttributeValue2(currentNode, name, namespaceURI, value) {
-      try {
-        if (namespaceURI)
-          currentNode.setAttributeNS(namespaceURI, name, value);
-        else
-          currentNode.setAttribute(name, value);
-        if (_isClobbered(currentNode)) {
-          _forceRemove(currentNode);
-          return false;
-        }
-        return true;
-      } catch (_) {
-        _removeAttribute(name, currentNode);
-        return false;
-      }
-    };
-    const _sanitizeAttributes = function _sanitizeAttributes2(currentNode, root2) {
-      _executeHooks(hooks.beforeSanitizeAttributes, currentNode, null);
-      if (_handleHookDetachedNode(currentNode, root2))
-        return;
-      const attributes = currentNode.attributes;
-      if (!attributes || _isClobbered(currentNode))
-        return;
-      ALLOWED_ATTR2 = _forkSharedAllowlist(hooks.uponSanitizeAttribute, ALLOWED_ATTR2, DEFAULT_ALLOWED_ATTR, SET_CONFIG_ALLOWED_ATTR);
-      const hookEvent = {
-        attrName: "",
-        attrValue: "",
-        keepAttr: true,
-        allowedAttributes: ALLOWED_ATTR2,
-        forceKeepAttr: void 0
-      };
-      let l = attributes.length;
-      const lcTag = transformCaseFunc(currentNode.nodeName);
-      while (l--) {
-        const attr = attributes[l];
-        const name = attr.name, namespaceURI = attr.namespaceURI, attrValue = attr.value;
-        const lcName = transformCaseFunc(name);
-        const initValue = attrValue;
-        let value = name === "value" ? initValue : stringTrim(initValue);
-        let recreatedNamedProp = false;
-        hookEvent.attrName = lcName;
-        hookEvent.attrValue = value;
-        hookEvent.keepAttr = true;
-        hookEvent.forceKeepAttr = void 0;
-        _executeHooks(hooks.uponSanitizeAttribute, currentNode, hookEvent);
-        value = hookEvent.attrValue;
-        if (SANITIZE_NAMED_PROPS && (lcName === "id" || lcName === "name") && stringIndexOf(value, SANITIZE_NAMED_PROPS_PREFIX) !== 0) {
-          _removeAttribute(name, currentNode, attr);
-          value = SANITIZE_NAMED_PROPS_PREFIX + value;
-          recreatedNamedProp = true;
-        }
-        if (SAFE_FOR_XML && regExpTest(/((--!?|])>)|<\/(style|script|title|xmp|textarea|noscript|iframe|noembed|noframes)/i, value)) {
-          _removeAttribute(name, currentNode, attr);
-          continue;
-        }
-        if (lcName === "attributename" && stringMatch(value, "href")) {
-          _removeAttribute(name, currentNode, attr);
-          continue;
-        }
-        if (hookEvent.forceKeepAttr)
-          continue;
-        if (!hookEvent.keepAttr) {
-          _removeAttribute(name, currentNode, attr);
-          continue;
-        }
-        if (!ALLOW_SELF_CLOSE_IN_ATTR && regExpTest(SELF_CLOSING_TAG, value)) {
-          _removeAttribute(name, currentNode, attr);
-          continue;
-        }
-        if (SAFE_FOR_TEMPLATES)
-          value = _stripTemplateExpressions(value);
-        if (!_isValidAttribute(lcTag, lcName, value)) {
-          _removeAttribute(name, currentNode, attr);
-          continue;
-        }
-        value = _applyTrustedTypesToAttribute(lcTag, lcName, namespaceURI, value);
-        if (value !== initValue) {
-          if (_setAttributeValue(currentNode, name, namespaceURI, value) && recreatedNamedProp)
-            arrayPop(DOMPurify.removed);
-        }
-      }
-      _executeHooks(hooks.afterSanitizeAttributes, currentNode, null);
-      _handleHookDetachedNode(currentNode, root2);
-    };
-    const _sanitizeShadowDOM2 = function _sanitizeShadowDOM(fragment) {
-      let shadowNode = null;
-      const shadowIterator = _createNodeIterator(fragment);
-      _executeHooks(hooks.beforeSanitizeShadowDOM, fragment, null);
-      while (shadowNode = shadowIterator.nextNode()) {
-        _executeHooks(hooks.uponSanitizeShadowNode, shadowNode, null);
-        _sanitizeElements(shadowNode, fragment);
-        _sanitizeAttributes(shadowNode, fragment);
-        if (_isDocumentFragment(shadowNode.content))
-          _sanitizeShadowDOM2(shadowNode.content);
-        if (_readNodeType(shadowNode) === NODE_TYPE.element) {
-          const innerSr = getShadowRoot(shadowNode);
-          if (_isDocumentFragment(innerSr)) {
-            _sanitizeAttachedShadowRoots(innerSr);
-            _sanitizeShadowDOM2(innerSr);
-          }
-        }
-      }
-      _executeHooks(hooks.afterSanitizeShadowDOM, fragment, null);
-    };
-    const _sanitizeAttachedShadowRoots = function _sanitizeAttachedShadowRoots2(root2) {
-      const stack = [{
-        node: root2,
-        shadow: null
-      }];
-      while (stack.length > 0) {
-        const item = stack.pop();
-        if (item.shadow) {
-          _sanitizeShadowDOM2(item.shadow);
-          continue;
-        }
-        const node = item.node;
-        const isElement = _readNodeType(node) === NODE_TYPE.element;
-        const childNodes = getChildNodes(node);
-        if (childNodes)
-          for (let i = childNodes.length - 1; i >= 0; --i)
-            stack.push({
-              node: childNodes[i],
-              shadow: null
-            });
-        if (isElement) {
-          const rootName = getNodeName ? getNodeName(node) : null;
-          if (typeof rootName === "string" && transformCaseFunc(rootName) === "template") {
-            const content = node.content;
-            if (_isDocumentFragment(content))
-              stack.push({
-                node: content,
-                shadow: null
-              });
-          }
-        }
-        if (isElement) {
-          const sr = getShadowRoot(node);
-          if (_isDocumentFragment(sr))
-            stack.push({
-              node: null,
-              shadow: sr
-            }, {
-              node: sr,
-              shadow: null
-            });
-        }
-      }
-    };
-    DOMPurify.sanitize = function(dirty) {
-      let cfg = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : {};
-      let body = null;
-      let importedNode = null;
-      let currentNode = null;
-      let returnNode = null;
-      IS_EMPTY_INPUT = !dirty;
-      if (IS_EMPTY_INPUT)
-        dirty = "<!-->";
-      if (typeof dirty !== "string" && !_isNode(dirty)) {
-        dirty = stringifyValue(dirty);
-        if (typeof dirty !== "string")
-          throw typeErrorCreate("dirty is not a string, aborting");
-      }
-      if (!DOMPurify.isSupported)
-        return dirty;
-      if (SET_CONFIG) {
-        ALLOWED_TAGS2 = SET_CONFIG_ALLOWED_TAGS;
-        ALLOWED_ATTR2 = SET_CONFIG_ALLOWED_ATTR;
-      } else
-        _parseConfig(cfg);
-      if (hooks.uponSanitizeElement.length > 0 || hooks.uponSanitizeAttribute.length > 0)
-        ALLOWED_TAGS2 = clone(ALLOWED_TAGS2);
-      if (hooks.uponSanitizeAttribute.length > 0)
-        ALLOWED_ATTR2 = clone(ALLOWED_ATTR2);
-      DOMPurify.removed = [];
-      const inPlace = IN_PLACE && typeof dirty !== "string" && _isNode(dirty);
-      if (inPlace) {
-        _neutralizePatchLinkage(dirty);
-        const nn = _readNodeName(dirty);
-        if (typeof nn === "string") {
-          const tagName = transformCaseFunc(nn);
-          if (!ALLOWED_TAGS2[tagName] || FORBID_TAGS[tagName]) {
-            _neutralizeRoot(dirty);
-            throw typeErrorCreate("root node is forbidden and cannot be sanitized in-place");
-          }
-        }
-        if (_isClobbered(dirty)) {
-          _neutralizeRoot(dirty);
-          throw typeErrorCreate("root node is clobbered and cannot be sanitized in-place");
-        }
-        try {
-          _sanitizeAttachedShadowRoots(dirty);
-        } catch (error) {
-          _neutralizeRoot(dirty);
-          throw error;
-        }
-      } else if (_isNode(dirty)) {
-        body = _initDocument("<!---->");
-        importedNode = body.ownerDocument.importNode(dirty, true);
-        if (importedNode.nodeType === NODE_TYPE.element && importedNode.nodeName === "BODY")
-          body = importedNode;
-        else if (importedNode.nodeName === "HTML")
-          body = importedNode;
-        else
-          body.appendChild(importedNode);
-        _sanitizeAttachedShadowRoots(body);
-      } else {
-        if (!RETURN_DOM && !SAFE_FOR_TEMPLATES && !WHOLE_DOCUMENT && dirty.indexOf("<") === -1)
-          return trustedTypesPolicy && RETURN_TRUSTED_TYPE ? _createTrustedHTML(dirty) : dirty;
-        body = _initDocument(dirty);
-        if (!body)
-          return RETURN_DOM ? null : RETURN_TRUSTED_TYPE ? emptyHTML : "";
-      }
-      if (body && FORCE_BODY)
-        _forceRemove(body.firstChild);
-      const walkRoot = inPlace ? dirty : body;
-      try {
-        const nodeIterator = _createNodeIterator(walkRoot);
-        while (currentNode = nodeIterator.nextNode()) {
-          _sanitizeElements(currentNode, walkRoot);
-          _sanitizeAttributes(currentNode, walkRoot);
-          if (_isDocumentFragment(currentNode.content))
-            _sanitizeShadowDOM2(currentNode.content);
-        }
-      } catch (error) {
-        if (inPlace) {
-          _neutralizeRoot(dirty);
-          arrayForEach(DOMPurify.removed, (entry) => {
-            if (entry.element)
-              _neutralizeSubtree(entry.element);
-          });
-        }
-        throw error;
-      }
-      if (inPlace) {
-        let rootWasRemoved = false;
-        arrayForEach(DOMPurify.removed, (entry) => {
-          if (entry.element) {
-            if (entry.element === dirty)
-              rootWasRemoved = true;
-            _neutralizeSubtree(entry.element);
-          }
-        });
-        if (rootWasRemoved)
-          throw typeErrorCreate("a node selected for removal could not be safely returned; refusing to sanitize in place");
-        if (SAFE_FOR_TEMPLATES)
-          _scrubTemplateExpressions2(dirty);
-        return dirty;
-      }
-      if (RETURN_DOM) {
-        if (SAFE_FOR_TEMPLATES)
-          _scrubTemplateExpressions2(body);
-        if (RETURN_DOM_FRAGMENT) {
-          returnNode = createDocumentFragment.call(body.ownerDocument);
-          while (body.firstChild)
-            returnNode.appendChild(body.firstChild);
-        } else
-          returnNode = body;
-        if (ALLOWED_ATTR2.shadowroot || ALLOWED_ATTR2.shadowrootmode)
-          returnNode = importNode.call(originalDocument, returnNode, true);
-        return returnNode;
-      }
-      let serializedHTML = WHOLE_DOCUMENT ? body.outerHTML : body.innerHTML;
-      if (WHOLE_DOCUMENT && ALLOWED_TAGS2["!doctype"] && body.ownerDocument && body.ownerDocument.doctype && body.ownerDocument.doctype.name && regExpTest(DOCTYPE_NAME, body.ownerDocument.doctype.name))
-        serializedHTML = "<!DOCTYPE " + body.ownerDocument.doctype.name + ">\n" + serializedHTML;
-      if (SAFE_FOR_TEMPLATES)
-        serializedHTML = _stripTemplateExpressions(serializedHTML);
-      return trustedTypesPolicy && RETURN_TRUSTED_TYPE ? _createTrustedHTML(serializedHTML) : serializedHTML;
-    };
-    DOMPurify.setConfig = function() {
-      let cfg = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : {};
-      _parseConfig(cfg);
-      SET_CONFIG = true;
-      SET_CONFIG_ALLOWED_TAGS = ALLOWED_TAGS2;
-      SET_CONFIG_ALLOWED_ATTR = ALLOWED_ATTR2;
-    };
-    DOMPurify.clearConfig = function() {
-      CONFIG = null;
-      SET_CONFIG = false;
-      SET_CONFIG_ALLOWED_TAGS = null;
-      SET_CONFIG_ALLOWED_ATTR = null;
-      trustedTypesPolicy = defaultTrustedTypesPolicy;
-      emptyHTML = "";
-    };
-    DOMPurify.isValidAttribute = function(tag, attr, value) {
-      if (!CONFIG)
-        _parseConfig({});
-      const lcTag = transformCaseFunc(tag);
-      const lcName = transformCaseFunc(attr);
-      return _isValidAttribute(lcTag, lcName, value);
-    };
-    DOMPurify.addHook = function(entryPoint, hookFunction) {
-      if (typeof hookFunction !== "function")
-        return;
-      if (!objectHasOwnProperty(hooks, entryPoint))
-        return;
-      arrayPush(hooks[entryPoint], hookFunction);
-    };
-    DOMPurify.removeHook = function(entryPoint, hookFunction) {
-      if (!objectHasOwnProperty(hooks, entryPoint))
-        return;
-      if (hookFunction !== void 0) {
-        const index = arrayLastIndexOf(hooks[entryPoint], hookFunction);
-        return index === -1 ? void 0 : arraySplice(hooks[entryPoint], index, 1)[0];
-      }
-      return arrayPop(hooks[entryPoint]);
-    };
-    DOMPurify.removeHooks = function(entryPoint) {
-      if (!objectHasOwnProperty(hooks, entryPoint))
-        return;
-      hooks[entryPoint] = [];
-    };
-    DOMPurify.removeAllHooks = function() {
-      hooks = _createHooksMap();
-    };
-    return DOMPurify;
-  }
-  var purify_default = createDOMPurify();
-  purify_default.addHook("afterSanitizeAttributes", (node) => {
-    if (node.tagName === "A") {
-      node.setAttribute("target", "_blank");
-      node.setAttribute("rel", "noopener noreferrer");
-    }
-  });
   function markdown(md) {
-    return purify_default.sanitize(marked.parse(md), { ADD_ATTR: ["target"] });
+    const lines = md.split(/\r?\n/);
+    const html2 = [];
+    let listType = "";
+    const closeList = () => {
+      if (listType) {
+        html2.push(`</${listType}>`);
+        listType = "";
+      }
+    };
+    for (const rawLine of lines) {
+      const line = rawLine.trimEnd();
+      const heading = line.match(/^(#{1,4})\s+(.*)$/);
+      const ulItem = line.match(/^[-*]\s+(.*)$/);
+      const olItem = line.match(/^\d+\.\s+(.*)$/);
+      if (heading) {
+        closeList();
+        const level = heading[1].length;
+        html2.push(`<h${level}>${renderInline(escapeHtml(heading[2]))}</h${level}>`);
+      } else if (ulItem) {
+        if (listType !== "ul") {
+          closeList();
+          html2.push("<ul>");
+          listType = "ul";
+        }
+        html2.push(`<li>${renderInline(escapeHtml(ulItem[1]))}</li>`);
+      } else if (olItem) {
+        if (listType !== "ol") {
+          closeList();
+          html2.push("<ol>");
+          listType = "ol";
+        }
+        html2.push(`<li>${renderInline(escapeHtml(olItem[1]))}</li>`);
+      } else if (line === "") {
+        closeList();
+      } else {
+        closeList();
+        html2.push(`<p>${renderInline(escapeHtml(line))}</p>`);
+      }
+    }
+    closeList();
+    return html2.join("\n");
   }
+// ── [模块] 源码: packages/scripts/src/utils/json.ts ──
   function stripJsonComments(text2) {
     let result = "";
     let inString = false;
@@ -9366,6 +2078,7 @@ ${content}</tr>
   function parseJsonc(text2) {
     return JSON.parse(stripJsonComments(text2));
   }
+// ── [模块] 源码: packages/scripts/src/utils/modal-queue.ts ──
   const MAX_QUEUE_LENGTH = 10;
   const DISCONNECT_POLL_INTERVAL = 500;
   class QueuedModal {
@@ -9484,11 +2197,13 @@ ${content}</tr>
       }
     }
   };
+// ── [模块] 源码: packages/scripts/src/utils/html.ts ──
   const ALLOWED_TAGS = ["b", "strong", "i", "em", "a", "p", "br", "img", "video", "source", "span", "code"];
   const ALLOWED_ATTR = ["href", "target", "src", "alt", "title", "controls", "width", "height", "poster", "type"];
   function sanitizeHtml(html2) {
     return purify_default.sanitize(html2, { ALLOWED_TAGS, ALLOWED_ATTR });
   }
+// ── [模块] 源码: packages/scripts/src/utils/notice.ts ──
   const NOTICE_URL = "https://cdn.ocsjs.com/api/ocs-notices.json";
   const SHOWN_KEY_PREFIX = "background.notice.shown.";
   function hashKey(message2) {
@@ -9591,666 +2306,64 @@ ${content}</tr>
       }
     }
   }
-  const debug$1 = typeof process === "object" && process.env && {}.NODE_DEBUG && /\bsemver\b/i.test({}.NODE_DEBUG) ? (...args) => console.error("SEMVER", ...args) : () => {
-  };
-  var debug_1 = debug$1;
-  const SEMVER_SPEC_VERSION = "2.0.0";
-  const MAX_LENGTH$1 = 256;
-  const MAX_SAFE_INTEGER$1 = Number.MAX_SAFE_INTEGER || 9007199254740991;
-  const MAX_SAFE_COMPONENT_LENGTH = 16;
-  const MAX_SAFE_BUILD_LENGTH = MAX_LENGTH$1 - 6;
-  const RELEASE_TYPES = [
-    "major",
-    "premajor",
-    "minor",
-    "preminor",
-    "patch",
-    "prepatch",
-    "prerelease"
-  ];
-  var constants = {
-    MAX_LENGTH: MAX_LENGTH$1,
-    MAX_SAFE_COMPONENT_LENGTH,
-    MAX_SAFE_BUILD_LENGTH,
-    MAX_SAFE_INTEGER: MAX_SAFE_INTEGER$1,
-    RELEASE_TYPES,
-    SEMVER_SPEC_VERSION,
-    FLAG_INCLUDE_PRERELEASE: 1,
-    FLAG_LOOSE: 2
-  };
-  var re$1 = { exports: {} };
-  (function(module2, exports3) {
-    const {
-      MAX_SAFE_COMPONENT_LENGTH: MAX_SAFE_COMPONENT_LENGTH2,
-      MAX_SAFE_BUILD_LENGTH: MAX_SAFE_BUILD_LENGTH2,
-      MAX_LENGTH: MAX_LENGTH2
-    } = constants;
-    const debug2 = debug_1;
-    exports3 = module2.exports = {};
-    const re2 = exports3.re = [];
-    const safeRe = exports3.safeRe = [];
-    const src2 = exports3.src = [];
-    const safeSrc = exports3.safeSrc = [];
-    const t2 = exports3.t = {};
-    let R2 = 0;
-    const LETTERDASHNUMBER = "[a-zA-Z0-9-]";
-    const safeRegexReplacements = [
-      ["\\s", 1],
-      ["\\d", MAX_LENGTH2],
-      [LETTERDASHNUMBER, MAX_SAFE_BUILD_LENGTH2]
-    ];
-    const makeSafeRegex = (value) => {
-      for (const [token, max] of safeRegexReplacements) {
-        value = value.split(`${token}*`).join(`${token}{0,${max}}`).split(`${token}+`).join(`${token}{1,${max}}`);
-      }
-      return value;
-    };
-    const createToken = (name, value, isGlobal) => {
-      const safe = makeSafeRegex(value);
-      const index = R2++;
-      debug2(name, index, value);
-      t2[name] = index;
-      src2[index] = value;
-      safeSrc[index] = safe;
-      re2[index] = new RegExp(value, isGlobal ? "g" : void 0);
-      safeRe[index] = new RegExp(safe, isGlobal ? "g" : void 0);
-    };
-    createToken("NUMERICIDENTIFIER", "0|[1-9]\\d*");
-    createToken("NUMERICIDENTIFIERLOOSE", "\\d+");
-    createToken("NONNUMERICIDENTIFIER", `\\d*[a-zA-Z-]${LETTERDASHNUMBER}*`);
-    createToken("MAINVERSION", `(${src2[t2.NUMERICIDENTIFIER]})\\.(${src2[t2.NUMERICIDENTIFIER]})\\.(${src2[t2.NUMERICIDENTIFIER]})`);
-    createToken("MAINVERSIONLOOSE", `(${src2[t2.NUMERICIDENTIFIERLOOSE]})\\.(${src2[t2.NUMERICIDENTIFIERLOOSE]})\\.(${src2[t2.NUMERICIDENTIFIERLOOSE]})`);
-    createToken("PRERELEASEIDENTIFIER", `(?:${src2[t2.NONNUMERICIDENTIFIER]}|${src2[t2.NUMERICIDENTIFIER]})`);
-    createToken("PRERELEASEIDENTIFIERLOOSE", `(?:${src2[t2.NONNUMERICIDENTIFIER]}|${src2[t2.NUMERICIDENTIFIERLOOSE]})`);
-    createToken("PRERELEASE", `(?:-(${src2[t2.PRERELEASEIDENTIFIER]}(?:\\.${src2[t2.PRERELEASEIDENTIFIER]})*))`);
-    createToken("PRERELEASELOOSE", `(?:-?(${src2[t2.PRERELEASEIDENTIFIERLOOSE]}(?:\\.${src2[t2.PRERELEASEIDENTIFIERLOOSE]})*))`);
-    createToken("BUILDIDENTIFIER", `${LETTERDASHNUMBER}+`);
-    createToken("BUILD", `(?:\\+(${src2[t2.BUILDIDENTIFIER]}(?:\\.${src2[t2.BUILDIDENTIFIER]})*))`);
-    createToken("FULLPLAIN", `v?${src2[t2.MAINVERSION]}${src2[t2.PRERELEASE]}?${src2[t2.BUILD]}?`);
-    createToken("FULL", `^${src2[t2.FULLPLAIN]}$`);
-    createToken("LOOSEPLAIN", `[v=\\s]*${src2[t2.MAINVERSIONLOOSE]}${src2[t2.PRERELEASELOOSE]}?${src2[t2.BUILD]}?`);
-    createToken("LOOSE", `^${src2[t2.LOOSEPLAIN]}$`);
-    createToken("GTLT", "((?:<|>)?=?)");
-    createToken("XRANGEIDENTIFIERLOOSE", `${src2[t2.NUMERICIDENTIFIERLOOSE]}|x|X|\\*`);
-    createToken("XRANGEIDENTIFIER", `${src2[t2.NUMERICIDENTIFIER]}|x|X|\\*`);
-    createToken("XRANGEPLAIN", `[v=\\s]*(${src2[t2.XRANGEIDENTIFIER]})(?:\\.(${src2[t2.XRANGEIDENTIFIER]})(?:\\.(${src2[t2.XRANGEIDENTIFIER]})(?:${src2[t2.PRERELEASE]})?${src2[t2.BUILD]}?)?)?`);
-    createToken("XRANGEPLAINLOOSE", `[v=\\s]*(${src2[t2.XRANGEIDENTIFIERLOOSE]})(?:\\.(${src2[t2.XRANGEIDENTIFIERLOOSE]})(?:\\.(${src2[t2.XRANGEIDENTIFIERLOOSE]})(?:${src2[t2.PRERELEASELOOSE]})?${src2[t2.BUILD]}?)?)?`);
-    createToken("XRANGE", `^${src2[t2.GTLT]}\\s*${src2[t2.XRANGEPLAIN]}$`);
-    createToken("XRANGELOOSE", `^${src2[t2.GTLT]}\\s*${src2[t2.XRANGEPLAINLOOSE]}$`);
-    createToken("COERCEPLAIN", `${"(^|[^\\d])(\\d{1,"}${MAX_SAFE_COMPONENT_LENGTH2}})(?:\\.(\\d{1,${MAX_SAFE_COMPONENT_LENGTH2}}))?(?:\\.(\\d{1,${MAX_SAFE_COMPONENT_LENGTH2}}))?`);
-    createToken("COERCE", `${src2[t2.COERCEPLAIN]}(?:$|[^\\d])`);
-    createToken("COERCEFULL", src2[t2.COERCEPLAIN] + `(?:${src2[t2.PRERELEASE]})?(?:${src2[t2.BUILD]})?(?:$|[^\\d])`);
-    createToken("COERCERTL", src2[t2.COERCE], true);
-    createToken("COERCERTLFULL", src2[t2.COERCEFULL], true);
-    createToken("LONETILDE", "(?:~>?)");
-    createToken("TILDETRIM", `(\\s*)${src2[t2.LONETILDE]}\\s+`, true);
-    exports3.tildeTrimReplace = "$1~";
-    createToken("TILDE", `^${src2[t2.LONETILDE]}${src2[t2.XRANGEPLAIN]}$`);
-    createToken("TILDELOOSE", `^${src2[t2.LONETILDE]}${src2[t2.XRANGEPLAINLOOSE]}$`);
-    createToken("LONECARET", "(?:\\^)");
-    createToken("CARETTRIM", `(\\s*)${src2[t2.LONECARET]}\\s+`, true);
-    exports3.caretTrimReplace = "$1^";
-    createToken("CARET", `^${src2[t2.LONECARET]}${src2[t2.XRANGEPLAIN]}$`);
-    createToken("CARETLOOSE", `^${src2[t2.LONECARET]}${src2[t2.XRANGEPLAINLOOSE]}$`);
-    createToken("COMPARATORLOOSE", `^${src2[t2.GTLT]}\\s*(${src2[t2.LOOSEPLAIN]})$|^$`);
-    createToken("COMPARATOR", `^${src2[t2.GTLT]}\\s*(${src2[t2.FULLPLAIN]})$|^$`);
-    createToken("COMPARATORTRIM", `(\\s*)${src2[t2.GTLT]}\\s*(${src2[t2.LOOSEPLAIN]}|${src2[t2.XRANGEPLAIN]})`, true);
-    exports3.comparatorTrimReplace = "$1$2$3";
-    createToken("HYPHENRANGE", `^\\s*(${src2[t2.XRANGEPLAIN]})\\s+-\\s+(${src2[t2.XRANGEPLAIN]})\\s*$`);
-    createToken("HYPHENRANGELOOSE", `^\\s*(${src2[t2.XRANGEPLAINLOOSE]})\\s+-\\s+(${src2[t2.XRANGEPLAINLOOSE]})\\s*$`);
-    createToken("STAR", "(<|>)?=?\\s*\\*");
-    createToken("GTE0", "^\\s*>=\\s*0\\.0\\.0\\s*$");
-    createToken("GTE0PRE", "^\\s*>=\\s*0\\.0\\.0-0\\s*$");
-  })(re$1, re$1.exports);
-  const looseOption = Object.freeze({ loose: true });
-  const emptyOpts = Object.freeze({});
-  const parseOptions$1 = (options) => {
-    if (!options) {
-      return emptyOpts;
-    }
-    if (typeof options !== "object") {
-      return looseOption;
-    }
-    return options;
-  };
-  var parseOptions_1 = parseOptions$1;
-  const numeric = /^[0-9]+$/;
-  const compareIdentifiers$1 = (a, b) => {
-    if (typeof a === "number" && typeof b === "number") {
-      return a === b ? 0 : a < b ? -1 : 1;
-    }
-    const anum = numeric.test(a);
-    const bnum = numeric.test(b);
-    if (anum && bnum) {
-      a = +a;
-      b = +b;
-    }
-    return a === b ? 0 : anum && !bnum ? -1 : bnum && !anum ? 1 : a < b ? -1 : 1;
-  };
-  const rcompareIdentifiers = (a, b) => compareIdentifiers$1(b, a);
-  var identifiers = {
-    compareIdentifiers: compareIdentifiers$1,
-    rcompareIdentifiers
-  };
-  const debug = debug_1;
-  const { MAX_LENGTH, MAX_SAFE_INTEGER } = constants;
-  const { safeRe: re, t } = re$1.exports;
-  const parseOptions = parseOptions_1;
-  const { compareIdentifiers } = identifiers;
-  class SemVer$2 {
-    constructor(version, options) {
-      options = parseOptions(options);
-      if (version instanceof SemVer$2) {
-        if (version.loose === !!options.loose && version.includePrerelease === !!options.includePrerelease) {
-          return version;
-        } else {
-          version = version.version;
-        }
-      } else if (typeof version !== "string") {
-        throw new TypeError(`Invalid version. Must be a string. Got type "${typeof version}".`);
-      }
-      if (version.length > MAX_LENGTH) {
-        throw new TypeError(
-          `version is longer than ${MAX_LENGTH} characters`
-        );
-      }
-      debug("SemVer", version, options);
-      this.options = options;
-      this.loose = !!options.loose;
-      this.includePrerelease = !!options.includePrerelease;
-      const m = version.trim().match(options.loose ? re[t.LOOSE] : re[t.FULL]);
-      if (!m) {
-        throw new TypeError(`Invalid Version: ${version}`);
-      }
-      this.raw = version;
-      this.major = +m[1];
-      this.minor = +m[2];
-      this.patch = +m[3];
-      if (this.major > MAX_SAFE_INTEGER || this.major < 0) {
-        throw new TypeError("Invalid major version");
-      }
-      if (this.minor > MAX_SAFE_INTEGER || this.minor < 0) {
-        throw new TypeError("Invalid minor version");
-      }
-      if (this.patch > MAX_SAFE_INTEGER || this.patch < 0) {
-        throw new TypeError("Invalid patch version");
-      }
-      if (!m[4]) {
-        this.prerelease = [];
-      } else {
-        this.prerelease = m[4].split(".").map((id) => {
-          if (/^[0-9]+$/.test(id)) {
-            const num = +id;
-            if (num >= 0 && num < MAX_SAFE_INTEGER) {
-              return num;
-            }
-          }
-          return id;
-        });
-      }
-      this.build = m[5] ? m[5].split(".") : [];
-      this.format();
-    }
-    format() {
-      this.version = `${this.major}.${this.minor}.${this.patch}`;
-      if (this.prerelease.length) {
-        this.version += `-${this.prerelease.join(".")}`;
-      }
-      return this.version;
-    }
-    toString() {
-      return this.version;
-    }
-    compare(other) {
-      debug("SemVer.compare", this.version, this.options, other);
-      if (!(other instanceof SemVer$2)) {
-        if (typeof other === "string" && other === this.version) {
-          return 0;
-        }
-        other = new SemVer$2(other, this.options);
-      }
-      if (other.version === this.version) {
-        return 0;
-      }
-      return this.compareMain(other) || this.comparePre(other);
-    }
-    compareMain(other) {
-      if (!(other instanceof SemVer$2)) {
-        other = new SemVer$2(other, this.options);
-      }
-      if (this.major < other.major) {
-        return -1;
-      }
-      if (this.major > other.major) {
-        return 1;
-      }
-      if (this.minor < other.minor) {
-        return -1;
-      }
-      if (this.minor > other.minor) {
-        return 1;
-      }
-      if (this.patch < other.patch) {
-        return -1;
-      }
-      if (this.patch > other.patch) {
-        return 1;
-      }
-      return 0;
-    }
-    comparePre(other) {
-      if (!(other instanceof SemVer$2)) {
-        other = new SemVer$2(other, this.options);
-      }
-      if (this.prerelease.length && !other.prerelease.length) {
-        return -1;
-      } else if (!this.prerelease.length && other.prerelease.length) {
-        return 1;
-      } else if (!this.prerelease.length && !other.prerelease.length) {
-        return 0;
-      }
-      let i = 0;
-      do {
-        const a = this.prerelease[i];
-        const b = other.prerelease[i];
-        debug("prerelease compare", i, a, b);
-        if (a === void 0 && b === void 0) {
-          return 0;
-        } else if (b === void 0) {
-          return 1;
-        } else if (a === void 0) {
-          return -1;
-        } else if (a === b) {
-          continue;
-        } else {
-          return compareIdentifiers(a, b);
-        }
-      } while (++i);
-    }
-    compareBuild(other) {
-      if (!(other instanceof SemVer$2)) {
-        other = new SemVer$2(other, this.options);
-      }
-      let i = 0;
-      do {
-        const a = this.build[i];
-        const b = other.build[i];
-        debug("build compare", i, a, b);
-        if (a === void 0 && b === void 0) {
-          return 0;
-        } else if (b === void 0) {
-          return 1;
-        } else if (a === void 0) {
-          return -1;
-        } else if (a === b) {
-          continue;
-        } else {
-          return compareIdentifiers(a, b);
-        }
-      } while (++i);
-    }
-    inc(release, identifier, identifierBase) {
-      if (release.startsWith("pre")) {
-        if (!identifier && identifierBase === false) {
-          throw new Error("invalid increment argument: identifier is empty");
-        }
-        if (identifier) {
-          const match = `-${identifier}`.match(this.options.loose ? re[t.PRERELEASELOOSE] : re[t.PRERELEASE]);
-          if (!match || match[1] !== identifier) {
-            throw new Error(`invalid identifier: ${identifier}`);
-          }
-        }
-      }
-      switch (release) {
-        case "premajor":
-          this.prerelease.length = 0;
-          this.patch = 0;
-          this.minor = 0;
-          this.major++;
-          this.inc("pre", identifier, identifierBase);
-          break;
-        case "preminor":
-          this.prerelease.length = 0;
-          this.patch = 0;
-          this.minor++;
-          this.inc("pre", identifier, identifierBase);
-          break;
-        case "prepatch":
-          this.prerelease.length = 0;
-          this.inc("patch", identifier, identifierBase);
-          this.inc("pre", identifier, identifierBase);
-          break;
-        case "prerelease":
-          if (this.prerelease.length === 0) {
-            this.inc("patch", identifier, identifierBase);
-          }
-          this.inc("pre", identifier, identifierBase);
-          break;
-        case "release":
-          if (this.prerelease.length === 0) {
-            throw new Error(`version ${this.raw} is not a prerelease`);
-          }
-          this.prerelease.length = 0;
-          break;
-        case "major":
-          if (this.minor !== 0 || this.patch !== 0 || this.prerelease.length === 0) {
-            this.major++;
-          }
-          this.minor = 0;
-          this.patch = 0;
-          this.prerelease = [];
-          break;
-        case "minor":
-          if (this.patch !== 0 || this.prerelease.length === 0) {
-            this.minor++;
-          }
-          this.patch = 0;
-          this.prerelease = [];
-          break;
-        case "patch":
-          if (this.prerelease.length === 0) {
-            this.patch++;
-          }
-          this.prerelease = [];
-          break;
-        case "pre": {
-          const base = Number(identifierBase) ? 1 : 0;
-          if (this.prerelease.length === 0) {
-            this.prerelease = [base];
-          } else {
-            let i = this.prerelease.length;
-            while (--i >= 0) {
-              if (typeof this.prerelease[i] === "number") {
-                this.prerelease[i]++;
-                i = -2;
-              }
-            }
-            if (i === -1) {
-              if (identifier === this.prerelease.join(".") && identifierBase === false) {
-                throw new Error("invalid increment argument: identifier already exists");
-              }
-              this.prerelease.push(base);
-            }
-          }
-          if (identifier) {
-            let prerelease = [identifier, base];
-            if (identifierBase === false) {
-              prerelease = [identifier];
-            }
-            if (compareIdentifiers(this.prerelease[0], identifier) === 0) {
-              if (isNaN(this.prerelease[1])) {
-                this.prerelease = prerelease;
-              }
-            } else {
-              this.prerelease = prerelease;
-            }
-          }
-          break;
-        }
-        default:
-          throw new Error(`invalid increment argument: ${release}`);
-      }
-      this.raw = this.format();
-      if (this.build.length) {
-        this.raw += `+${this.build.join(".")}`;
-      }
-      return this;
-    }
+// ── [模块] 源码: packages/scripts/src/utils/version.ts ──
+  const VERSION_RE = /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$/;
+  function isValidVersion(version) {
+    return VERSION_RE.test(version.trim());
   }
-  var semver = SemVer$2;
-  const SemVer$1 = semver;
-  const compare$1 = (a, b, loose) => new SemVer$1(a, loose).compare(new SemVer$1(b, loose));
-  var compare_1 = compare$1;
-  const compare = compare_1;
-  const gt = (a, b, loose) => compare(a, b, loose) > 0;
-  var gt_1 = gt;
-  const SemVer = semver;
-  const parse$1 = (version, options, throwErrors = false) => {
-    if (version instanceof SemVer) {
-      return version;
+  function isVersionGreater(a, b) {
+    const pa = a.trim().match(VERSION_RE);
+    const pb = b.trim().match(VERSION_RE);
+    if (!pa || !pb) {
+      return false;
     }
-    try {
-      return new SemVer(version, options);
-    } catch (er) {
-      if (!throwErrors) {
-        return null;
-      }
-      throw er;
-    }
-  };
-  var parse_1 = parse$1;
-  const parse = parse_1;
-  const valid = (version, options) => {
-    const v = parse(version, options);
-    return v ? v.version : null;
-  };
-  var valid_1 = valid;
-  var md5$1 = { exports: {} };
-  var crypt = { exports: {} };
-  (function() {
-    var base64map = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/", crypt$1 = {
-      rotl: function(n, b) {
-        return n << b | n >>> 32 - b;
-      },
-      rotr: function(n, b) {
-        return n << 32 - b | n >>> b;
-      },
-      endian: function(n) {
-        if (n.constructor == Number) {
-          return crypt$1.rotl(n, 8) & 16711935 | crypt$1.rotl(n, 24) & 4278255360;
-        }
-        for (var i = 0; i < n.length; i++)
-          n[i] = crypt$1.endian(n[i]);
-        return n;
-      },
-      randomBytes: function(n) {
-        for (var bytes = []; n > 0; n--)
-          bytes.push(Math.floor(Math.random() * 256));
-        return bytes;
-      },
-      bytesToWords: function(bytes) {
-        for (var words = [], i = 0, b = 0; i < bytes.length; i++, b += 8)
-          words[b >>> 5] |= bytes[i] << 24 - b % 32;
-        return words;
-      },
-      wordsToBytes: function(words) {
-        for (var bytes = [], b = 0; b < words.length * 32; b += 8)
-          bytes.push(words[b >>> 5] >>> 24 - b % 32 & 255);
-        return bytes;
-      },
-      bytesToHex: function(bytes) {
-        for (var hex = [], i = 0; i < bytes.length; i++) {
-          hex.push((bytes[i] >>> 4).toString(16));
-          hex.push((bytes[i] & 15).toString(16));
-        }
-        return hex.join("");
-      },
-      hexToBytes: function(hex) {
-        for (var bytes = [], c = 0; c < hex.length; c += 2)
-          bytes.push(parseInt(hex.substr(c, 2), 16));
-        return bytes;
-      },
-      bytesToBase64: function(bytes) {
-        for (var base64 = [], i = 0; i < bytes.length; i += 3) {
-          var triplet = bytes[i] << 16 | bytes[i + 1] << 8 | bytes[i + 2];
-          for (var j = 0; j < 4; j++)
-            if (i * 8 + j * 6 <= bytes.length * 8)
-              base64.push(base64map.charAt(triplet >>> 6 * (3 - j) & 63));
-            else
-              base64.push("=");
-        }
-        return base64.join("");
-      },
-      base64ToBytes: function(base64) {
-        base64 = base64.replace(/[^A-Z0-9+\/]/ig, "");
-        for (var bytes = [], i = 0, imod4 = 0; i < base64.length; imod4 = ++i % 4) {
-          if (imod4 == 0)
-            continue;
-          bytes.push((base64map.indexOf(base64.charAt(i - 1)) & Math.pow(2, -2 * imod4 + 8) - 1) << imod4 * 2 | base64map.indexOf(base64.charAt(i)) >>> 6 - imod4 * 2);
-        }
-        return bytes;
-      }
-    };
-    crypt.exports = crypt$1;
-  })();
-  var charenc = {
-    utf8: {
-      stringToBytes: function(str) {
-        return charenc.bin.stringToBytes(unescape(encodeURIComponent(str)));
-      },
-      bytesToString: function(bytes) {
-        return decodeURIComponent(escape(charenc.bin.bytesToString(bytes)));
-      }
-    },
-    bin: {
-      stringToBytes: function(str) {
-        for (var bytes = [], i = 0; i < str.length; i++)
-          bytes.push(str.charCodeAt(i) & 255);
-        return bytes;
-      },
-      bytesToString: function(bytes) {
-        for (var str = [], i = 0; i < bytes.length; i++)
-          str.push(String.fromCharCode(bytes[i]));
-        return str.join("");
+    for (let i = 1; i <= 3; i++) {
+      const diff = Number(pa[i]) - Number(pb[i]);
+      if (diff !== 0) {
+        return diff > 0;
       }
     }
-  };
-  var charenc_1 = charenc;
-  /*!
-   * Determine if an object is a Buffer
-   *
-   * @author   Feross Aboukhadijeh <https://feross.org>
-   * @license  MIT
-   */
-  var isBuffer_1 = function(obj) {
-    return obj != null && (isBuffer(obj) || isSlowBuffer(obj) || !!obj._isBuffer);
-  };
-  function isBuffer(obj) {
-    return !!obj.constructor && typeof obj.constructor.isBuffer === "function" && obj.constructor.isBuffer(obj);
+    const preA = pa[4];
+    const preB = pb[4];
+    if (!preA && preB) {
+      return true;
+    }
+    if (preA && !preB) {
+      return false;
+    }
+    if (preA && preB) {
+      const idsA = preA.split(".");
+      const idsB = preB.split(".");
+      for (let i = 0; i < Math.max(idsA.length, idsB.length); i++) {
+        const segA = idsA[i];
+        const segB = idsB[i];
+        if (segA === void 0) {
+          return false;
+        }
+        if (segB === void 0) {
+          return true;
+        }
+        const numA = /^\d+$/.test(segA);
+        const numB = /^\d+$/.test(segB);
+        if (numA && numB) {
+          const diff = Number(segA) - Number(segB);
+          if (diff !== 0) {
+            return diff > 0;
+          }
+        } else if (numA !== numB) {
+          return !numA;
+        } else if (segA !== segB) {
+          return segA > segB;
+        }
+      }
+    }
+    return false;
   }
-  function isSlowBuffer(obj) {
-    return typeof obj.readFloatLE === "function" && typeof obj.slice === "function" && isBuffer(obj.slice(0, 0));
-  }
-  (function() {
-    var crypt$1 = crypt.exports, utf8 = charenc_1.utf8, isBuffer2 = isBuffer_1, bin = charenc_1.bin, md52 = function(message2, options) {
-      if (message2.constructor == String)
-        if (options && options.encoding === "binary")
-          message2 = bin.stringToBytes(message2);
-        else
-          message2 = utf8.stringToBytes(message2);
-      else if (isBuffer2(message2))
-        message2 = Array.prototype.slice.call(message2, 0);
-      else if (!Array.isArray(message2) && message2.constructor !== Uint8Array)
-        message2 = message2.toString();
-      var m = crypt$1.bytesToWords(message2), l = message2.length * 8, a = 1732584193, b = -271733879, c = -1732584194, d = 271733878;
-      for (var i = 0; i < m.length; i++) {
-        m[i] = (m[i] << 8 | m[i] >>> 24) & 16711935 | (m[i] << 24 | m[i] >>> 8) & 4278255360;
-      }
-      m[l >>> 5] |= 128 << l % 32;
-      m[(l + 64 >>> 9 << 4) + 14] = l;
-      var FF = md52._ff, GG = md52._gg, HH = md52._hh, II = md52._ii;
-      for (var i = 0; i < m.length; i += 16) {
-        var aa = a, bb = b, cc = c, dd = d;
-        a = FF(a, b, c, d, m[i + 0], 7, -680876936);
-        d = FF(d, a, b, c, m[i + 1], 12, -389564586);
-        c = FF(c, d, a, b, m[i + 2], 17, 606105819);
-        b = FF(b, c, d, a, m[i + 3], 22, -1044525330);
-        a = FF(a, b, c, d, m[i + 4], 7, -176418897);
-        d = FF(d, a, b, c, m[i + 5], 12, 1200080426);
-        c = FF(c, d, a, b, m[i + 6], 17, -1473231341);
-        b = FF(b, c, d, a, m[i + 7], 22, -45705983);
-        a = FF(a, b, c, d, m[i + 8], 7, 1770035416);
-        d = FF(d, a, b, c, m[i + 9], 12, -1958414417);
-        c = FF(c, d, a, b, m[i + 10], 17, -42063);
-        b = FF(b, c, d, a, m[i + 11], 22, -1990404162);
-        a = FF(a, b, c, d, m[i + 12], 7, 1804603682);
-        d = FF(d, a, b, c, m[i + 13], 12, -40341101);
-        c = FF(c, d, a, b, m[i + 14], 17, -1502002290);
-        b = FF(b, c, d, a, m[i + 15], 22, 1236535329);
-        a = GG(a, b, c, d, m[i + 1], 5, -165796510);
-        d = GG(d, a, b, c, m[i + 6], 9, -1069501632);
-        c = GG(c, d, a, b, m[i + 11], 14, 643717713);
-        b = GG(b, c, d, a, m[i + 0], 20, -373897302);
-        a = GG(a, b, c, d, m[i + 5], 5, -701558691);
-        d = GG(d, a, b, c, m[i + 10], 9, 38016083);
-        c = GG(c, d, a, b, m[i + 15], 14, -660478335);
-        b = GG(b, c, d, a, m[i + 4], 20, -405537848);
-        a = GG(a, b, c, d, m[i + 9], 5, 568446438);
-        d = GG(d, a, b, c, m[i + 14], 9, -1019803690);
-        c = GG(c, d, a, b, m[i + 3], 14, -187363961);
-        b = GG(b, c, d, a, m[i + 8], 20, 1163531501);
-        a = GG(a, b, c, d, m[i + 13], 5, -1444681467);
-        d = GG(d, a, b, c, m[i + 2], 9, -51403784);
-        c = GG(c, d, a, b, m[i + 7], 14, 1735328473);
-        b = GG(b, c, d, a, m[i + 12], 20, -1926607734);
-        a = HH(a, b, c, d, m[i + 5], 4, -378558);
-        d = HH(d, a, b, c, m[i + 8], 11, -2022574463);
-        c = HH(c, d, a, b, m[i + 11], 16, 1839030562);
-        b = HH(b, c, d, a, m[i + 14], 23, -35309556);
-        a = HH(a, b, c, d, m[i + 1], 4, -1530992060);
-        d = HH(d, a, b, c, m[i + 4], 11, 1272893353);
-        c = HH(c, d, a, b, m[i + 7], 16, -155497632);
-        b = HH(b, c, d, a, m[i + 10], 23, -1094730640);
-        a = HH(a, b, c, d, m[i + 13], 4, 681279174);
-        d = HH(d, a, b, c, m[i + 0], 11, -358537222);
-        c = HH(c, d, a, b, m[i + 3], 16, -722521979);
-        b = HH(b, c, d, a, m[i + 6], 23, 76029189);
-        a = HH(a, b, c, d, m[i + 9], 4, -640364487);
-        d = HH(d, a, b, c, m[i + 12], 11, -421815835);
-        c = HH(c, d, a, b, m[i + 15], 16, 530742520);
-        b = HH(b, c, d, a, m[i + 2], 23, -995338651);
-        a = II(a, b, c, d, m[i + 0], 6, -198630844);
-        d = II(d, a, b, c, m[i + 7], 10, 1126891415);
-        c = II(c, d, a, b, m[i + 14], 15, -1416354905);
-        b = II(b, c, d, a, m[i + 5], 21, -57434055);
-        a = II(a, b, c, d, m[i + 12], 6, 1700485571);
-        d = II(d, a, b, c, m[i + 3], 10, -1894986606);
-        c = II(c, d, a, b, m[i + 10], 15, -1051523);
-        b = II(b, c, d, a, m[i + 1], 21, -2054922799);
-        a = II(a, b, c, d, m[i + 8], 6, 1873313359);
-        d = II(d, a, b, c, m[i + 15], 10, -30611744);
-        c = II(c, d, a, b, m[i + 6], 15, -1560198380);
-        b = II(b, c, d, a, m[i + 13], 21, 1309151649);
-        a = II(a, b, c, d, m[i + 4], 6, -145523070);
-        d = II(d, a, b, c, m[i + 11], 10, -1120210379);
-        c = II(c, d, a, b, m[i + 2], 15, 718787259);
-        b = II(b, c, d, a, m[i + 9], 21, -343485551);
-        a = a + aa >>> 0;
-        b = b + bb >>> 0;
-        c = c + cc >>> 0;
-        d = d + dd >>> 0;
-      }
-      return crypt$1.endian([a, b, c, d]);
-    };
-    md52._ff = function(a, b, c, d, x, s, t2) {
-      var n = a + (b & c | ~b & d) + (x >>> 0) + t2;
-      return (n << s | n >>> 32 - s) + b;
-    };
-    md52._gg = function(a, b, c, d, x, s, t2) {
-      var n = a + (b & d | c & ~d) + (x >>> 0) + t2;
-      return (n << s | n >>> 32 - s) + b;
-    };
-    md52._hh = function(a, b, c, d, x, s, t2) {
-      var n = a + (b ^ c ^ d) + (x >>> 0) + t2;
-      return (n << s | n >>> 32 - s) + b;
-    };
-    md52._ii = function(a, b, c, d, x, s, t2) {
-      var n = a + (c ^ (b | ~d)) + (x >>> 0) + t2;
-      return (n << s | n >>> 32 - s) + b;
-    };
-    md52._blocksize = 16;
-    md52._digestsize = 16;
-    md5$1.exports = function(message2, options) {
-      if (message2 === void 0 || message2 === null)
-        throw new Error("Illegal argument " + message2);
-      var digestbytes = crypt$1.wordsToBytes(md52(message2, options));
-      return options && options.asBytes ? digestbytes : options && options.asString ? bin.bytesToString(digestbytes) : crypt$1.bytesToHex(digestbytes);
-    };
-  })();
-  var md5 = md5$1.exports;
+// ── [模块] 源码: packages/scripts/src/render.ts ──
   const RenderScript = lib.createRenderScript({
     name: "🖼️ 窗口设置"
   });
+// ── [模块] 源码: packages/scripts/src/utils/index.ts ──
   function createRangeTooltip(input, defaultValue, transform) {
     input.addEventListener("change", () => {
       input.setAttribute("data-title", transform(input.value || input.getAttribute("value") || defaultValue));
@@ -10334,7 +2447,7 @@ ${content}</tr>
   window.addEventListener("beforeunload", () => {
     popupWin == null ? void 0 : popupWin.close();
   });
-  function createQuestionTitleExtra(question, ...left) {
+  function createQuestionTitleExtra(question, options, ...left) {
     const btnAttrs = {
       className: "base-style-button-secondary",
       style: {
@@ -10347,12 +2460,13 @@ ${content}</tr>
         justifyContent: "center"
       }
     };
-    const copyBtn = lib.$ui.button("复制", btnAttrs);
+    const BTN_TEXT = "📋复制";
+    const copyBtn = lib.$ui.button(BTN_TEXT, btnAttrs);
     copyBtn.onclick = () => {
-      navigator.clipboard.writeText(question);
+      navigator.clipboard.writeText(question + "\n" + options.join("\n"));
       copyBtn.value = "已复制√";
       setTimeout(() => {
-        copyBtn.value = "复制";
+        copyBtn.value = BTN_TEXT;
       }, 500);
     };
     const baiduBtn = lib.$ui.button("🌏百度一下", btnAttrs);
@@ -10393,6 +2507,7 @@ ${content}</tr>
     error: (attrs) => msgwc("error", attrs),
     success: (attrs) => msgwc("success", attrs)
   };
+// ── [模块] 源码: packages/scripts/src/utils/ui.ts ──
   const logoSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 1080 1080" style="vertical-align:middle;"><path fill-rule="evenodd" d="M504.5 1.109c-72.713 4.577-147.529 25.339-212.035 58.842-50.191 26.068-92.985 57.474-133.527 97.996-41.255 41.234-72.652 84.102-98.549 134.553-63.294 123.306-76.989 265.444-38.445 399 25.189 87.279 71.847 166.103 136.667 230.88 51 50.967 110.694 90.846 176.835 118.135 49.129 20.27 108.457 34.223 163.504 38.452 17.303 1.329 66.996 1.333 83.655.006 55.204-4.397 107.295-16.401 158.822-36.6 17.371-6.81 57.946-26.767 74.073-36.433 41.445-24.842 72.509-49.199 110.493-86.637l21.507-21.198-71.734-71.786-71.734-71.785-19.766 19.567c-10.871 10.762-23.591 22.705-28.266 26.54-53.604 43.971-115.935 69.551-185 75.921-81.757 7.541-165.599-15.992-231.454-64.964-6.35-4.722-11.546-8.93-11.546-9.349s11.385-12.142 25.3-26.049l25.3-25.286 4.777-3.648c13.463 10.28 36.952 23.436 55.855 31.285 52.351 21.738 113.089 25.925 168.768 11.634 35.263-9.05 73.276-28.363 100.754-51.188C722.543 734.838 751 705.231 751 702.338c0-1.002-47.194-48.338-48.193-48.338-.39 0-4.279 4.388-8.642 9.75-24.686 30.342-55.543 51.652-92.165 63.652-22.77 7.461-33.447 9.027-61.5 9.025-20.917-.002-25.46-.293-35.363-2.266-31.598-6.297-58.925-18.374-83.801-37.035-4.858-3.644-16.847-14.474-26.642-24.066l-17.809-17.44-73.994 73.94-73.994 73.94 21.324 21c28.787 28.349 48.737 44.364 77.279 62.033 15.029 9.303 48.315 26.086 63 31.763 35.072 13.559 69.772 21.993 108 26.249 20.372 2.268 63.437 2.268 84-.001 76.772-8.471 146.44-36.203 205.832-81.934 6.508-5.01 12.471-9.558 13.252-10.106 1.101-.773 6.563 4.151 24.406 22l22.988 22.996-10.739 8.675c-65.679 53.053-141.564 86.866-223.817 99.729-27.363 4.279-43.823 5.505-73.922 5.505-46.468 0-83.994-5.037-127.455-17.107C272.797 955.351 156.557 850.805 102.504 715c-22.28-55.977-32.803-111.402-32.94-173.5-.116-52.401 7.047-99.278 22.432-146.793C147.295 223.918 294.816 99.581 473 73.582c41.922-6.117 98.943-5.919 138.5.481 72.78 11.775 134.913 36.126 194.048 76.05C823.221 162.046 848 181.418 848 183.304c0 .661-32.624 33.823-72.498 73.694-55.881 55.877-72.815 72.265-73.88 71.498-41.919-30.237-86.474-47.748-133.478-52.458-13.265-1.329-41.947-1.334-55.288-.01-78.286 7.774-150.572 51.845-194.318 118.472-31.523 48.011-46.706 105.616-42.723 162.094 1.179 16.71 3.688 33.737 6.74 45.73C287.22 620.654 297.35 649 299.235 649c.53 0 12.635-11.675 26.9-25.945l25.936-25.944-1.984-7.806c-4.264-16.777-5.55-28.045-5.569-48.805-.019-21.105.931-29.802 5.136-47 13.445-54.989 48.145-99.893 98.346-127.264 16.503-8.998 39.898-16.833 60.379-20.222 15.558-2.575 45.897-2.791 61.002-.436C638.18 356.306 694.057 399.38 721.704 463c15.443 35.539 19.804 79.228 11.676 117-1.36 6.325-2.706 12.85-2.989 14.5-.482 2.81 1.166 4.677 25.998 29.444 25.179 25.113 26.56 26.321 27.443 24 .512-1.344 2.056-5.144 3.432-8.444 22.118-53.055 24.905-120.158 7.36-177.223-8.309-27.026-22.775-56.32-38.077-77.106-2.501-3.397-4.547-6.512-4.547-6.922s43.893-44.64 97.54-98.289l97.539-97.543-23.289-22.984c-24.441-24.12-39.625-37.373-61.265-53.476C760.232 29.842 634.23-7.058 504.5 1.109m453.75 253.895C944.913 268.521 934 279.798 934 280.065s4.308 7.673 9.574 16.46c22.263 37.147 39.526 77.171 50.801 117.778 3.005 10.825 4.205 15.733 7.623 31.197 10.804 48.879 12.225 117.979 3.485 169.5-11.438 67.422-31.332 118.888-70.557 182.535l-1.87 3.036 24.863 24.848 24.863 24.848 7.942-11.884c45.969-68.783 75.805-150.569 85.686-234.883 5.282-45.065 4.544-97.517-2.004-142.5-11.025-75.743-37.133-146.086-78.498-211.5-4.87-7.7-9.878-15.141-11.131-16.536l-2.277-2.536z"/></svg>`;
   const loadingSpinSvg = `<svg class="aw-spin" width="14" height="14" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="28" stroke-dashoffset="10" stroke-linecap="round"/></svg>`;
   function createAccordionCard(options) {
@@ -10421,8 +2536,8 @@ ${content}</tr>
     } catch {
       return { status: "invalid" };
     }
-    const t2 = Date.now();
-    probeUrl.searchParams.set("t", String(t2));
+    const t = Date.now();
+    probeUrl.searchParams.set("t", String(t));
     const doProbe = async (method) => {
       const res = await request(probeUrl.toString(), {
         type: "GM_xmlhttpRequest",
@@ -10445,7 +2560,7 @@ ${content}</tr>
       ]);
       if (res === void 0)
         return { status: "timeout" };
-      const latency = Date.now() - t2;
+      const latency = Date.now() - t;
       const ok = res.status >= 200 && res.status < 400;
       return ok ? { status: "success", statusCode: res.status, latency } : { status: "error", statusCode: res.status, latency, error: new Error("HTTP " + res.status) };
     } catch (error) {
@@ -10584,22 +2699,6 @@ ${content}</tr>
     });
     return lib.h("div", { className: "aw-steps" }, children);
   }
-  function createStatusBox() {
-    const el = lib.h("div", { className: "aw-connect-status" });
-    const setStatus = (text2, type) => {
-      el.innerHTML = text2;
-      el.className = "aw-connect-status " + type;
-    };
-    return { el, setStatus };
-  }
-  function createHero(opts) {
-    return lib.h("div", { className: "aw-connect-hero" }, [
-      lib.h("div", { className: "aw-connect-hero-icon" }, opts.icon),
-      lib.h("div", { className: "aw-connect-hero-title" }, opts.title),
-      lib.h("div", { className: "aw-connect-hero-subtitle" }, opts.subtitle),
-      ...opts.extra ? [lib.h("div", { className: "aw-connect-hero-extra" }, [opts.extra])] : []
-    ]);
-  }
   function isPopupBlocked(win) {
     return win === null || win.closed;
   }
@@ -10725,7 +2824,12 @@ ${content}</tr>
     );
     return btn;
   }
-  const IMG_LINK_RE = /https?:\/\/[^"'<\s一-鿿]+?\.(?:png|jpe?g|gif|bmp|webp|svg)(?:\?[^\s"'<>一-鿿]*)?(?:#[^\s"'<>一-鿿]*)?/gi;
+// ── [模块] 源码: packages/scripts/src/elements/search.infos.ts ──
+  const YKT_IMG_LINK_RE = /https?:\/\/[^"'<\s]*?\.yuketang\.cn\/ue_i\/[\w/-]+/gi;
+  const IMG_LINK_RE = new RegExp(
+    /https?:\/\/[^"'<\s一-鿿]+?\.(?:png|jpe?g|gif|bmp|webp|svg)(?:\?[^\s"'<>一-鿿]*)?(?:#[^\s"'<>一-鿿]*)?/.source + "|" + YKT_IMG_LINK_RE.source,
+    "gi"
+  );
   const transformImgLinkOfQuestion = (question) => {
     const toImg = (text2) => text2.replace(IMG_LINK_RE, (img) => `<img src="${img}" />`);
     if (!/<img[\s>]/i.test(question)) {
@@ -10743,6 +2847,7 @@ ${content}</tr>
       super(...arguments);
       this.infos = [];
       this.question = "";
+      this.options = [];
     }
     connectedCallback() {
       const question = transformImgLinkOfQuestion(this.question || "无");
@@ -10757,11 +2862,14 @@ ${content}</tr>
         lib.h(
           "div",
           [
-            lib.h("div", { className: "title-content" }, [
-              ...question.split("\n").map((l) => l.trim()).filter(Boolean).map((l) => lib.h("div", { innerHTML: l }))
-            ]),
+            lib.$ui.tooltip(
+              lib.h("div", { className: "title-content", title: ["选项：", ...this.options].join("\n") }, [
+                ...question.split("\n").map((l) => l.trim()).filter(Boolean).map((l) => lib.h("div", { innerHTML: l }))
+              ])
+            ),
             createQuestionTitleExtra(
               this.question,
+              this.options,
               ...type_label ? [lib.h("span", { className: "search-result-question-type" }, type_label)] : []
             )
           ],
@@ -10782,6 +2890,23 @@ ${content}</tr>
             header: [
               homeLink,
               ...info.error ? [] : [lib.h("span", { className: "text-secondary" }, ` 共 ${info.results.length} 个结果`)]
+            ],
+            headerTrailing: [
+              lib.$ui.tooltip(
+                lib.h(
+                  "span",
+                  {
+                    title: "点击复制答案",
+                    onclick(ev) {
+                      navigator.clipboard.writeText(info.results.map((r) => r[1]).join("\n"));
+                      ev.preventDefault();
+                      ev.stopPropagation();
+                      lib.$message.success("复制成功");
+                    }
+                  },
+                  "📋"
+                )
+              )
             ],
             body: (info.error ? [lib.h("span", { className: "error" }, [info.error || "网络错误或者未知错误"])] : []).concat([
               ...info.results.map((ans) => {
@@ -10832,12 +2957,7 @@ ${content}</tr>
       });
     }
   }
-  const $render = {
-    moveToEdge(x = 80, y = 100) {
-      BackgroundProject.scripts.render.methods.minimize();
-      BackgroundProject.scripts.render.methods.setPosition(x, y);
-    }
-  };
+// ── [模块] 源码: packages/scripts/src/projects/background.ts ──
   const state$7 = {
     app: {
       listenerIds: {
@@ -11541,7 +3661,7 @@ ${content}</tr>
             if (this.cfg.notToday === -1 || this.cfg.notToday !== new Date().getDate()) {
               const infos = lib.$gm.getInfos();
               if (infos) {
-                if (!!valid_1(infos.script.version) === false) {
+                if (!isValidVersion(infos.script.version)) {
                   lib.$message.error(`当前版本号 (${infos.script.version}) 不符合semver版本书写规范，请重新修改版本。`);
                   return;
                 }
@@ -11549,7 +3669,7 @@ ${content}</tr>
                   var _a;
                   const version = await this.methods.getLastVersion();
                   const last = version["last-version"];
-                  if (this.cfg.ignoreVersions.includes(last) === false && gt_1(last, infos.script.version)) {
+                  if (this.cfg.ignoreVersions.includes(last) === false && isVersionGreater(last, infos.script.version)) {
                     const updatePage = ((_a = this.startConfig) == null ? void 0 : _a.updatePage) || "";
                     const handle = $modalq.confirm(
                       {
@@ -11725,7 +3845,7 @@ ${content}</tr>
         hideInPanel: true,
         oncomplete() {
           if (lib.$.isInTopWindow()) {
-            $render.moveToEdge();
+            RenderScript.methods.minimizeToEdge();
           }
         }
       }),
@@ -12045,7 +4165,7 @@ ${content}</tr>
         name: "📁 菜单管理",
         hideInPanel: true,
         matches: [["所有页面", /.*/]],
-        async oncomplete() {
+        async onactive() {
           await lib.$menu("🏠", { scriptPanelLink: CommonProject.scripts.guide });
           await lib.$menu("🔎", { scriptPanelLink: CommonProject.scripts.workResults });
           await lib.$menu("📄", { scriptPanelLink: BackgroundProject.scripts.console });
@@ -12060,7 +4180,7 @@ ${content}</tr>
     }
   });
   let latestConsoleLogs;
-  const persistConsoleLogs = debounce_1$1(() => {
+  const persistConsoleLogs = debounce$1(() => {
     if (latestConsoleLogs) {
       BackgroundProject.scripts.console.cfg.logs = latestConsoleLogs;
     }
@@ -12089,6 +4209,7 @@ ${content}</tr>
       };
     }
   });
+// ── [模块] 源码: packages/scripts/src/utils/configs.ts ──
   const playbackRate$2 = {
     label: "视频倍速",
     tag: "select",
@@ -12136,6 +4257,7 @@ ${content}</tr>
       });
     }
   };
+// ── [模块] 源码: packages/scripts/src/utils/iframe-control-bar.ts ──
   const IFRAME_CONTROL_EVENT = "ocs.iframe-work-control";
   let controlBar;
   let pauseBtn;
@@ -12251,6 +4373,7 @@ ${content}</tr>
       }
     };
   }
+// ── [模块] 源码: packages/scripts/src/utils/png-upscaler.ts ──
   function isNodeEnv$1() {
     var _a;
     return typeof process !== "undefined" && !!((_a = process.versions) == null ? void 0 : _a.node) && globalThis.GM_xmlhttpRequest === void 0;
@@ -12544,6 +4667,7 @@ ${content}</tr>
       return upscalePngViaCodec(dataUrl, minDim);
     return upscalePngViaCanvas(dataUrl, minDim);
   }
+// ── [模块] 源码: packages/scripts/src/utils/answerer-env.ts ──
   function isNodeEnv() {
     var _a;
     return typeof process !== "undefined" && !!((_a = process.versions) == null ? void 0 : _a.node) && globalThis.GM_xmlhttpRequest === void 0;
@@ -12668,11 +4792,13 @@ ${content}</tr>
       onload: (response) => {
         const blob = response.response;
         const reader = new FileReader();
-        reader.onloadend = () => resolve(reader.result);
+        reader.onload = () => resolve(reader.result);
+        reader.onabort = () => reject(new Error("图片读取已取消"));
         reader.onerror = reject;
         reader.readAsDataURL(blob);
       },
       onerror: reject,
+      onabort: () => reject(new Error("图片下载已取消")),
       ontimeout: () => reject(new Error("图片下载超时"))
     });
   }
@@ -12681,7 +4807,10 @@ ${content}</tr>
     return `data:image/png;base64,${m ? m[1] : dataUrl}`;
   }
   const MIN_IMAGE_DIMENSION = 14;
-  const IMAGE_URL_REGEX = /https?:\/\/[^\s一-鿿＀-￯]+?\.(?:png|jpe?g|gif|bmp|webp|svg)(?:\?[^\s一-鿿＀-￯]*)?/gi;
+  const IMAGE_URL_REGEX = new RegExp(
+    /https?:\/\/[^\s一-鿿＀-￯]+?\.(?:png|jpe?g|gif|bmp|webp|svg)(?:\?[^\s一-鿿＀-￯]*)?/.source + "|" + /https?:\/\/[^\s]*?\.yuketang\.cn\/ue_i\/[\w/-]+/.source,
+    "gi"
+  );
   async function createImageSuggestion(title, options, titleImages, optionImages) {
     const titleUrls = titleImages && titleImages.length ? titleImages.slice() : title.match(IMAGE_URL_REGEX) || [];
     const optionUrls = optionImages && optionImages.length ? optionImages.slice() : (options == null ? void 0 : options.match(IMAGE_URL_REGEX)) || [];
@@ -12816,6 +4945,7 @@ ${content}</tr>
     }
     return (hash >>> 0).toString(16);
   }
+// ── [模块] 源码: packages/scripts/src/utils/work.ts ──
   const commonWorkRenderBindings = /* @__PURE__ */ new WeakMap();
   function bindCommonWorkRender(script2, render2) {
     const binding = commonWorkRenderBindings.get(script2);
@@ -13080,13 +5210,71 @@ ${content}</tr>
         return kids.map(mmlNodeText).join("");
     }
   }
+  const BLOCK_TAGS = /* @__PURE__ */ new Set([
+    "ADDRESS",
+    "ARTICLE",
+    "ASIDE",
+    "BLOCKQUOTE",
+    "DD",
+    "DIV",
+    "DL",
+    "DT",
+    "FIELDSET",
+    "FIGCAPTION",
+    "FIGURE",
+    "FOOTER",
+    "FORM",
+    "H1",
+    "H2",
+    "H3",
+    "H4",
+    "H5",
+    "H6",
+    "HEADER",
+    "HR",
+    "LI",
+    "MAIN",
+    "NAV",
+    "OL",
+    "P",
+    "PRE",
+    "SECTION",
+    "TABLE",
+    "TBODY",
+    "TD",
+    "TFOOT",
+    "TH",
+    "THEAD",
+    "TR",
+    "UL"
+  ]);
+  function getElementDisplay(el) {
+    var _a;
+    try {
+      const view = (_a = el.ownerDocument) == null ? void 0 : _a.defaultView;
+      if (view && el.isConnected)
+        return view.getComputedStyle(el).display;
+    } catch {
+    }
+    return "";
+  }
+  function normalizeTextNode(text2) {
+    return text2.replace(/\s+/g, " ");
+  }
+  function isBlockElement(el, display) {
+    if (display)
+      return display !== "contents" && !display.startsWith("inline");
+    return BLOCK_TAGS.has(el.tagName);
+  }
+  function formatExtractedText(raw) {
+    return raw.replace(/[^\S\n]+/g, " ").replace(/ *\n */g, "\n").replace(/\n{2,}/g, "\n").trim();
+  }
   function extractTextWithImages(root2, opts) {
     const parts = [];
     const images = [];
     const walk = (node) => {
-      var _a;
       if (node.nodeType === Node.TEXT_NODE) {
-        parts.push(node.textContent || "");
+        parts.push(normalizeTextNode(node.textContent || ""));
         return;
       }
       if (node.nodeType !== Node.ELEMENT_NODE)
@@ -13113,21 +5301,23 @@ ${content}</tr>
         parts.push("\n");
         return;
       }
-      try {
-        const view = (_a = el.ownerDocument) == null ? void 0 : _a.defaultView;
-        if (view && el.isConnected && view.getComputedStyle(el).display === "none")
-          return;
-      } catch {
-      }
+      const display = getElementDisplay(el);
+      if (display === "none")
+        return;
+      const block = isBlockElement(el, display);
+      if (block)
+        parts.push("\n");
       for (const child of Array.from(el.childNodes))
         walk(child);
+      if (block)
+        parts.push("\n");
     };
     walk(root2);
-    return { text: parts.join(""), images };
+    return { text: formatExtractedText(parts.join("")), images };
   }
   function simplifyWorkResult(wr, titleTransform, index = 0) {
-    var _a, _b, _c, _d, _e, _f;
-    const question = (titleTransform == null ? void 0 : titleTransform(((_a = wr.ctx) == null ? void 0 : _a.elements.title) || [], index)) || ((_c = (_b = wr.ctx) == null ? void 0 : _b.elements.title) == null ? void 0 : _c.map((e) => e == null ? void 0 : e.innerText.trim()).filter(Boolean).join("<br>")) || "";
+    var _a, _b, _c, _d, _e, _f, _g, _h, _i;
+    const question = (titleTransform == null ? void 0 : titleTransform(((_a = wr.ctx) == null ? void 0 : _a.elements.titles) || [], index)) || ((_c = (_b = wr.ctx) == null ? void 0 : _b.elements.titles) == null ? void 0 : _c.map((e) => e == null ? void 0 : e.innerText.trim()).filter(Boolean).join("<br>")) || "";
     return {
       requested: wr.requested,
       searching: wr.searching,
@@ -13135,8 +5325,9 @@ ${content}</tr>
       error: wr.error,
       type: (_d = wr.ctx) == null ? void 0 : _d.type,
       question,
-      finish: (_e = wr.result) == null ? void 0 : _e.finish,
-      searchInfos: ((_f = wr.ctx) == null ? void 0 : _f.searchInfos.map((sr) => ({
+      options: ((_e = wr.ctx) == null ? void 0 : _e.type) === "completion" ? [] : ((_g = (_f = wr.ctx) == null ? void 0 : _f.elements.options) == null ? void 0 : _g.filter(Boolean).map((o) => extractTextWithImages(o).text.replace(/\s+/g, " ").trim())) || [],
+      finish: (_h = wr.result) == null ? void 0 : _h.finish,
+      searchInfos: ((_i = wr.ctx) == null ? void 0 : _i.searchInfos.map((sr) => ({
         error: sr.error,
         name: sr.name,
         homepage: sr.homepage,
@@ -13269,182 +5460,7 @@ ${content}</tr>
       });
     }
   }
-  const DEFAULT_CLIENT_ID = "ocs-userscript";
-  const DEVICE_CODE_GRANT = "urn:ietf:params:oauth:grant-type:device_code";
-  let provider;
-  function setAnswererDeviceFlowProvider(p) {
-    provider = void 0;
-    if (p && p.name && p.issuer) {
-      try {
-        const url = new URL(p.issuer);
-        if (url.protocol === "https:" || url.protocol === "http:") {
-          provider = { name: p.name, issuer: url.origin, clientId: p.clientId || DEFAULT_CLIENT_ID };
-        }
-      } catch {
-      }
-    }
-  }
-  function getAnswererDeviceFlowProvider() {
-    return provider;
-  }
-  function tokensStoreKey() {
-    return "answerer.deviceflow.tokens." + (provider ? new URL(provider.issuer).host : "default");
-  }
-  function loadDeviceFlowTokens() {
-    if (!provider)
-      return void 0;
-    return lib.$store.get(tokensStoreKey());
-  }
-  function saveDeviceFlowTokens(tokens) {
-    lib.$store.set(tokensStoreKey(), tokens);
-  }
-  function clearDeviceFlowTokens() {
-    if (!provider)
-      return;
-    lib.$store.delete(tokensStoreKey());
-  }
-  async function deviceFlowRequest(url, opts) {
-    var _a, _b;
-    const method = (_a = opts.method) != null ? _a : "post";
-    const headers = method === "post" ? { "Content-Type": "application/x-www-form-urlencoded", ...opts.headers } : opts.headers;
-    const res = await request(url, {
-      type: "GM_xmlhttpRequest",
-      method,
-      data: (_b = opts.data) != null ? _b : {},
-      headers,
-      responseType: "text",
-      anyStatus: true
-    });
-    let body = {};
-    try {
-      body = JSON.parse(res.responseText || "{}");
-    } catch {
-    }
-    return { status: res.status, body };
-  }
-  function requireProvider() {
-    if (!provider)
-      throw new Error("未注册题库授权渠道");
-    return provider;
-  }
-  function errorMessage(body, status, fallback) {
-    return (body == null ? void 0 : body.error_description) || (body == null ? void 0 : body.error) || `${fallback}（HTTP ${status}）`;
-  }
-  async function requestDeviceCode() {
-    const p = requireProvider();
-    const { status, body } = await deviceFlowRequest(`${p.issuer}/oauth/device/code`, {
-      data: { client_id: p.clientId }
-    });
-    if (status !== 200 || !body.device_code || !body.user_code) {
-      throw new Error(errorMessage(body, status, "获取设备验证码失败"));
-    }
-    return body;
-  }
-  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-  async function pollDeviceToken(device, handlers = {}) {
-    var _a, _b, _c, _d, _e, _f, _g;
-    const p = requireProvider();
-    let interval = Math.max(2, (_a = device.interval) != null ? _a : 5);
-    const deadline = Date.now() + device.expires_in * 1e3;
-    while (Date.now() < deadline) {
-      if ((_b = handlers.isCancelled) == null ? void 0 : _b.call(handlers))
-        throw new Error("已取消授权。");
-      await sleep(interval * 1e3);
-      if ((_c = handlers.isCancelled) == null ? void 0 : _c.call(handlers))
-        throw new Error("已取消授权。");
-      const { status, body } = await deviceFlowRequest(`${p.issuer}/oauth/token`, {
-        data: {
-          grant_type: DEVICE_CODE_GRANT,
-          device_code: device.device_code,
-          client_id: p.clientId
-        }
-      });
-      if (status === 200 && body.access_token) {
-        const tokens = {
-          access_token: body.access_token,
-          refresh_token: body.refresh_token,
-          expires_at: Date.now() + ((_d = body.expires_in) != null ? _d : 7200) * 1e3
-        };
-        saveDeviceFlowTokens(tokens);
-        return tokens;
-      }
-      switch (body == null ? void 0 : body.error) {
-        case "authorization_pending":
-          (_e = handlers.onPending) == null ? void 0 : _e.call(handlers, interval);
-          break;
-        case "slow_down":
-          interval += 5;
-          (_f = handlers.onPending) == null ? void 0 : _f.call(handlers, interval);
-          break;
-        case "access_denied":
-          throw new Error("你已在题库站取消授权。");
-        case "expired_token":
-          throw new Error("验证码已过期，请重新获取。");
-        default:
-          if (status >= 400 && status < 500) {
-            throw new Error(errorMessage(body, status, "授权失败"));
-          }
-          (_g = handlers.onPending) == null ? void 0 : _g.call(handlers, interval);
-      }
-    }
-    throw new Error("验证码已过期，请重新获取。");
-  }
-  async function refreshDeviceFlowTokens() {
-    var _a, _b;
-    const p = requireProvider();
-    const current = loadDeviceFlowTokens();
-    if (!(current == null ? void 0 : current.refresh_token))
-      return void 0;
-    const { status, body } = await deviceFlowRequest(`${p.issuer}/oauth/token`, {
-      data: {
-        grant_type: "refresh_token",
-        refresh_token: current.refresh_token,
-        client_id: p.clientId
-      }
-    });
-    if (status === 200 && body.access_token) {
-      const tokens = {
-        access_token: body.access_token,
-        refresh_token: (_a = body.refresh_token) != null ? _a : current.refresh_token,
-        expires_at: Date.now() + ((_b = body.expires_in) != null ? _b : 7200) * 1e3
-      };
-      saveDeviceFlowTokens(tokens);
-      return tokens;
-    }
-    clearDeviceFlowTokens();
-    return void 0;
-  }
-  async function getValidDeviceFlowAccessToken() {
-    const tokens = loadDeviceFlowTokens();
-    if (!tokens)
-      return void 0;
-    if (tokens.expires_at - Date.now() > 6e4) {
-      return tokens.access_token;
-    }
-    const refreshed = await refreshDeviceFlowTokens();
-    return refreshed == null ? void 0 : refreshed.access_token;
-  }
-  async function fetchDeviceFlowAnswererConfig(accessToken) {
-    var _a;
-    const p = requireProvider();
-    const { status, body } = await deviceFlowRequest(`${p.issuer}/api/ocs/config`, {
-      method: "get",
-      headers: { Authorization: "Bearer " + accessToken }
-    });
-    if (status === 401) {
-      const err = new Error("授权已过期，请重新获取。");
-      err.expired = true;
-      throw err;
-    }
-    if (status !== 200) {
-      throw new Error(errorMessage(body, status, "获取题库配置失败"));
-    }
-    const raw = Array.isArray(body) ? body : (_a = body == null ? void 0 : body.config) != null ? _a : body;
-    return await AnswerWrapperParser.from(raw);
-  }
-  function findInsecureDeviceFlowConfigs(aws) {
-    return aws.filter((aw) => aw.type !== "GM_xmlhttpRequest").map((aw) => aw.name || aw.url || "未命名题库");
-  }
+// ── [模块] 源码: packages/scripts/src/utils/answer-wrapper-security.ts ──
   const DANGEROUS_PATTERNS = [
     { pattern: /\beval\b/, feature: "eval", reason: "动态执行任意代码" },
     { pattern: /\bFunction\s*\(/, feature: "Function()", reason: "动态执行任意代码" },
@@ -13631,183 +5647,40 @@ ${content}</tr>
       });
     });
   }
-  const EDGE_WIDTH = 100;
-  const ICON_SIZE = 64;
-  const SNAP_ANIMATION_MS = 250;
-  const EDGE_CLASS = "edge-minimize";
-  const SIDE_CLASSES = ["edge-left", "edge-right"];
-  const SNAP_ANIM_CLASS = "edge-snapping";
-  let snapping = false;
-  let headerDragging = false;
-  let dropZone;
-  function getContainer() {
-    var _a, _b;
-    return (_b = (_a = lib.$elements.root) == null ? void 0 : _a.querySelector("container-element")) != null ? _b : void 0;
-  }
-  function updateEdgeMode() {
-    const container2 = getContainer();
-    if (!container2 || snapping)
-      return;
-    const render2 = BackgroundProject.scripts.render;
-    const clientWidth = document.documentElement.clientWidth;
-    const centerX = container2.offsetLeft + container2.offsetWidth / 2;
-    const side = render2.cfg.visual !== "minimize" ? void 0 : centerX <= EDGE_WIDTH ? "left" : centerX >= clientWidth - EDGE_WIDTH ? "right" : void 0;
-    if (side) {
-      const snappedX = side === "left" ? 0 : clientWidth - ICON_SIZE;
-      container2.classList.add(EDGE_CLASS);
-      container2.classList.remove(...SIDE_CLASSES);
-      container2.classList.add(`edge-${side}`);
-      lib.$ui.hideTooltip();
-      if (container2.offsetLeft !== snappedX) {
-        snapping = true;
-        container2.classList.add(SNAP_ANIM_CLASS);
-        render2.methods.setPosition(snappedX, container2.offsetTop);
-        setTimeout(() => {
-          container2.classList.remove(SNAP_ANIM_CLASS);
-          snapping = false;
-        }, SNAP_ANIMATION_MS);
-      }
-    } else {
-      container2.classList.remove(EDGE_CLASS, ...SIDE_CLASSES);
-    }
-  }
-  function ensureDropZone() {
-    if (!dropZone && lib.$elements.root) {
-      dropZone = lib.h("div", { className: "edge-drop-zone" }, [
-        lib.h("span", { className: "edge-drop-zone-tip" }, "松手自动吸附")
-      ]);
-      lib.$elements.root.append(dropZone);
-    }
-    return dropZone;
-  }
-  function updateDropZone(clientX) {
-    const zone = ensureDropZone();
-    if (!zone)
-      return;
-    const clientWidth = document.documentElement.clientWidth;
-    const side = BackgroundProject.scripts.render.cfg.visual !== "minimize" ? void 0 : clientX <= EDGE_WIDTH ? "left" : clientX >= clientWidth - EDGE_WIDTH ? "right" : void 0;
-    zone.classList.toggle("show", !!side);
-    zone.classList.toggle("zone-left", side === "left");
-    zone.classList.toggle("zone-right", side === "right");
-  }
-  function hideDropZone() {
-    dropZone == null ? void 0 : dropZone.classList.remove("show", "zone-left", "zone-right");
-  }
-  function ensurePanelInViewport(container2) {
-    const clientWidth = document.documentElement.clientWidth;
-    const clientHeight = document.documentElement.clientHeight;
-    const maxX = Math.max(clientWidth - container2.offsetWidth, 0);
-    const maxY = Math.max(clientHeight - container2.offsetHeight, 10);
-    const x = Math.min(Math.max(container2.offsetLeft, 0), maxX);
-    const y = Math.min(Math.max(container2.offsetTop, 10), maxY);
-    if (x !== container2.offsetLeft || y !== container2.offsetTop) {
-      BackgroundProject.scripts.render.methods.setPosition(x, y);
-    }
-  }
-  function enableIconDraggable(icon, container2) {
-    icon.addEventListener("pointerdown", (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      const startX = e.clientX;
-      const startY = e.clientY;
-      const startTop = container2.offsetTop;
-      const side = container2.classList.contains("edge-right") ? "right" : "left";
-      let dragging = false;
-      let exited = false;
-      const onMove = (ev) => {
-        if (!dragging && Math.hypot(ev.clientX - startX, ev.clientY - startY) > 6) {
-          dragging = true;
-        }
-        if (!dragging)
-          return;
-        const clientWidth = document.documentElement.clientWidth;
-        const outOfZone = side === "left" ? ev.clientX > EDGE_WIDTH + ICON_SIZE : ev.clientX < clientWidth - EDGE_WIDTH - ICON_SIZE;
-        if (outOfZone && !exited) {
-          exited = true;
-          container2.classList.remove(EDGE_CLASS, ...SIDE_CLASSES);
-        }
-        if (exited) {
-          container2.style.left = ev.clientX - ICON_SIZE / 2 + "px";
-        }
-        container2.style.top = Math.max(startTop + (ev.clientY - startY), 10) + "px";
-      };
-      const onUp = () => {
-        document.removeEventListener("pointermove", onMove);
-        document.removeEventListener("pointerup", onUp);
-        if (dragging) {
-          BackgroundProject.scripts.render.methods.setPosition(container2.offsetLeft, container2.offsetTop);
-          updateEdgeMode();
-        } else {
-          BackgroundProject.scripts.render.methods.normal();
-          requestAnimationFrame(() => ensurePanelInViewport(container2));
-        }
-      };
-      document.addEventListener("pointermove", onMove);
-      document.addEventListener("pointerup", onUp);
-    });
-  }
-  let inited = false;
-  function initEdgeMinimize(retry = 3) {
-    var _a;
-    if (inited)
-      return;
-    const container2 = getContainer();
-    if (!container2) {
-      if (retry > 0) {
-        setTimeout(() => initEdgeMinimize(retry - 1), 1e3);
-      }
-      return;
-    }
-    inited = true;
-    const render2 = BackgroundProject.scripts.render;
-    const edgeIcon = lib.$ui.tooltip(
-      lib.h("div", {
-        className: "edge-minimize-icon",
-        innerHTML: logoSvg,
-        title: "点击展开窗口，或沿边缘拖动"
-      })
-    );
-    container2.append(edgeIcon);
-    enableIconDraggable(edgeIcon, container2);
-    ensureDropZone();
-    (_a = container2.querySelector("header-element")) == null ? void 0 : _a.addEventListener("pointerdown", () => {
-      headerDragging = true;
-    });
-    document.addEventListener("pointermove", (e) => {
-      if (headerDragging)
-        updateDropZone(e.clientX);
-    });
-    document.addEventListener("pointerup", () => {
-      if (headerDragging) {
-        headerDragging = false;
-        hideDropZone();
-        updateEdgeMode();
-      }
-    });
-    document.addEventListener("pointercancel", () => {
-      headerDragging = false;
-      hideDropZone();
-    });
-    render2.onConfigChange("visual", () => updateEdgeMode());
-    render2.onConfigChange("x", () => updateEdgeMode());
-    window.addEventListener("resize", () => updateEdgeMode());
-    updateEdgeMode();
-  }
+// ── [模块] 源码: packages/scripts/src/projects/common.ts ──
   const TAB_WORK_RESULTS_KEY = "common.work-results.results";
+  const MESSAGE_QUESTION_MAX_LENGTH = 100;
+  const MESSAGE_IMAGE_PLACEHOLDER_MAX = 5;
   function formatQuestionForMessage(question) {
     if (!question)
       return question;
-    const re2 = new RegExp(IMAGE_URL_REGEX.source, IMAGE_URL_REGEX.flags);
+    const re = new RegExp(IMAGE_URL_REGEX.source, IMAGE_URL_REGEX.flags);
     const placeholderMap = /* @__PURE__ */ new Map();
     let counter = 0;
-    return question.replace(re2, (url) => {
+    const withPlaceholders = question.replace(re, (url) => {
       let p = placeholderMap.get(url);
       if (!p) {
         counter++;
-        p = `[图片${counter}]`;
+        p = counter <= MESSAGE_IMAGE_PLACEHOLDER_MAX ? `[图片${counter}]` : "[图片]";
         placeholderMap.set(url, p);
       }
       return p;
+    });
+    const normalized = withPlaceholders.replace(/<br\s*\/?>/gi, " ").replace(/\s+/g, " ").trim();
+    const limited = normalized.length > MESSAGE_QUESTION_MAX_LENGTH ? normalized.slice(0, MESSAGE_QUESTION_MAX_LENGTH) + "…" : normalized;
+    return limited.replace(/[&<>"']/g, (ch) => {
+      switch (ch) {
+        case "&":
+          return "&amp;";
+        case "<":
+          return "&lt;";
+        case ">":
+          return "&gt;";
+        case '"':
+          return "&quot;";
+        default:
+          return "&#39;";
+      }
     });
   }
   const CommonEvents = {
@@ -13863,13 +5736,15 @@ ${content}</tr>
       isWorkerWorking: false,
       questionPositionSyncHandler: {
         cx: (index) => {
-          const el = lib.$qsa('[id*="sigleQuestionDiv"], .questionLi')[index];
-          if (el) {
-            window.scrollTo({
-              top: el.getBoundingClientRect().top + window.pageYOffset - 50,
-              behavior: "smooth"
-            });
-          }
+          var _a;
+          (_a = lib.$qsa(".questionLi:not(:has(.readComprehensionQues)),[class*=readingItem]")[index]) == null ? void 0 : _a.scrollIntoView({
+            behavior: "smooth",
+            block: "center"
+          });
+        },
+        "cx-questionnaire": (index) => {
+          var _a;
+          (_a = lib.$qsa(".question-list")[index]) == null ? void 0 : _a.scrollIntoView({ behavior: "smooth", block: "center" });
         },
         "zhs-gxk": (index) => {
           var _a;
@@ -13975,8 +5850,7 @@ ${content}</tr>
               const OCS_TYPE = CommonProject.scripts.settings.cfg.OCS_TYPE;
               const aws = CommonProject.scripts.settings.cfg.answererWrappers || [];
               this.value = aws.length ? aws.length + " 个可用题库（点击进入配置）" : "点击进入配置";
-              const openAnswererModal = (mode) => {
-                var _a, _b;
+              const openAnswererModal = () => {
                 const aw = CommonProject.scripts.settings.cfg.answererWrappers || [];
                 const listContainer = lib.h("div");
                 const renderAnswererList = () => {
@@ -14018,7 +5892,7 @@ ${content}</tr>
                     ]
                   )
                 );
-                const applyAws = async (awsResult, showSuccessModal = true) => {
+                const applyAws = async (awsResult) => {
                   if (awsResult.length === 0) {
                     lib.$modal.alert({ content: "题库配置不能为空，请重新配置。" });
                     return false;
@@ -14032,9 +5906,7 @@ ${content}</tr>
                   }
                   awsResult = result_set;
                   if (JSON.stringify(CommonProject.scripts.settings.cfg.answererWrappers) === JSON.stringify(awsResult)) {
-                    if (showSuccessModal) {
-                      lib.$modal.alert({ content: lib.h("div", ["✅️已应用题库配置，但您新配置的题库似乎没有变化~"]) });
-                    }
+                    lib.$modal.alert({ content: lib.h("div", ["✅️已应用题库配置，但您新配置的题库似乎没有变化~"]) });
                     return true;
                   }
                   if (awsResult.length > 10) {
@@ -14052,24 +5924,22 @@ ${content}</tr>
                   CommonEvents.emitAnswererChanged(awsResult, CommonProject.scripts.settings.cfg.answererWrappers);
                   CommonProject.scripts.settings.cfg.answererWrappers = awsResult;
                   this.value = "当前有" + awsResult.length + "个可用题库";
-                  if (showSuccessModal) {
-                    lib.$modal.confirm({
-                      width: 600,
-                      content: lib.h("div", [
-                        lib.h("div", ["🎉 配置成功，", lib.h("b", " 刷新界面 "), "或者", lib.h("b", " 重新答题 "), "即可生效。"]),
-                        createAnswererWrapperSection(awsResult, "解析到的题库如下所示：", answererListHandlers, false)
-                      ]),
-                      onConfirm: () => {
-                        if (lib.$gm.isInGMContext()) {
-                          top == null ? void 0 : top.document.location.reload();
-                        }
-                      },
-                      ...lib.$gm.isInGMContext() ? {
-                        confirmButtonText: "立即刷新",
-                        cancelButtonText: "稍后刷新"
-                      } : {}
-                    });
-                  }
+                  lib.$modal.confirm({
+                    width: 600,
+                    content: lib.h("div", [
+                      lib.h("div", ["🎉 配置成功，", lib.h("b", " 刷新界面 "), "或者", lib.h("b", " 重新答题 "), "即可生效。"]),
+                      createAnswererWrapperSection(awsResult, "解析到的题库如下所示：", answererListHandlers, false)
+                    ]),
+                    onConfirm: () => {
+                      if (lib.$gm.isInGMContext()) {
+                        top == null ? void 0 : top.document.location.reload();
+                      }
+                    },
+                    ...lib.$gm.isInGMContext() ? {
+                      confirmButtonText: "立即刷新",
+                      cancelButtonText: "稍后刷新"
+                    } : {}
+                  });
                   textarea.value = JSON.stringify(awsResult, null, 4);
                   const connects = lib.$gm.getMetadataFromScriptHead("connect");
                   if (connects.length) {
@@ -14109,131 +5979,6 @@ ${content}</tr>
                   }
                   return true;
                 };
-                const deviceFlowProvider = getAnswererDeviceFlowProvider();
-                const hasOfficialChannel = !!deviceFlowProvider;
-                const officialProviderName = (_a = deviceFlowProvider == null ? void 0 : deviceFlowProvider.name) != null ? _a : "";
-                let officialOrigin = (_b = deviceFlowProvider == null ? void 0 : deviceFlowProvider.issuer) != null ? _b : "";
-                try {
-                  officialOrigin = new URL(officialOrigin).origin;
-                } catch {
-                }
-                const { el: connectStatus, setStatus: setConnectStatus } = createStatusBox();
-                const connectHero = hasOfficialChannel ? createHero({
-                  icon: "🚀",
-                  title: "一键获取题库配置",
-                  subtitle: "打开题库网站核对验证码即可，配置经加密通道自动同步，不在当前页面暴露",
-                  extra: lib.h("span", [
-                    "题库源：",
-                    lib.h("b", officialProviderName),
-                    "　官网：",
-                    lib.h("a", { href: officialOrigin, target: "_blank" }, officialOrigin)
-                  ])
-                }) : void 0;
-                const connectSteps = hasOfficialChannel ? createSteps(["获取验证码并打开题库授权页", "在题库站核对验证码并授权", "自动获取并保存配置"]) : void 0;
-                let setMainBtnLoading = () => void 0;
-                let currentDevice;
-                let deviceTimer;
-                const stopDeviceCountdown = () => {
-                  if (deviceTimer) {
-                    clearInterval(deviceTimer);
-                    deviceTimer = void 0;
-                  }
-                };
-                const deviceCodeText = lib.h("span", { className: "aw-deviceflow-code" });
-                const deviceCountdown = lib.h("span", { className: "aw-deviceflow-countdown" });
-                const devicePanel = deviceFlowProvider ? lib.h("div", { className: "aw-deviceflow-panel", style: { display: "none" } }, [
-                  lib.h("div", { className: "aw-deviceflow-title" }, "请在题库站授权页核对以下验证码："),
-                  lib.h("div", { className: "aw-deviceflow-code-row" }, [
-                    deviceCodeText,
-                    lib.h("button", "复制", (btn) => {
-                      btn.className = "base-style-button-secondary";
-                      btn.onclick = () => {
-                        navigator.clipboard.writeText(deviceCodeText.textContent || "");
-                        lib.$message.success({ content: "验证码已复制" });
-                      };
-                    })
-                  ]),
-                  lib.h("div", { className: "aw-deviceflow-actions" }, [
-                    lib.h("button", "打开题库授权页", (btn) => {
-                      btn.className = "modal-confirm-button";
-                      btn.style.padding = "4px 12px";
-                      btn.onclick = () => {
-                        const url = (currentDevice == null ? void 0 : currentDevice.verification_uri_complete) || (currentDevice == null ? void 0 : currentDevice.verification_uri);
-                        if (url) {
-                          window.open(url, "ocs_answerer_deviceflow", "width=980,height=720");
-                        }
-                      };
-                    }),
-                    deviceCountdown
-                  ])
-                ]) : void 0;
-                const startDeviceCountdown = (expiresInSec) => {
-                  stopDeviceCountdown();
-                  const deadline = Date.now() + expiresInSec * 1e3;
-                  const tick = () => {
-                    const left = Math.max(0, Math.round((deadline - Date.now()) / 1e3));
-                    const mm = String(Math.floor(left / 60)).padStart(2, "0");
-                    const ss = String(left % 60).padStart(2, "0");
-                    deviceCountdown.textContent = `验证码有效期 ${mm}:${ss}`;
-                    if (left <= 0) {
-                      stopDeviceCountdown();
-                    }
-                  };
-                  tick();
-                  deviceTimer = window.setInterval(tick, 1e3);
-                };
-                const runDeviceFlow = async () => {
-                  var _a2;
-                  if (!deviceFlowProvider || !devicePanel)
-                    return;
-                  setMainBtnLoading(true, "获取验证码中 ...");
-                  try {
-                    currentDevice = await requestDeviceCode();
-                    deviceCodeText.textContent = currentDevice.user_code;
-                    devicePanel.style.display = "";
-                    startDeviceCountdown(currentDevice.expires_in);
-                    setConnectStatus("⏳ 请点击「打开题库授权页」，在题库站核对验证码并完成授权…", "info");
-                    const tokens = await pollDeviceToken(currentDevice, {
-                      onPending: (sec) => setConnectStatus(`⏳ 等待授权中（每 ${sec} 秒自动检测）…`, "info"),
-                      isCancelled: () => !(modal2 == null ? void 0 : modal2.isConnected)
-                    });
-                    setConnectStatus("✔ 授权成功，正在获取题库配置…", "info");
-                    const aws2 = await fetchDeviceFlowAnswererConfig(tokens.access_token);
-                    const insecure = findInsecureDeviceFlowConfigs(aws2);
-                    if (insecure.length) {
-                      setConnectStatus(
-                        `⚠️ 题库站下发的配置不符合安全规范（${insecure.join(
-                          "、"
-                        )} 未使用安全请求通道），已拒绝保存，请联系题库站修复。`,
-                        "error"
-                      );
-                      return;
-                    }
-                    select.value = "默认";
-                    textarea.value = JSON.stringify(aws2, null, 4);
-                    const saved = await applyAws(aws2, false);
-                    if (saved) {
-                      devicePanel.style.display = "none";
-                      setConnectStatus("✅ 题库配置已保存，重新答题或刷新界面 即可生效。", "success");
-                    } else {
-                      setConnectStatus("⚠️ 配置未保存，请根据提示处理后重试。", "error");
-                    }
-                  } catch (e) {
-                    setConnectStatus("⚠️ " + ((_a2 = e == null ? void 0 : e.message) != null ? _a2 : "获取题库配置失败"), "error");
-                  } finally {
-                    stopDeviceCountdown();
-                    setMainBtnLoading(false);
-                  }
-                };
-                const connectButton = hasOfficialChannel ? lib.h("button", "点击获取题库配置", (btn) => {
-                  btn.className = "aw-connect-btn" + (aw.length ? "" : " lg");
-                  const defaultLabel = "点击获取题库配置";
-                  setMainBtnLoading = (loading, label) => {
-                    btn.disabled = loading;
-                    btn.innerHTML = loading ? `${loadingSpinSvg}${label != null ? label : "获取中 ..."}` : defaultLabel;
-                  };
-                  btn.onclick = () => runDeviceFlow();
-                }) : void 0;
                 const pasteHelper = lib.h(
                   "div",
                   {
@@ -14272,20 +6017,6 @@ ${content}</tr>
                   ]
                 );
                 const manualNotes = lib.$ui.notes([
-                  ...deviceFlowProvider ? [
-                    [
-                      lib.h("div", { style: { marginBottom: "8px" } }, [
-                        lib.h("button", "🚀 一键获取题库配置", (btn) => {
-                          btn.className = "aw-connect-btn";
-                          btn.title = `${deviceFlowProvider.name}：打开题库网站核对验证码即可，配置经加密通道自动同步，不在当前页面暴露`;
-                          btn.onclick = () => {
-                            modal2 == null ? void 0 : modal2.remove();
-                            openAnswererModal("official");
-                          };
-                        })
-                      ])
-                    ]
-                  ] : [],
                   ...OCS_TYPE === "common" ? [
                     [
                       lib.h(
@@ -14355,8 +6086,8 @@ ${content}</tr>
                               ]),
                               confirmButtonText: "切换至 TikuAdapter 解析器，并识别接口地址",
                               onConfirm() {
-                                var _a2;
-                                const origin = ((_a2 = textarea.value.match(/http:\/\/(.+)\/adapter-service\/search/)) == null ? void 0 : _a2[1]) || "";
+                                var _a;
+                                const origin = ((_a = textarea.value.match(/http:\/\/(.+)\/adapter-service\/search/)) == null ? void 0 : _a[1]) || "";
                                 textarea.value = `http://${origin}/adapter-service/search`;
                                 select.value = "TikuAdapter";
                               }
@@ -14416,69 +6147,8 @@ ${content}</tr>
                     ])
                   ])
                 ]);
-                let modalContent;
-                let modalFooter;
-                if (mode === "official" && hasOfficialChannel && connectHero && connectButton && connectSteps) {
-                  const connectPanel = lib.h("div", [
-                    connectHero,
-                    connectSteps,
-                    ...devicePanel ? [devicePanel] : [],
-                    connectStatus,
-                    listContainer
-                  ]);
-                  const connectFooter = lib.h(
-                    "div",
-                    {
-                      style: {
-                        width: "100%",
-                        position: "relative",
-                        display: "flex",
-                        justifyContent: "center",
-                        alignItems: "center",
-                        flexWrap: "wrap",
-                        gap: "12px",
-                        marginTop: "24px"
-                      }
-                    },
-                    [
-                      ...aw.length ? [
-                        lib.h("button", "清空题库配置", (btn) => {
-                          btn.className = "modal-cancel-button";
-                          btn.style.padding = "2px 8px";
-                          btn.style.fontSize = "12px";
-                          btn.onclick = () => clearAnswererConfig();
-                        }),
-                        lib.h("button", "手动配置题库", (btn) => {
-                          btn.className = "modal-cancel-button";
-                          btn.style.padding = "2px 8px";
-                          btn.style.fontSize = "12px";
-                          btn.style.marginRight = "auto";
-                          btn.title = "手动填写或粘贴题库配置";
-                          btn.onclick = () => {
-                            modal2 == null ? void 0 : modal2.remove();
-                            openAnswererModal("custom");
-                          };
-                        })
-                      ] : [],
-                      lib.h("button", "关闭", (btn) => {
-                        btn.className = "modal-cancel-button";
-                        if (aw.length) {
-                          enlargeFooterButton(btn);
-                        } else {
-                          btn.style.padding = "8px 24px";
-                          btn.style.fontSize = "15px";
-                        }
-                        btn.onclick = () => modal2 == null ? void 0 : modal2.remove();
-                      }),
-                      connectButton
-                    ]
-                  );
-                  modalContent = connectPanel;
-                  modalFooter = connectFooter;
-                } else {
-                  modalContent = lib.h("div", [guideCard, manualNotes, listContainer]);
-                  modalFooter = manualFooter;
-                }
+                const modalContent = lib.h("div", [guideCard, manualNotes, listContainer]);
+                const modalFooter = manualFooter;
                 const modal2 = lib.$modal.prompt({
                   width: 600,
                   maskCloseable: false,
@@ -14500,19 +6170,12 @@ ${content}</tr>
                     originalRemove();
                   };
                 }
-                if (mode === "official" && aw.length === 0 && connectButton) {
-                  setTimeout(() => {
-                    if (modal2 == null ? void 0 : modal2.isConnected) {
-                      connectButton.click();
-                    }
-                  }, 1e3);
-                }
               };
-              this.onclick = () => openAnswererModal("custom");
+              this.onclick = () => openAnswererModal();
             }
           },
           upload: {
-            label: "答案提交方式（提交率）",
+            label: "提交方式（提交率）",
             tag: "select",
             defaultValue: 80,
             options: [
@@ -14632,6 +6295,20 @@ ${content}</tr>
             defaultValue: 120,
             suffixSlot: (_, el) => createConfigResetBtn(el)
           },
+          resourceWaitTimeout: {
+            showIf: "common.settings.advancedSettings",
+            elementClassName: "config-details",
+            label: "资源等待超时（秒）",
+            attrs: {
+              type: "number",
+              min: 5,
+              step: 1,
+              max: 600,
+              title: "答题前等待题目中的图片/视频/音频等资源加载完成的最长时间（秒），超时后退出自动答题；加载失败的资源会自动重试一次，重试仍失败的资源会被跳过。"
+            },
+            defaultValue: 60,
+            suffixSlot: (_, el) => createConfigResetBtn(el)
+          },
           stopSecondWhenFinish: {
             showIf: "common.settings.advancedSettings",
             elementClassName: "config-details",
@@ -14726,12 +6403,13 @@ ${content}</tr>
             separator: "其他",
             label: "系统通知",
             attrs: {
+              style: { width: "180px" },
               title: "允许脚本发送系统通知，只有重要事情发生时会发送系统通知，尽量避免用户受到骚扰（在电脑屏幕右侧显示通知弹窗，例如脚本执行完毕，图形验证码，版本更新等通知）。"
             },
             tag: "select",
             defaultValue: "only-notify",
             suffixSlot: function() {
-              const btn = lib.h("button", { className: "base-style-button-secondary" }, "📢测试通知");
+              const btn = lib.h("button", { className: "base-style-button-secondary" }, "📢测试");
               btn.onclick = () => {
                 this.methods.notificationBySetting("这是一条测试通知");
               };
@@ -14749,7 +6427,7 @@ ${content}</tr>
             defaultValue: true,
             attrs: { type: "checkbox" },
             suffixSlot: function() {
-              const btn = lib.h("button", { className: "base-style-button-secondary" }, "⚙️管理缓存");
+              const btn = lib.h("button", { className: "base-style-button-secondary" }, "⚙️管理");
               btn.onclick = () => {
                 BackgroundProject.scripts.data.methods.showQuestionCaches();
               };
@@ -14970,7 +6648,7 @@ ${content}</tr>
                   }
                 }
               };
-              const render2 = debounce_1$1(async (first) => {
+              const render2 = debounce$1(async (first) => {
                 let results = await CommonProject.scripts.workResults.methods.getResults();
                 if (results == null ? void 0 : results.length) {
                   if (first) {
@@ -15066,6 +6744,7 @@ ${content}</tr>
                     lib.h(SearchInfosElement, {
                       infos: result.searchInfos,
                       question: result.question,
+                      options: result.options,
                       type: result.type
                     })
                   ]);
@@ -15133,7 +6812,7 @@ ${content}</tr>
         oncomplete() {
           document.addEventListener(
             "selectionchange",
-            debounce_1$1(() => {
+            debounce$1(() => {
               var _a;
               if (this.cfg.selectSearch) {
                 const val = ((_a = document.getSelection()) == null ? void 0 : _a.toString()) || "";
@@ -15155,23 +6834,16 @@ ${content}</tr>
             }
             content.replaceChildren(lib.h("span", "搜索中..."));
             if (value) {
-              const t2 = Date.now();
               const { env } = await buildAnswererEnv({
                 title: value,
                 enableImageOptimize: CommonProject.scripts.settings.cfg.imageOptimize
               });
               const infos = await defaultAnswerWrapperHandler(CommonProject.scripts.settings.cfg.answererWrappers, env);
-              const resume = ((Date.now() - t2) / 1e3).toFixed(2);
               content.replaceChildren(
                 lib.h(
                   "div",
                   [
-                    lib.h("hr"),
-                    lib.h(
-                      "div",
-                      { style: { color: "#a1a1a1" } },
-                      `搜索到 ${infos.map((i) => i.results).flat().length} 个结果，共耗时 ${resume} 秒`
-                    ),
+                    lib.h("div", { style: { color: "#a1a1a1", marginBottom: "4px" } }),
                     lib.h(SearchInfosElement, {
                       infos: infos.map((info) => ({
                         results: info.results.map(
@@ -15194,26 +6866,19 @@ ${content}</tr>
               content.replaceChildren(lib.h("span", "题目不能为空！"));
             }
           };
-          const button = lib.h("button", "搜索", (button2) => {
-            button2.className = "base-style-button";
-            button2.style.width = "120px";
-            button2.onclick = () => {
-              search(this.cfg.searchValue);
-            };
-          });
-          const searchContainer = lib.h("div", { style: { textAlign: "end" } }, [button]);
-          panel.body.append(lib.h("div", [content, searchContainer]));
-        }
-      }),
-      edgeMinimize: new lib.Script({
-        name: "边缘最小化图标模式",
-        matches: [["所有页面", /.*/]],
-        hideInPanel: true,
-        onactive() {
-          if (self !== top) {
-            return;
-          }
-          initEdgeMinimize();
+          panel.body.append(
+            lib.h("div", [
+              lib.h("div", { style: { paddingRight: "8px", textAlign: "end", margin: "8px 0px" } }, [
+                lib.$ui.button("搜索", {
+                  style: { width: "120px" },
+                  onclick: () => {
+                    search(this.cfg.searchValue);
+                  }
+                })
+              ]),
+              content
+            ])
+          );
         }
       }),
       hack: new lib.Script({
@@ -15397,6 +7062,7 @@ ${content}</tr>
     }
     return lib.h("div", { className: "alert-info-wrapper" }, [info != null ? info : lib.h("div")]);
   }
+// ── [模块] 源码: packages/scripts/src/utils/zhs.configs.ts ──
   const playbackRate$1 = {
     label: "视频倍速",
     tag: "select",
@@ -15509,6 +7175,7 @@ ${content}</tr>
     workDelay,
     readNotes
   };
+// ── [模块] 源码: packages/scripts/src/utils/config-migrate.ts ──
   const legacyZhsStudyNamespaces = [
     "zhs.gxk.study",
     "zhs.smart.study",
@@ -15550,6 +7217,7 @@ ${content}</tr>
   function migrateIcourseStudyConfigs() {
     migrateNamespace(legacyIcourseStudyNamespaces, icourseStudyNamespace);
   }
+// ── [模块] 源码: packages/scripts/src/utils/study.ts ──
   async function waitForMedia(options) {
     var _a;
     const timeoutMs = (_a = options == null ? void 0 : options.timeout) != null ? _a : 3 * 60 * 1e3;
@@ -15627,6 +7295,7 @@ ${content}</tr>
       }
     });
   }
+// ── [模块] 源码: packages/scripts/src/utils/app.ts ──
   const $playwright = {
     showError: () => {
       const href = "https://docs.ocsjs.com/docs/script-helper";
@@ -15646,6 +7315,7 @@ ${content}</tr>
       lib.$message.error({ content: errorEl.cloneNode(true), duration: 0 });
     }
   };
+// ── [模块] 源码: packages/scripts/src/projects/zhs.ts ──
   const state$5 = {
     study: {
       stop: false,
@@ -15779,7 +7449,7 @@ ${content}</tr>
               const options = lib.$qsa("#playTopic-dialog ul .topic-item");
               if (options.length !== 0) {
                 await waitForCaptcha();
-                $render.moveToEdge();
+                RenderScript.methods.minimizeToEdge();
                 const random = Math.floor(Math.random() * options.length);
                 await lib.$.sleep(1e3);
                 const btn_selector = `#playTopic-dialog .topic .radio ul > li:nth-child(${random + 1})`;
@@ -15949,7 +7619,7 @@ ${content}</tr>
           const options = lib.$qsa(question_box, ".options .option");
           if (options.length !== 0) {
             await waitForCaptcha();
-            $render.moveToEdge();
+            RenderScript.methods.minimizeToEdge();
             const random = Math.floor(Math.random() * options.length);
             await lib.$.sleep(1e3);
             if (remotePage) {
@@ -16411,30 +8081,27 @@ ${content}</tr>
             media.pause();
             const current_handle = processor.getCurrentHandel();
             const percent = parseInt(((_b = (_a2 = current_handle == null ? void 0 : current_handle.querySelector(".progress-num")) == null ? void 0 : _a2.textContent) == null ? void 0 : _b.split("%")[0]) || "");
-            const is_finish = !!(current_handle == null ? void 0 : current_handle.querySelector(".time_icofinish"));
-            if (!this.cfg.restudy) {
-              if (is_finish || Number.isFinite(percent) && percent >= 100) {
-                const { next: next2 } = await new Promise((resolve) => {
-                  const timeout = setTimeout(() => {
-                    modal2 == null ? void 0 : modal2.remove();
-                    resolve({ next: true });
-                  }, 5 * 1e3);
-                  const modal2 = lib.$modal.confirm({
-                    content: "当前视频已播放完毕，重新播放还是智能跳转下一节？",
-                    cancelButtonText: "重新播放",
-                    confirmButtonText: "自动跳转（5s）",
-                    onClose: () => resolve({ next: true }),
-                    onConfirm: () => resolve({ next: true }),
-                    onCancel() {
-                      clearTimeout(timeout);
-                      media.currentTime = 1;
-                      resolve({ next: false });
-                    }
-                  });
+            const completed = !!(current_handle == null ? void 0 : current_handle.querySelector(".time_icofinish")) || percent >= 100;
+            if (completed && !this.cfg.restudy) {
+              const { next: next2 } = await new Promise((resolve) => {
+                const timeout = setTimeout(() => {
+                  modal2 == null ? void 0 : modal2.remove();
+                  resolve({ next: true });
+                }, 5 * 1e3);
+                const modal2 = lib.$modal.confirm({
+                  content: "当前视频已播放完毕，重新播放还是智能跳转下一节？",
+                  cancelButtonText: "重新播放",
+                  confirmButtonText: "自动跳转（5s）",
+                  onClose: () => resolve({ next: true }),
+                  onConfirm: () => resolve({ next: true }),
+                  onCancel() {
+                    clearTimeout(timeout);
+                    resolve({ next: false });
+                  }
                 });
-                if (next2) {
-                  return;
-                }
+              });
+              if (next2) {
+                return;
               }
             }
             await watch$1(
@@ -16443,7 +8110,7 @@ ${content}</tr>
                 volume: this.cfg.volume,
                 playbackRate: this.cfg.playbackRate,
                 definition: this.cfg.definition,
-                targetVideoTime: Number.isFinite(percent) ? media.duration * ((percent - 1) / 100) : void 0
+                targetVideoTime: !completed && percent > 0 ? media.duration * ((percent - 1) / 100) : 0
               },
               {
                 onreplay() {
@@ -16459,7 +8126,7 @@ ${content}</tr>
                 try {
                   $msgwc.info("即将学习：" + processor.getChapterName(item));
                   await lib.$.sleep(3e3);
-                  $render.moveToEdge();
+                  RenderScript.methods.minimizeToEdge();
                   if (remotePage) {
                     if (type === "新共享课") {
                       await remotePage.click(".title-box");
@@ -16535,7 +8202,7 @@ ${content}</tr>
               const isWork2 = location.href.includes("dohomework");
               if (isExam2 || isWork2) {
                 const workInfo = await getWorkInfo(remotePage);
-                $render.moveToEdge();
+                RenderScript.methods.minimizeToEdge();
                 BackgroundProject.scripts.render.methods.normal();
                 BackgroundProject.scripts.render.methods.pin(this);
                 if (this.cfg.readNotes === false) {
@@ -16625,7 +8292,7 @@ ${content}</tr>
               };
               const include_jobs = ["video", "book", "other", "text"];
               const getNextJob = () => {
-                var _a, _b;
+                var _a, _b, _c, _d;
                 const cards = lib.$qsa('[class*="card-container"]');
                 if (cards.some((card) => card.classList.contains("active")) === false) {
                   return cards[0];
@@ -16634,11 +8301,17 @@ ${content}</tr>
                 const start_index = cards.findIndex((c) => c.classList.contains("active")) || 0;
                 for (let index = start_index + 1; index < cards.length; index++) {
                   const card = cards[index];
+                  if (this.cfg.switchMode === "job") {
+                    const section = card.closest(".resources-section");
+                    if ((_b = (_a = section == null ? void 0 : section.querySelector(".resources-detail-title")) == null ? void 0 : _a.textContent) == null ? void 0 : _b.includes("选学")) {
+                      continue;
+                    }
+                  }
                   if (this.cfg.restudy) {
                     target_el = card;
                     break;
                   } else {
-                    if ((_b = (_a = card.querySelector(".finished-icon")) == null ? void 0 : _a.textContent) == null ? void 0 : _b.includes("已完成")) {
+                    if ((_d = (_c = card.querySelector(".finished-icon")) == null ? void 0 : _c.textContent) == null ? void 0 : _d.includes("已完成")) {
                       continue;
                     }
                     target_el = card;
@@ -16817,7 +8490,7 @@ ${content}</tr>
             start: async () => {
               var _a;
               let remotePage;
-              const remote_not_required = remote_not_required_pages.some((domain2) => location.href.includes(domain2));
+              const remote_not_required = remote_not_required_pages.some((domain) => location.href.includes(domain));
               remote_not_required ? await waitForElement(".exam-item") : await waitForElement(".questionContent");
               if (remote_not_required)
                 ;
@@ -16826,7 +8499,7 @@ ${content}</tr>
                 if (!remotePage) {
                   return $playwright.showError();
                 }
-                $render.moveToEdge();
+                RenderScript.methods.minimizeToEdge();
                 lib.$message.warn({ content: "答题完毕之前请勿操作页面！", duration: 0 });
               }
               commonWork({
@@ -17491,29 +9164,42 @@ ${content}</tr>
           const doJob = async () => {
             var _a;
             await waitForCaptcha();
-            const [isTopVideoJob, isIframeVideoJob] = [lib.$qs(".video-js"), lib.$qs("#previewIframe")];
-            if (!isTopVideoJob && !isIframeVideoJob) {
+            const [isTopVideoJob, isIframeJob] = [lib.$qs(".video-js"), lib.$qs('iframe[src*="/online/preview"]')];
+            if (!isTopVideoJob && !isIframeJob) {
               lib.$message.warn("当前章节不支持学习，即将跳转下一节");
               await lib.$.sleep(3e3);
               await next2();
               return;
             }
-            if (isIframeVideoJob) {
-              try {
-                const duration = await waitFor(() => lib.$store.get("hikev2_polymas_video_duration"), {
-                  timeout_seconds: 10,
-                  timeout_message: "等待视频时长信息超时"
-                });
-                await waitFor(() => lib.$store.get("hikev2_polymas_video") === "end", {
-                  timeout_seconds: parseFloat(duration || "3") + 3,
-                  timeout_message: "等待视频播放完成超时"
-                });
-              } catch (e) {
-                lib.$message.warn("视频播放状态等待超时，直接跳转下一节（" + String(e) + "）");
+            if (isIframeJob) {
+              const type2 = await waitFor(() => lib.$store.get("hikev2_polymas_type"), {
+                timeout_seconds: 10,
+                timeout_message: "等待任务时长信息超时"
+              });
+              if (type2 === "media") {
+                try {
+                  const duration = await waitFor(() => lib.$store.get("hikev2_polymas_video_duration"), {
+                    timeout_seconds: 10,
+                    timeout_message: "等待视频时长信息超时"
+                  });
+                  await Promise.race([
+                    lib.$.sleep((parseFloat(duration || "3") + 3) * 1e3),
+                    waitFor(() => lib.$store.get("hikev2_polymas_video") === "end")
+                  ]);
+                  await waitFor(() => lib.$store.get("hikev2_polymas_video") === "end", {
+                    timeout_seconds: 10,
+                    timeout_message: "等待视频播放完成超时"
+                  });
+                } catch (e) {
+                  lib.$message.warn("视频播放状态等待超时，直接跳转下一节（" + String(e) + "）");
+                }
+                await lib.$.sleep(3e3);
+                lib.$message.info("即将自动跳转下一节");
+                (_a = processor.getCurrentHandel()) == null ? void 0 : _a.click();
+              } else {
+                await lib.$.sleep(3e3);
+                lib.$message.info("当前任务无视频任务、即将自动跳转下一节");
               }
-              await lib.$.sleep(3e3);
-              lib.$message.info("即将自动跳转下一节");
-              (_a = processor.getCurrentHandel()) == null ? void 0 : _a.click();
               await lib.$.sleep(3e3);
               await next2();
             } else if (isTopVideoJob) {
@@ -17580,6 +9266,10 @@ ${content}</tr>
         hideInPanel: true,
         matches: [["AI教学中心视频", "/resource/online/preview"]],
         async oncomplete(...args) {
+          const jobs = [".pdf-preview", ".media-preview"];
+          await waitForElement(jobs.join(", "));
+          const [pdf, media] = jobs.map((j) => lib.$qs(j));
+          lib.$store.set("hikev2_polymas_type", pdf ? "pdf" : media ? "media" : "unknown");
           lib.$store.set("hikev2_polymas_video", "");
           lib.$store.set("hikev2_polymas_video_duration", "");
           const changePlaybackRate = async (val) => {
@@ -17605,7 +9295,7 @@ ${content}</tr>
           ZHSProject.scripts.hike_v2.onConfigChange("hikePlaybackRate", async (curr) => {
             changePlaybackRate(curr);
           });
-          waitForMedia().then(async (media) => {
+          waitForMedia().then(async (media2) => {
             await watch$1(
               {
                 switchLine() {
@@ -17618,7 +9308,7 @@ ${content}</tr>
               { ...ZHSProject.scripts.hike_v2.cfg, playbackRate: 1 },
               {
                 onplay() {
-                  lib.$store.set("hikev2_polymas_video_duration", media.duration.toString());
+                  lib.$store.set("hikev2_polymas_video_duration", media2.duration.toString());
                   changePlaybackRate(ZHSProject.scripts.hike_v2.cfg.hikePlaybackRate);
                 },
                 onreplay() {
@@ -17626,6 +9316,7 @@ ${content}</tr>
                 }
               }
             ).catch((e) => $msgwc.error(String(e)));
+            $msgwc.success("视频播放完毕！");
             lib.$store.set("hikev2_polymas_video", "end");
             lib.$store.set("hikev2_polymas_video_duration", "");
           }).catch((e) => {
@@ -17681,7 +9372,6 @@ ${content}</tr>
         },
         async onhistorychanged(type) {
           var _a;
-          lib.$message.info("onhistorychange " + type);
           if (type !== "pushed")
             return;
           migrateZhsWorkConfigs();
@@ -17868,7 +9558,7 @@ ${content}</tr>
     const worker = new OCSWorker({
       root: ".examPaper_subject",
       elements: {
-        title: ".subject_describe > div,.smallStem_describe > div:nth-child(2)",
+        titles: ".subject_describe > div,.smallStem_describe > div:nth-child(2)",
         options: ".subject_node .nodeLab"
       },
       thread: thread != null ? thread : 1,
@@ -17892,7 +9582,7 @@ ${content}</tr>
         optionText: (o) => optionExtract(o).text,
         type(ctx) {
           var _a2, _b2, _c2, _d;
-          const type = (_d = (_c2 = (_b2 = (_a2 = ctx.elements.title[0].parentElement) == null ? void 0 : _a2.parentElement) == null ? void 0 : _b2.querySelector(".subject_type")) == null ? void 0 : _c2.textContent) == null ? void 0 : _d.trim();
+          const type = (_d = (_c2 = (_b2 = (_a2 = ctx.elements.titles[0].parentElement) == null ? void 0 : _a2.parentElement) == null ? void 0 : _b2.querySelector(".subject_type")) == null ? void 0 : _c2.textContent) == null ? void 0 : _d.trim();
           if (type == null ? void 0 : type.includes("单选题")) {
             return "single";
           } else if (type == null ? void 0 : type.includes("多选题")) {
@@ -17978,19 +9668,19 @@ ${content}</tr>
     lib.$message.info({ content: "开始作业" });
     CommonProject.scripts.workResults.methods.init({ dynamic: true });
     const titleTransform = (titles) => {
-      return titles.filter((t2) => t2 == null ? void 0 : t2.innerText).map((t2) => t2 ? extractTextWithImages(t2).text : "").join(",");
+      return titles.filter((t) => t == null ? void 0 : t.innerText).map((t) => t ? extractTextWithImages(t).text : "").join(",");
     };
     const worker = new OCSWorker({
       root: "div:has(> .questionContent)",
       elements: {
-        title: ".questionContent",
+        titles: ".questionContent",
         options: ".optionUl label, .questiontextarea, .ShortAnswer-textarea",
         questionTit: ".questionTit"
       },
       thread: thread != null ? thread : 1,
       answerSeparators: answerSeparators.split(",").map((s) => s.trim()),
       answerer: createCommonAnswerer({
-        titleTransform: (elements2) => titleTransform(elements2.title),
+        titleTransform: (elements2) => titleTransform(elements2.titles),
         answererWrappers,
         period
       }),
@@ -18050,7 +9740,7 @@ ${content}</tr>
     lib.$message.info({ content: "开始作业" });
     CommonProject.scripts.workResults.methods.init({ dynamic: true });
     const titleTransformWithImages = (titles) => {
-      const results = titles.filter((t2) => t2 == null ? void 0 : t2.innerText).map((t2) => t2 ? extractTextWithImages(t2) : { text: "", images: [] });
+      const results = titles.filter((t) => t == null ? void 0 : t.innerText).map((t) => t ? extractTextWithImages(t) : { text: "", images: [] });
       return {
         text: results.map((r) => r.text).join(","),
         images: results.flatMap((r) => r.images)
@@ -18060,13 +9750,13 @@ ${content}</tr>
     const worker = new OCSWorker({
       root: ".questionContent",
       elements: {
-        title: ".questionName .centent-pre",
+        titles: ".questionName .centent-pre",
         options: ".radio-view li.clearfix, .checkbox-views label.el-checkbox, .fillAnswer"
       },
       thread: thread != null ? thread : 1,
       answerSeparators: answerSeparators.split(",").map((s) => s.trim()),
       answerer: createCommonAnswerer({
-        titleTransform: (elements2) => titleTransformWithImages(elements2.title),
+        titleTransform: (elements2) => titleTransformWithImages(elements2.titles),
         optionsTransform: (elements2, ctx) => {
           var _a;
           if (ctx.type === "completion")
@@ -18084,7 +9774,7 @@ ${content}</tr>
         optionText: (o) => extractTextWithImages(o).text,
         type(ctx) {
           var _a, _b, _c;
-          const type = (_c = (_b = (_a = ctx.elements.title[0]) == null ? void 0 : _a.parentElement) == null ? void 0 : _b.querySelector(".letterSortNum")) == null ? void 0 : _c.textContent;
+          const type = (_c = (_b = (_a = ctx.elements.titles[0]) == null ? void 0 : _a.parentElement) == null ? void 0 : _b.querySelector(".letterSortNum")) == null ? void 0 : _c.textContent;
           if (type == null ? void 0 : type.includes("单选题")) {
             return "single";
           } else if (type == null ? void 0 : type.includes("多选题")) {
@@ -18172,7 +9862,7 @@ ${content}</tr>
     lib.$message.info({ content: "开始作业" });
     CommonProject.scripts.workResults.methods.init({ dynamic: true });
     const titleTransformWithImages = (titles) => {
-      const results = titles.filter((t2) => t2 == null ? void 0 : t2.innerText).map((t2) => t2 ? extractTextWithImages(t2) : { text: "", images: [] });
+      const results = titles.map((t) => t ? extractTextWithImages(t) : { text: "", images: [] });
       return {
         text: results.map((r) => r.text).join(","),
         images: results.flatMap((r) => r.images)
@@ -18183,13 +9873,13 @@ ${content}</tr>
       root: ".question-area-content",
       elements: {
         type: "div.flex.items-center.mb-\\[16px\\]",
-        title: "div.flex-1 .mb-\\[32px\\] .text-mainText.font-medium",
+        titles: "div.flex-1 .mb-\\[32px\\] .text-mainText.font-medium",
         options: "label.user-select.group,div.real-editor"
       },
       thread: thread != null ? thread : 1,
       answerSeparators: answerSeparators.split(",").map((s) => s.trim()),
       answerer: createCommonAnswerer({
-        titleTransform: (elements2) => titleTransformWithImages(elements2.title),
+        titleTransform: (elements2) => titleTransformWithImages(elements2.titles),
         optionsTransform: (elements2, ctx) => {
           var _a;
           if (ctx.type === "completion")
@@ -18296,12 +9986,12 @@ ${content}</tr>
       questionPositionSyncHandlerType: "zhs-fusion"
     });
     const titleTransform = (titles) => {
-      return titles.filter((t2) => {
+      return titles.filter((t) => {
         var _a;
-        return !!t2 && (!!((_a = t2.textContent) == null ? void 0 : _a.trim()) || !!t2.querySelector("img,mjx-container"));
-      }).map((t2) => {
+        return !!t && (!!((_a = t.textContent) == null ? void 0 : _a.trim()) || !!t.querySelector("img,mjx-container"));
+      }).map((t) => {
         var _a;
-        const clone2 = t2.cloneNode(true);
+        const clone2 = t.cloneNode(true);
         (_a = clone2.querySelector(".option-index")) == null ? void 0 : _a.remove();
         return extractTextWithImages(clone2).text;
       }).map((text2) => text2.replace(/\s+/g, " ").trim()).filter(Boolean).join(",");
@@ -18316,13 +10006,13 @@ ${content}</tr>
       },
       elements: {
         type: ".quest-type",
-        title: ".quest-title",
+        titles: ".quest-title",
         options: "label"
       },
       thread: thread != null ? thread : 1,
       answerSeparators: answerSeparators.split(",").map((s) => s.trim()),
       answerer: createCommonAnswerer({
-        titleTransform: (elements2) => titleTransform(elements2.title),
+        titleTransform: (elements2) => titleTransform(elements2.titles),
         optionsTransform: (elements2) => {
           var _a;
           return ((_a = elements2.options) != null ? _a : []).filter(Boolean).map((o) => extractTextWithImages(o).text.replace(/\s+/g, " ").trim()).join("\n");
@@ -18395,19 +10085,19 @@ ${content}</tr>
       dynamic: true
     });
     const titleTransform = (titles) => {
-      return titles.filter((t2) => t2 == null ? void 0 : t2.innerText).map((t2) => t2 ? extractTextWithImages(t2).text : "").join(",");
+      return titles.filter((t) => t == null ? void 0 : t.innerText).map((t) => t ? extractTextWithImages(t).text : "").join(",");
     };
     const worker = new OCSWorker({
       root: ".q_main",
       elements: {
         type: ".question_score",
-        title: ".question-topic",
+        titles: ".question-topic",
         options: "label"
       },
       thread: thread != null ? thread : 1,
       answerSeparators: answerSeparators.split(",").map((s) => s.trim()),
       answerer: createCommonAnswerer({
-        titleTransform: (elements2) => titleTransform(elements2.title),
+        titleTransform: (elements2) => titleTransform(elements2.titles),
         answererWrappers,
         period
       }),
@@ -18487,22 +10177,22 @@ ${content}</tr>
       questionPositionSyncHandlerType: "zhs-hike-answer-training"
     });
     const titleTransform = (titles) => {
-      return titles.filter((t2) => {
+      return titles.filter((t) => {
         var _a;
-        return !!t2 && (!!((_a = t2.textContent) == null ? void 0 : _a.trim()) || !!t2.querySelector("img,mjx-container"));
-      }).map((t2) => t2 ? extractTextWithImages(t2).text.replace(/\s+/g, " ").trim() : "").filter(Boolean).join(",");
+        return !!t && (!!((_a = t.textContent) == null ? void 0 : _a.trim()) || !!t.querySelector("img,mjx-container"));
+      }).map((t) => t ? extractTextWithImages(t).text.replace(/\s+/g, " ").trim() : "").filter(Boolean).join(",");
     };
     const worker = new OCSWorker({
       root: ".question-item:not(:has(.stu-score-show))",
       elements: {
         type: ".title-box,.combination-title",
-        title: ".qeustion-content .markdown-latex-container, .combination-content ",
-        options: ".option-item .markdown-latex-container, .vditor-content"
+        titles: ".qeustion-content .markdown-latex-container, .combination-content ",
+        options: ".option-item .markdown-latex-container, .vditor-content, .polymas-editor-container-component"
       },
       thread: thread != null ? thread : 1,
       answerSeparators: answerSeparators.split(",").map((s) => s.trim()),
       answerer: createCommonAnswerer({
-        titleTransform: (elements2) => titleTransform(elements2.title),
+        titleTransform: (elements2) => titleTransform(elements2.titles),
         optionsTransform: (elements2) => {
           var _a;
           return ((_a = elements2.options) != null ? _a : []).filter(Boolean).map((o) => extractTextWithImages(o).text.replace(/\s+/g, " ").trim()).join("\n");
@@ -18522,6 +10212,8 @@ ${content}</tr>
             return "judgement";
           } else if (type == null ? void 0 : type.includes("问答")) {
             return "completion";
+          } else if (type == null ? void 0 : type.includes("填空")) {
+            return "completion";
           } else {
             return void 0;
           }
@@ -18535,9 +10227,20 @@ ${content}</tr>
             }
             await lib.$.sleep(200);
           } else if (type === "completion") {
-            const textarea = option.querySelector(".vditor-reset");
-            if (textarea)
-              textarea.innerHTML = `<p data-block="0">${answer.trim()}</p>`;
+            const tiptap = lib.$qs(option, ".tiptap");
+            const vditor = lib.$qs(option, ".vditor-reset");
+            if (tiptap) {
+              if (remotePage) {
+                await remotePage.click(option);
+                await remotePage["keyboard.type"](answer.trim(), { delay: 10 });
+                tiptap.blur();
+              } else {
+                tiptap.innerHTML = `<p>${answer.trim()}</p>`;
+              }
+              await lib.$.sleep(1e3);
+            } else if (vditor) {
+              vditor.innerHTML = `<p data-block="0">${answer.trim()}</p>`;
+            }
           }
         }
       },
@@ -18586,7 +10289,7 @@ ${content}</tr>
         }
       }, 1e3);
       const val = ((_b = (ZHSProject.scripts["gxk-study"].configs.stopTime.options || []).find(
-        (t2) => t2[0] === stopTime2
+        (t) => t[0] === stopTime2
       )) == null ? void 0 : _b[0]) || "0";
       const date = new Date();
       date.setMinutes(date.getMinutes() + parseFloat(val) * 60);
@@ -18631,6 +10334,7 @@ ${content}</tr>
       content: "检测到当前视频全部播放完毕，如果还有未完成的视频请刷新重试，或者打开复习模式。"
     });
   }
+// ── [模块] 源码: packages/scripts/src/utils/font-decrypt/ref-table.ts ──
   const refTableCache = /* @__PURE__ */ new Map();
   const REVALIDATE_WITH_VALIDATOR_MS = 60 * 60 * 1e3;
   const REVALIDATE_NO_VALIDATOR_MS = 7 * 24 * 60 * 60 * 1e3;
@@ -18798,6 +10502,7 @@ ${content}</tr>
     }
     return cached;
   }
+// ── [模块] 源码: packages/scripts/src/utils/font-decrypt/worker.ts ──
   const WORKER_TIMEOUT = 3e4;
   const WORKER_SOURCE = `
 'use strict';
@@ -19004,6 +10709,7 @@ self.onmessage = function (e) {
       });
     });
   }
+// ── [模块] 源码: packages/scripts/src/utils/font-decrypt/bitmap.ts ──
   const RENDER = 360;
   const SQ = 480;
   const BASELINE = 384;
@@ -19268,6 +10974,7 @@ self.onmessage = function (e) {
     }
     return faces;
   }
+// ── [模块] 源码: packages/scripts/src/utils/font-decrypt/decryptor.ts ──
   class FontDecryptor {
     constructor(fontSource, config2) {
       this.map = {};
@@ -19355,6 +11062,7 @@ self.onmessage = function (e) {
       isBusy: () => timer !== void 0 || running || rescan
     };
   }
+// ── [模块] 源码: packages/scripts/src/projects/cx.ts ──
   const CX_SECRET_REF_TABLE_URL = "https://cdn.ocsjs.com/resources/font/font_ref_cx.bin";
   const HIGHT_PLAYBACK_RATE_WARNS = [
     "⚠️高倍速、夜间、白天大量运行 等情况\n可能导致学习记录清空/回退",
@@ -19400,11 +11108,13 @@ self.onmessage = function (e) {
       "zhihui-yun.com",
       "cqie.cn",
       "ccqmxx.com",
+      "ccqmxx.cn",
       "jxgmxy.com",
       "jnzyjsxy.cn",
       "smjyxy.cn",
       "sslibrary.com",
-      "xuexi365.com"
+      "xuexi365.com",
+      "xatzy.cn"
     ],
     scripts: {
       env: new lib.Script({
@@ -19499,10 +11209,14 @@ self.onmessage = function (e) {
             tag: "select",
             options: [
               ["random", "随机答题"],
-              ["ignore", "忽略"]
+              ["ignore", "忽略"],
+              ["normal", "自动答题（实验性）"]
             ],
             attrs: {
-              title: "视频有时在学习过程中会弹出题目，这个好像并不计算在分数内，所以可以忽略，视频可以正常观看，这里提供几个方法处理题目"
+              title: [
+                "- 随机答题：默认，大部分用户不需要理会视频题目，正常播放视频完成后会自动跳转",
+                "- 自动答题：（实验性）通过全局题库匹配视频内弹题，未匹配或题型不支持时尝试随机答题。当前此功能可能不稳定，如遇到弹题卡住或视频无法继续播放，请切换为随机答题或忽略并手动作答"
+              ].join("\n")
             },
             defaultValue: "random"
           },
@@ -19670,7 +11384,10 @@ self.onmessage = function (e) {
           if (/\/knowledge\/cards/.test(location.href)) {
             const updateMediaState = () => {
               if (top$1.currentMedia) {
-                top$1.currentMedia.playbackRate = parseFloat(this.cfg.playbackRate.toString());
+                const rate = parseFloat(this.cfg.playbackRate.toString());
+                if (rate <= 2 || this.cfg.videoQuizStrategy !== "normal" || !hasVideoSeekRestriction(top$1.currentMedia.ownerDocument)) {
+                  top$1.currentMedia.playbackRate = rate;
+                }
                 top$1.currentMedia.volume = this.cfg.volume;
               }
             };
@@ -19694,7 +11411,7 @@ self.onmessage = function (e) {
         configs: { notes: workNotes$1 },
         async oncomplete() {
           if (location.href.includes("/work/view")) {
-            return lib.$message.info("当前作业已提交、自动答题关闭");
+            return lib.$message.success({ content: "当前作业已完成，脚本将不再运行。", duration: 0 });
           }
           await ensureCxFontDecrypted();
           const isExam2 = /\/exam\/preview/.test(location.href);
@@ -19708,12 +11425,14 @@ self.onmessage = function (e) {
         name: "✍️ 任务列表",
         matches: [
           ["任务列表首页", "/page/active/stuActiveList"],
-          ["随堂练习页面", "/page/quiz/stu/answerQuestion2"]
+          ["随堂练习页面", "/page/quiz/stu/answerQuestion2"],
+          ["随堂练习页面", "page/quiz/stu/answerQuestion"],
+          ["问卷答题", "/page/questionnaire"]
         ],
         namespace: "cx.new.mobilelearn",
         configs: { notes: workNotes$1 },
         async oncomplete() {
-          if (location.href.includes("/page/quiz/stu/answerQuestion2")) {
+          if (location.href.includes("/page/quiz/stu/")) {
             await waitForElement(".left-question-list");
             await $.sleep(1e3);
             await ensureCxFontDecrypted();
@@ -19723,6 +11442,15 @@ self.onmessage = function (e) {
               workerProvider: (opts) => mobilelearn(opts)
             });
             return;
+          } else if (location.href.includes("/page/questionnaire")) {
+            await waitForElement(".question-list");
+            await $.sleep(1e3);
+            await ensureCxFontDecrypted();
+            CORSUtils.pinWorkPanel();
+            commonWork({
+              iframe_control: true,
+              workerProvider: (opts) => questionnaire(opts)
+            });
           }
           CommonEvents.emitWorkerStateChange("close");
         }
@@ -20294,6 +12022,26 @@ self.onmessage = function (e) {
       })
     }
   });
+  function formatCompletionAnswer(answer) {
+    const text2 = answer.trim();
+    const delimiters = [
+      ["$$", "$$"],
+      ["$", "$"],
+      ["\\(", "\\)"],
+      ["\\[", "\\]"]
+    ];
+    const wrapper = delimiters.find(([open, close]) => text2.startsWith(open) && text2.endsWith(close));
+    const formula = wrapper ? text2.slice(wrapper[0].length, -wrapper[1].length).trim() : text2;
+    const fraction = /^([+-]?)\s*\\[dt]?frac\s*\{\s*([+-]?\d+(?:\.\d+)?)\s*\}\s*\{\s*([+-]?\d+(?:\.\d+)?)\s*\}$/.exec(
+      formula
+    );
+    if (!fraction)
+      return answer;
+    const [, sign, numerator, denominator] = fraction;
+    if (sign && /^[+-]/.test(numerator))
+      return answer;
+    return sign + numerator + "/" + denominator;
+  }
   function workOrExam$1(type = "work", {
     answererWrappers,
     period,
@@ -20333,40 +12081,95 @@ self.onmessage = function (e) {
       return { text: text2, images };
     };
     const workOrExamQuestionTitleText = (titles) => workOrExamQuestionTitleTransform(titles).text;
-    const worker = new OCSWorker({
-      root: ".questionLi",
-      elements: {
-        title: (root2) => lib.$qsa(
+    const elements2 = [];
+    lib.$qsa(".questionLi").forEach((root2) => {
+      const questionTypeInput = lib.$qsa(
+        root2,
+        type === "exam" ? 'input[name^="type"]' : 'input[id^="answertype"]'
+      );
+      const questionType = (questionTypeInput ? getQuestionType(parseInt(questionTypeInput[0].value)) : void 0) || "unknown";
+      let titles = [];
+      if (preview_mode) {
+        titles = lib.$qsa(
           root2,
-          !preview_mode ? [".splitS-left .mark_name", ".line_wid_half.fl,.line_wid_half.fr"].join(",") : [
+          [
             ":scope > h3",
-            ":scope > div:not(.stem_answer,.mark_answer)",
+            `:scope > div:not(${[
+              ".stem_answer",
+              ".mark_answer",
+              ".readComprehensionQues",
+              ".clozeTextQues"
+            ].join(", ")})`,
             ":scope > p",
             ".line_wid_half.fl,.line_wid_half.fr"
           ].join(",")
         ).filter((e) => {
           var _a;
           return !!((_a = e.textContent) == null ? void 0 : _a.trim());
-        }),
-        options: ".answerBg .answer_p, .textDIV, .eidtDiv",
-        type: type === "exam" ? 'input[name^="type"]' : 'input[id^="answertype"]',
-        lineAnswerInput: ".line_answer input[name^=answer]",
-        lineSelectBox: ".line_answer_ct .selectBox ",
-        reading: ".reading_answer",
-        filling: ".filling_answer"
-      },
+        });
+      } else {
+        titles = lib.$qsa(root2, [".splitS-left .mark_name", ".line_wid_half.fl,.line_wid_half.fr"].join(",")).filter(
+          (e) => {
+            var _a;
+            return !!((_a = e.textContent) == null ? void 0 : _a.trim());
+          }
+        );
+      }
+      if (questionType === "reader") {
+        const readingItems = lib.$qsa(root2, "[class*=readingItem]");
+        elements2.push(
+          ...readingItems.map((item) => {
+            const readingTypeInput = lib.h("input", { value: item.getAttribute("qtype") || "0" });
+            readingTypeInput.setAttribute("type", "hidden");
+            readingTypeInput.setAttribute("name", "answertype1234");
+            readingTypeInput.setAttribute("value", item.getAttribute("qtype") || "0");
+            return {
+              root: item,
+              type: [readingTypeInput],
+              titles: [...titles, lib.$qs(item, ".reader_answer_tit")],
+              options: lib.$qsa(item, ".stem_answer .answer_p")
+            };
+          })
+        );
+      } else if (questionType === "fill") {
+        elements2.push({
+          root: root2,
+          type: questionTypeInput,
+          titles: [
+            ...titles,
+            ...lib.$qsa(root2, ".filling_answer").map(
+              (option, i) => lib.h(
+                "span",
+                `(${i + 1}) 
+${lib.$qsa(option, ".stem_answer > div[qtype]").map((o) => `${o.innerText || ""}`).filter(Boolean).join(" , ")}`
+              )
+            )
+          ],
+          options: []
+        });
+      } else {
+        elements2.push({
+          root: root2,
+          type: questionTypeInput,
+          titles,
+          options: lib.$qsa(root2, ".answerBg .answer_p, .textDIV, .eidtDiv")
+        });
+      }
+    });
+    const worker = new OCSWorker({
+      elements: elements2,
       thread: thread != null ? thread : 1,
       answerSeparators: answerSeparators.split(",").map((s) => s.trim()),
       answerer: createCommonAnswerer({
-        titleTransform: (elements2, ctx) => {
-          if (elements2.title) {
-            return workOrExamQuestionTitleTransform(elements2.title);
+        titleTransform: (elements22, ctx) => {
+          if (elements22.titles) {
+            return workOrExamQuestionTitleTransform(elements22.titles);
           }
           return "";
         },
-        optionsTransform: (elements2, ctx) => {
+        optionsTransform: (elements22, ctx) => {
           var _a, _b;
-          const typeInput = (_a = elements2.type) == null ? void 0 : _a[0];
+          const typeInput = (_a = elements22.type) == null ? void 0 : _a[0];
           const type2 = (typeInput ? getQuestionType(parseInt(typeInput.value)) : void 0) || "unknown";
           ctx.type = type2;
           if (type2 === "completion")
@@ -20382,16 +12185,18 @@ self.onmessage = function (e) {
       }),
       work: async (ctx) => {
         var _a, _b;
-        const { elements: elements2, searchInfos } = ctx;
+        const { elements: elements22, searchInfos } = ctx;
         const type2 = getQuestionType(
-          parseInt(((_a = elements2.type.find((t2) => {
-            var _a2;
-            return (_a2 = t2.getAttribute("name")) == null ? void 0 : _a2.match(/type\d+/);
-          })) == null ? void 0 : _a.getAttribute("value")) || "-1")
+          parseInt(
+            ((_a = elements22.type.find((t) => {
+              var _a2, _b2;
+              return ((_a2 = t.getAttribute("name")) == null ? void 0 : _a2.match(/answertype\d+/)) || ((_b2 = t.getAttribute("name")) == null ? void 0 : _b2.match(/type\d+/));
+            })) == null ? void 0 : _a.getAttribute("value")) || "-1"
+          )
         );
         if (type2 && (type2 === "completion" || type2 === "multiple" || type2 === "judgement" || type2 === "single")) {
           const resolver = createDefaultQuestionResolver(ctx, (o) => extractTextWithImages(o).text)[type2];
-          return await resolver(searchInfos, elements2.options, async (type3, answer, option) => {
+          return await resolver(searchInfos, elements22.options, async (type3, answer, option) => {
             var _a2, _b2, _c;
             if (type3 === "judgement" || type3 === "single" || type3 === "multiple") {
               if ((option == null ? void 0 : option.parentElement) && lib.$qsa(option.parentElement, '[class*="check_answer"]').length === 0) {
@@ -20399,13 +12204,14 @@ self.onmessage = function (e) {
                 await $.sleep(500);
               }
             } else if (type3 === "completion" && answer.trim()) {
+              const formatted = formatCompletionAnswer(answer);
               const text2 = option == null ? void 0 : option.querySelector("textarea");
               const textareaFrame = option == null ? void 0 : option.querySelector("iframe");
               if (text2) {
-                text2.value = answer;
+                text2.value = formatted;
               }
               if (textareaFrame == null ? void 0 : textareaFrame.contentDocument) {
-                textareaFrame.contentDocument.body.innerHTML = answer;
+                textareaFrame.contentDocument.body.innerHTML = formatted;
               }
               if ((_a2 = option == null ? void 0 : option.parentElement) == null ? void 0 : _a2.parentElement) {
                 (_c = lib.$qs((_b2 = option == null ? void 0 : option.parentElement) == null ? void 0 : _b2.parentElement, "[onclick*=saveQuestion]")) == null ? void 0 : _c.click();
@@ -20414,27 +12220,29 @@ self.onmessage = function (e) {
             }
           });
         } else if (type2 && type2 === "line") {
+          const lineAnswerInput = lib.$qsa(ctx.root, ".line_answer input[name^=answer]");
+          const lineSelectBox = lib.$qsa(ctx.root, ".line_answer_ct .selectBox ");
+          const secondGroupImages = lib.$qsa(ctx.root, ".line_wid_half.fr img").map((img) => img.src);
           for (const answers of searchInfos.map((info) => info.results.map((res) => res.answer))) {
             let ans = answers;
             if (ans.length === 1) {
               ans = splitAnswer(ans[0]);
             }
-            if (ans.filter(Boolean).length !== 0 && elements2.lineAnswerInput && ans.filter(Boolean).length === elements2.lineSelectBox.length) {
-              for (let index = 0; index < elements2.lineSelectBox.length; index++) {
-                const box = elements2.lineSelectBox[index];
-                if (ans[index]) {
-                  (_b = lib.$qs(box, `li[data=${ans[index]}] a`)) == null ? void 0 : _b.click();
+            if (ans.filter(Boolean).length !== 0 && lineAnswerInput && ans.filter(Boolean).length === lineSelectBox.length) {
+              const resolved = ans.map((item) => resolveCxLineAnswer(elements22.titles, secondGroupImages, item));
+              if (resolved.every((item) => !!item)) {
+                for (let index = 0; index < lineSelectBox.length; index++) {
+                  const box = lineSelectBox[index];
+                  (_b = lib.$qs(box, `li[data=${resolved[index]}] a`)) == null ? void 0 : _b.click();
                   await $.sleep(200);
                 }
+                return { finish: true };
               }
-              return { finish: true };
             }
           }
           return { finish: false };
         } else if (type2 && type2 === "fill") {
-          return readerAndFillHandle(searchInfos, elements2.filling);
-        } else if (type2 && type2 === "reader") {
-          return readerAndFillHandle(searchInfos, elements2.reading);
+          return readerAndFillHandle(searchInfos, lib.$qsa(ctx.root, ".filling_answer") || []);
         }
         return { finish: false };
       },
@@ -20500,21 +12308,21 @@ self.onmessage = function (e) {
       return extractTextWithImages(clone2).text;
     }
     const redundanceWords = opts.redundanceWordsText.split("\n").filter(Boolean);
-    const titleTransform = (titles) => titles.filter((t2) => t2 == null ? void 0 : t2.innerText).map(
-      (t2) => t2 ? removeRedundantWords(StringUtils.of(titleText(t2)).nowrap(" ").nospace().toString().trim(), redundanceWords) : ""
+    const titleTransform = (titles) => titles.filter((t) => t == null ? void 0 : t.innerText).map(
+      (t) => t ? removeRedundantWords(StringUtils.of(titleText(t)).nowrap(" ").nospace().toString().trim(), redundanceWords) : ""
     ).join(",");
     const worker = new OCSWorker({
       root: ".question-item",
       elements: {
-        title: ".question-name .html-content-box",
+        titles: ".question-name .html-content-box",
         options: ".option-result"
       },
       thread: (_a = opts.thread) != null ? _a : 1,
       answerSeparators: opts.answerSeparators.split(",").map((s) => s.trim()),
       answerer: createCommonAnswerer({
         titleTransform: (elements2, ctx) => {
-          if (elements2.title) {
-            return titleTransform(elements2.title);
+          if (elements2.titles) {
+            return titleTransform(elements2.titles);
           }
           return "";
         },
@@ -20534,13 +12342,14 @@ self.onmessage = function (e) {
               await $.sleep(500);
             }
           } else if (type === "completion" && answer.trim()) {
+            const formatted = formatCompletionAnswer(answer);
             const text2 = option == null ? void 0 : option.querySelector("textarea");
             const textareaFrame = option == null ? void 0 : option.querySelector("iframe");
             if (text2) {
-              text2.value = answer;
+              text2.value = formatted;
             }
             if (textareaFrame == null ? void 0 : textareaFrame.contentDocument) {
-              textareaFrame.contentDocument.body.innerHTML = answer;
+              textareaFrame.contentDocument.body.innerHTML = formatted;
             }
             if ((_a2 = option == null ? void 0 : option.parentElement) == null ? void 0 : _a2.parentElement) {
               (_c = lib.$qs((_b = option == null ? void 0 : option.parentElement) == null ? void 0 : _b.parentElement, "[onclick*=saveQuestion]")) == null ? void 0 : _c.click();
@@ -20548,6 +12357,88 @@ self.onmessage = function (e) {
             }
           }
         }
+      },
+      async onResultsInit(_curr, _index, res) {
+        await CommonProject.scripts.workResults.methods.fillAll(
+          res.map((r, i) => simplifyWorkResult(r, titleTransform, i))
+        );
+      },
+      async onResultsUpdate(current, index, res) {
+        await CommonProject.scripts.workResults.methods.update(index, simplifyWorkResult(current, titleTransform, index));
+      }
+    });
+    worker.doWork({ enable_debug: BackgroundProject.scripts.dev.cfg.enable_answerer_debug }).then(() => {
+      lib.$message.info({ content: "随堂练习完成，请自行检查后保存或提交。", duration: 0 });
+      worker.emit("done");
+    }).catch((err) => {
+      console.error(err);
+      lib.$message.error("答题程序发生错误 : " + err.message);
+    });
+    return worker;
+  }
+  function questionnaire(opts) {
+    var _a;
+    lib.$message.info(`开始问卷调查`);
+    CommonProject.scripts.workResults.methods.init({
+      questionPositionSyncHandlerType: "cx-questionnaire"
+    });
+    function titleText(el) {
+      const clone2 = el.cloneNode(true);
+      return extractTextWithImages(clone2).text;
+    }
+    const redundanceWords = opts.redundanceWordsText.split("\n").filter(Boolean);
+    const titleTransform = (titles) => titles.filter((t) => t == null ? void 0 : t.innerText).map(
+      (t) => t ? removeRedundantWords(StringUtils.of(titleText(t)).nowrap(" ").nospace().toString().trim(), redundanceWords) : ""
+    ).join(",");
+    const worker = new OCSWorker({
+      root: ".question-item",
+      elements: {
+        titles: ".topic-txt",
+        options: ".optionContent, .textarea-box"
+      },
+      thread: (_a = opts.thread) != null ? _a : 1,
+      answerSeparators: opts.answerSeparators.split(",").map((s) => s.trim()),
+      answerer: createCommonAnswerer({
+        titleTransform: (elements2, ctx) => {
+          if (elements2.titles) {
+            return titleTransform(elements2.titles);
+          }
+          return "";
+        },
+        answererWrappers: opts.answererWrappers,
+        period: opts.period
+      }),
+      async work(ctx) {
+        const { elements: elements2, searchInfos } = ctx;
+        const typeInput = lib.$qs(ctx.root, ".que-type");
+        const type = getQuestionType(parseInt((typeInput == null ? void 0 : typeInput.getAttribute("value")) || "0"));
+        if (type && (type === "completion" || type === "multiple" || type === "judgement" || type === "single")) {
+          const resolver = createDefaultQuestionResolver(ctx, (o) => extractTextWithImages(o).text)[type];
+          return await resolver(searchInfos, elements2.options, async (type2, answer, option) => {
+            var _a2, _b, _c, _d;
+            if (type2 === "judgement" || type2 === "single" || type2 === "multiple") {
+              if ((option == null ? void 0 : option.parentElement) && !((_a2 = lib.$qs(option.parentElement, 'input[name*="answer"]')) == null ? void 0 : _a2.checked)) {
+                option.click();
+                await $.sleep(500);
+              }
+            } else if (type2 === "completion" && answer.trim()) {
+              const formatted = formatCompletionAnswer(answer);
+              const text2 = option == null ? void 0 : option.querySelector("textarea");
+              const textareaFrame = option == null ? void 0 : option.querySelector("iframe");
+              if (text2) {
+                text2.value = formatted;
+              }
+              if (textareaFrame == null ? void 0 : textareaFrame.contentDocument) {
+                textareaFrame.contentDocument.body.innerHTML = formatted;
+              }
+              if ((_b = option == null ? void 0 : option.parentElement) == null ? void 0 : _b.parentElement) {
+                (_d = lib.$qs((_c = option == null ? void 0 : option.parentElement) == null ? void 0 : _c.parentElement, "[onclick*=saveQuestion]")) == null ? void 0 : _d.click();
+                await $.sleep(500);
+              }
+            }
+          });
+        }
+        return { finish: false };
       },
       async onResultsInit(_curr, _index, res) {
         await CommonProject.scripts.workResults.methods.fillAll(
@@ -20582,7 +12473,7 @@ self.onmessage = function (e) {
         if (fonts.length === 0) {
           return void 0;
         }
-        const t2 = Date.now();
+        const t = Date.now();
         try {
           const { map, details } = await crackFont(fontBuffer, collectChars(fonts), {
             refTableUrl: CX_SECRET_REF_TABLE_URL,
@@ -20594,7 +12485,7 @@ self.onmessage = function (e) {
             $console.warn(msg);
             console.log(msg, lowMargin);
           }
-          $console.info("文字解密完成，耗时 " + ((Date.now() - t2) / 1e3).toFixed(1) + " 秒");
+          $console.info("文字解密完成，耗时 " + ((Date.now() - t) / 1e3).toFixed(1) + " 秒");
           return map;
         } catch (err) {
           cxFontCrackFailed = true;
@@ -20629,6 +12520,7 @@ self.onmessage = function (e) {
       return ((top$1 == null ? void 0 : top$1.document) ? lib.$qsa(top$1.document, ".catalog_points_sa,.catalog_points_er") : []).length !== 0;
     },
     async isStuckInBreakingMode() {
+      const BREAKING_RETRY_COUNT = 3;
       if (this.isInSpecialMode()) {
         const chapter = (top$1 == null ? void 0 : top$1.document) ? lib.$qs(top$1.document, ".posCatalog_active") : void 0;
         if (chapter) {
@@ -20636,12 +12528,13 @@ self.onmessage = function (e) {
           if (id) {
             const counter = await lib.$store.getTab("chapter_counter") || /* @__PURE__ */ Object.create({});
             let count2 = Reflect.get(counter, id);
-            count2 = count2 ? count2 + 1 : 1;
-            Reflect.set(counter, id, count2);
+            count2 = count2 || 1;
             let res = false;
-            if (count2 >= 3) {
+            if (count2 >= BREAKING_RETRY_COUNT) {
               Reflect.set(counter, id, 1);
               res = true;
+            } else {
+              Reflect.set(counter, id, count2 + 1);
             }
             await lib.$store.setTab("chapter_counter", counter);
             return res;
@@ -20768,8 +12661,8 @@ self.onmessage = function (e) {
             if (vjs.videoJsResolutionSwitcher) {
               vjs.on("resolutionchange", function() {
                 const cr = vjs.currentResolution();
-                const re2 = cr.sources ? cr.sources[0].res : false;
-                Ext.setCookie("resolution", re2);
+                const re = cr.sources ? cr.sources[0].res : false;
+                Ext.setCookie("resolution", re);
               });
             }
             if (vjs.videoJsPlayLine) {
@@ -20835,12 +12728,18 @@ self.onmessage = function (e) {
           "1.👉 手动完成章节测试，然后手动点击下一章",
           "2.🌐 题库方面： 尽量开启带有AI搜题功能的题库",
           "3.⚙️ 设置推荐：",
-          lib.$ui.notes([" 全局设置-提交率：强制提交", " 全局设置-随机答题：开启", " 全局设置-随机填空：开启"])
-        ]),
+          lib.$ui.notes([
+            " 学习设置-倍速：1x",
+            " 全局设置-提交率：强制提交",
+            " 全局设置-随机答题：开启",
+            " 全局设置-随机填空：开启"
+          ])
+        ]).outerHTML,
         maskCloseable: true,
         cancelButtonText: "我自己设置",
         confirmButtonText: "自动应用推荐的设置",
         onConfirm() {
+          CXProject.scripts.study.cfg.playbackRate = 1;
           CommonProject.scripts.settings.cfg.upload = "force";
           CommonProject.scripts.settings.cfg["randomWork-choice"] = true;
           CommonProject.scripts.settings.cfg["randomWork-complete"] = true;
@@ -21077,6 +12976,172 @@ self.onmessage = function (e) {
       }
     }
   }
+  function getVideoQuizSubmit(doc) {
+    var _a;
+    const submit = doc.querySelector("#video .ans-videoquiz #videoquiz-submit");
+    if ((submit == null ? void 0 : submit.getClientRects().length) && ((_a = submit.ownerDocument.defaultView) == null ? void 0 : _a.getComputedStyle(submit).visibility) === "visible") {
+      return submit;
+    }
+    return void 0;
+  }
+  function getVideoQuizContinue(doc) {
+    var _a;
+    const continueBtn = doc.querySelector("#video .ans-videoquiz #videoquiz-continue");
+    if ((continueBtn == null ? void 0 : continueBtn.getClientRects().length) && ((_a = continueBtn.ownerDocument.defaultView) == null ? void 0 : _a.getComputedStyle(continueBtn).visibility) === "visible") {
+      return continueBtn;
+    }
+    return void 0;
+  }
+  async function answerVideoQuiz(submit, handled, isCurrent) {
+    var _a, _b;
+    const root2 = submit.closest(".ans-videoquiz");
+    if (!root2)
+      return;
+    const options = lib.$qsa(root2, ".ans-videoquiz-opt label");
+    const inputs = options.map((option) => option.control);
+    const inputType = (_b = (_a = inputs[0]) == null ? void 0 : _a.getAttribute("type")) == null ? void 0 : _b.toLowerCase();
+    const titleElement = root2.querySelector(".tkItem_title");
+    let title;
+    if (titleElement) {
+      title = extractTextWithImages(titleElement);
+    } else {
+      const titleNode = root2.cloneNode(true);
+      titleNode.querySelectorAll(".tkTopic_title, .tkTopic_oper, .ans-videoquiz-opt, button, input").forEach((node) => node.remove());
+      title = extractTextWithImages(titleNode);
+    }
+    const optionContents = options.map((option) => extractTextWithImages(option));
+    const optionTexts = optionContents.map(({ text: text2 }) => text2);
+    const key = JSON.stringify([title.text, optionTexts]);
+    if (handled.has(key))
+      return;
+    const randomOption = (choices) => choices[Math.floor(Math.random() * choices.length)];
+    const submitAvailable = () => isCurrent() && !submit.matches(':disabled, [aria-disabled="true"]');
+    const answerRandomly = () => {
+      var _a2;
+      if (!submitAvailable())
+        return;
+      const choices = options.filter(
+        (option2, index) => {
+          var _a3;
+          return option2.isConnected && option2.getClientRects().length && !option2.matches('[aria-disabled="true"]') && !((_a3 = inputs[index]) == null ? void 0 : _a3.matches(':disabled, [aria-disabled="true"]'));
+        }
+      );
+      const option = randomOption(choices);
+      if (!option) {
+        lib.$message.warn("当前视频题没有可随机选择的选项，请手动作答。");
+        return;
+      }
+      if (!((_a2 = option.control) == null ? void 0 : _a2.checked))
+        option.click();
+      if (submitAvailable())
+        submit.click();
+    };
+    if (!title.text || options.length < 2 || new Set(optionTexts).size !== options.length || inputType !== "radio" && inputType !== "checkbox" || !inputs.every(
+      (input) => (input == null ? void 0 : input.tagName) === "INPUT" && input.type === inputType && !input.disabled
+    )) {
+      handled.add(key);
+      answerRandomly();
+      return;
+    }
+    const { answererWrappers, period, answerSeparators } = CommonProject.scripts.settings.methods.getWorkOptions();
+    if (!answererWrappers.length) {
+      handled.add(key);
+      answerRandomly();
+      return;
+    }
+    const type = inputType === "checkbox" ? "multiple" : "single";
+    const ctx = {
+      root: root2,
+      elements: { options },
+      searchInfos: [],
+      type,
+      answerSeparators: answerSeparators.split(",").map((separator) => separator.trim())
+    };
+    const answerer = createCommonAnswerer({
+      titleTransform: () => title,
+      optionsTransform: () => ({
+        text: optionTexts.join("\n"),
+        images: optionContents.flatMap(({ images }) => images)
+      }),
+      answererWrappers,
+      period
+    });
+    const originalSelection = inputs.map((input) => input.checked);
+    ctx.searchInfos = await answerer(ctx.elements, ctx);
+    handled.add(key);
+    if (!isCurrent())
+      return;
+    const selected = /* @__PURE__ */ new Set();
+    const result = await createDefaultQuestionResolver(ctx, (_, index) => optionTexts[index])[type](
+      ctx.searchInfos,
+      options,
+      (_, __, option) => {
+        selected.add(option);
+      }
+    );
+    if (!isCurrent())
+      return;
+    if (inputs.some(
+      (input, index) => !input.isConnected || input.disabled || options[index].control !== input || input.checked !== originalSelection[index]
+    ))
+      return;
+    if (!result.finish || !selected.size) {
+      selected.clear();
+      selected.add(randomOption(options));
+    }
+    options.forEach((option, index) => {
+      if (inputs[index].checked !== selected.has(option) && (type === "multiple" || selected.has(option)))
+        option.click();
+    });
+    if (submitAvailable() && inputs.every((input, index) => input.isConnected && input.checked === selected.has(options[index]))) {
+      submit.click();
+      await handleVideoQuizResult(submit);
+    }
+  }
+  async function handleVideoQuizResult(submit) {
+    const doc = submit.ownerDocument;
+    const root2 = submit.closest(".ans-videoquiz");
+    const isAlive = () => (root2 != null ? root2 : submit).isConnected;
+    const visible = (id) => {
+      var _a;
+      const el = doc.getElementById(id);
+      return !!el && el.getClientRects().length > 0 && ((_a = el.ownerDocument.defaultView) == null ? void 0 : _a.getComputedStyle(el).visibility) === "visible";
+    };
+    const deadline = Date.now() + 1e4;
+    let state2 = "";
+    while (Date.now() < deadline && isAlive()) {
+      if (visible("spanNotBack")) {
+        state2 = "notBack";
+        break;
+      }
+      if (visible("spanNot")) {
+        state2 = "not";
+        break;
+      }
+      if (visible("spanHas")) {
+        state2 = "has";
+        break;
+      }
+      await $.sleep(500);
+    }
+    if (state2 === "has") {
+      $msgwc.success("视频题回答正确");
+    } else if (state2 === "not") {
+      $msgwc.warn("视频题回答错误");
+    } else if (state2 === "notBack") {
+      $msgwc.warn("视频题回答错误，平台要求回看后重试，请手动观看对应片段。");
+    }
+    const continueBtn = doc.getElementById("videoquiz-continue");
+    if (isAlive() && continueBtn && visible("videoquiz-continue")) {
+      continueBtn.click();
+      await $.sleep(1e3);
+    }
+  }
+  function hasVideoSeekRestriction(doc) {
+    var _a;
+    const tip = doc.querySelector(".toolTipBox1");
+    return !!((_a = tip == null ? void 0 : tip.textContent) == null ? void 0 : _a.includes("未完成任务点前无法拖动或定位进度"));
+  }
   const JobRunner = {
     async media(setting, doc) {
       const { playbackRate: playbackRate2 = 1, volume: volume2 = 0 } = setting;
@@ -21086,6 +13151,16 @@ self.onmessage = function (e) {
         $console.error("视频检测不到，请尝试刷新或者手动切换下一章。");
         return;
       }
+      const seekRestricted = setting.videoQuizStrategy === "normal" && hasVideoSeekRestriction(doc);
+      if (seekRestricted && playbackRate2 > 2) {
+        $msgwc.warn(
+          "检测到该视频教师已设置限制：未完成任务点前无法拖动或定位进度。超过 2 倍速会被判定为拖动进度并重置进度，本次播放将跳过倍速设置。"
+        );
+      }
+      const applyPlaybackRate = () => {
+        if (!seekRestricted || playbackRate2 <= 2)
+          media.playbackRate = playbackRate2;
+      };
       state$4.study.videojs = videojs;
       top$1.currentMedia = media;
       fixedVideoProgress();
@@ -21115,26 +13190,63 @@ self.onmessage = function (e) {
         };
         loop();
       }
+      let quizInterval;
+      let active = true;
+      let searching = false;
+      const handled = /* @__PURE__ */ new Set();
+      if (setting.videoQuizStrategy === "normal") {
+        quizInterval = setInterval(async () => {
+          const submit = getVideoQuizSubmit(doc);
+          if (!active || !media.isConnected || searching)
+            return;
+          if (!submit) {
+            const continueBtn = getVideoQuizContinue(doc);
+            if (continueBtn) {
+              continueBtn.click();
+              $msgwc.info("检测到已作答的视频题弹窗，已自动点击“继续学习”。");
+            }
+            return;
+          }
+          if (submit.matches(':disabled, [aria-disabled="true"]'))
+            return;
+          const isCurrent = () => active && media.isConnected && getVideoQuizSubmit(doc) === submit;
+          searching = true;
+          try {
+            await answerVideoQuiz(submit, handled, isCurrent);
+          } catch {
+            if (isCurrent())
+              lib.$message.warn("视频题搜题失败，请手动作答。");
+          } finally {
+            searching = false;
+          }
+        }, 1e3);
+      }
       return new Promise((resolve, reject) => {
         const reloadInterval = setInterval(() => {
           const errorDiv = lib.$qs(doc, ".vjs-modal-dialog-content");
           if (["视频文件损坏", "网络错误导致视频下载中途失败", "视频因格式不支持", "网络的问题无法加载"].some(
             (s) => errorDiv == null ? void 0 : errorDiv.innerText.includes(s)
           )) {
-            $console.error("检测到视频加载失败，即将跳过视频。");
-            lib.$message.error("检测到视频加载失败，即将跳过视频。");
-            setTimeout(resolve, 3e3);
+            $msgwc.error("检测到视频加载失败，即将跳过视频。");
+            setTimeout(() => {
+              clearInterval(reloadInterval);
+              resolve();
+            }, 3e3);
           }
         }, 3e3);
         const playFunction = async () => {
+          if (setting.videoQuizStrategy === "normal" && getVideoQuizSubmit(doc))
+            return;
           if (hasFaceRecognition())
             await waitForFaceRecognition();
           if (hasNewFaceRecognition())
             await waitForNewFaceRecognition();
           if (media.ended === false) {
             await $.sleep(1e3);
+            if (setting.videoQuizStrategy === "normal" && getVideoQuizSubmit(doc))
+              return;
             media.play();
-            media.playbackRate = playbackRate2;
+            applyPlaybackRate();
           }
         };
         media.addEventListener("pause", playFunction);
@@ -21149,9 +13261,12 @@ self.onmessage = function (e) {
         media.currentTime = 0;
         setTimeout(() => {
           playMedia(() => media.play()).then(() => {
-            media.playbackRate = playbackRate2;
+            applyPlaybackRate();
           }).catch(reject);
         }, 200);
+      }).finally(() => {
+        active = false;
+        clearInterval(quizInterval);
       });
     },
     async read(win) {
@@ -21187,57 +13302,111 @@ self.onmessage = function (e) {
       const visual_state = BackgroundProject.scripts.render.cfg.visual;
       const frameWindow = frame.contentWindow;
       await ensureCxFontDecrypted(frameWindow.document);
+      const resourceWaitTimeout = (CommonProject.scripts.settings.cfg.resourceWaitTimeout || 60) * 1e3;
+      const resourceCount = countQuestionResources(frameWindow.document);
+      if (resourceCount > 2) {
+        $msgwc.info({
+          content: `检测到 ${resourceCount} 个文件资源，正在等待加载（最长 ${resourceWaitTimeout / 1e3} 秒）...`,
+          duration: 5
+        });
+      }
+      try {
+        await waitForQuestionResources(frameWindow.document, resourceWaitTimeout);
+      } catch (err) {
+        const msg = String(err instanceof Error ? err.message : err) + "，已退出自动答题，请检查网络后重试。";
+        $console.error(msg);
+        lib.$message.error({ content: msg, duration: 0 });
+        return;
+      }
       CommonEvents.emitWorkerStateChange("start");
-      const { TiMu } = domSearchAll({ TiMu: ".TiMu" }, frameWindow.document);
       CORSUtils.panelNormal();
       CommonProject.scripts.workResults.methods.init();
       CORSUtils.pinWorkPanel();
       const chapterTestTaskQuestionTitleTransform = (titles) => {
         const images = [];
         const removed = removeRedundantWords(
-          titles.map((t2) => {
-            if (!t2)
+          titles.map((t) => {
+            if (!t)
               return "";
-            const commonEl = t2.cloneNode(true);
+            const commonEl = t.cloneNode(true);
+            commonEl.querySelectorAll("iframe.ans-insertaudio-module").forEach((el) => {
+              el.textContent += `[audio](${el.src || el.getAttribute("src")})`;
+            });
+            commonEl.querySelectorAll("iframe.attach-iframe").forEach((el) => {
+              const objectId = el.getAttribute("objectid");
+              const filename = el.getAttribute("filename");
+              el.textContent += `[${el.getAttribute("filetype")}](${location.origin}/mooc-ans/ueditorupload/read?objectId=${objectId}&fileOriName=${filename})`;
+            });
             commonEl.querySelectorAll(".drag-blank-fill").forEach((el) => {
               el.textContent += "_____";
             });
             const extracted = extractTextWithImages(commonEl);
             images.push(...extracted.images);
             return extracted.text;
-          }).join(","),
+          }).join("\n"),
           redundanceWordsText.split("\n")
         );
         const text2 = removed.trim().replace(/^\d+[。、.]/, "").replace(/（\d+\.\d+分）/, "").replace(/\(..题, \d+?分\)/, "").replace(/\(..题, \d+\.\d+分\)/, "").replace(/[[(【（](..题|名词解释|完形填空|阅读理解)[\])】）]/, "").trim();
         return { text: text2, images };
       };
       const chapterTestTaskQuestionTitleText = (titles) => chapterTestTaskQuestionTitleTransform(titles).text;
+      const elements2 = [];
+      lib.$qsa(frameWindow.document, ".TiMu").forEach((root2) => {
+        var _a, _b, _c;
+        const title = lib.$qs(root2, ".Zy_TItle .clearfix");
+        const type = getQuestionType(parseInt(((_a = lib.$qs(root2, 'input[id^="answertype"]')) == null ? void 0 : _a.value) || "0")) || "unknown";
+        const completion_selectors = [];
+        if (lib.$qs(root2, ".blankItemDiv")) {
+          completion_selectors.push("ul .InpDIV");
+        } else {
+          completion_selectors.push(...["ul li textarea", "ul textarea"]);
+        }
+        if (type === "reader") {
+          lib.$qsa(root2, ".readCompreHensionItem").forEach((item) => {
+            const options = lib.$qsa(item, ["ul li .after", ...completion_selectors, "ul li label:not(.before)"].join(", "));
+            const typeInputs = lib.$qsa(item, 'input[name="readCompreHension-childType"]');
+            elements2.push({
+              root: root2,
+              titles: [title, lib.$qs(item, "div")],
+              options,
+              type: typeInputs
+            });
+          });
+        } else {
+          const options = lib.$qsa(root2, ["ul li .after", ...completion_selectors, "ul li label:not(.before)"].join(", "));
+          const typeInputs = lib.$qsa(root2, 'input[id^="answertype"]');
+          elements2.push({
+            root: root2,
+            titles: [
+              title,
+              ...type === "line" ? [
+                lib.h("div", { innerText: (_b = lib.$qs(root2, ".firstUlList")) == null ? void 0 : _b.innerText }),
+                lib.h("div", { innerText: (_c = lib.$qs(root2, ".secondUlList")) == null ? void 0 : _c.innerText })
+              ] : type === "common_options" ? [
+                lib.$qs(root2, ".commonTm ul.mark_letter")
+              ] : type === "sort" ? [
+                lib.$qs(root2, ".sortQuesOption")
+              ] : []
+            ],
+            options,
+            type: typeInputs
+          });
+        }
+      });
       const worker = new OCSWorker({
-        root: TiMu,
-        elements: {
-          title: [
-            (root2) => lib.$qs(root2, ".Zy_TItle .clearfix"),
-            (root2) => lib.$qs(root2, ".firstUlList"),
-            (root2) => lib.$qs(root2, ".secondUlList"),
-            (root2) => lib.$qs(root2, ".commonTm ul.mark_letter")
-          ],
-          options: "ul li .after,ul li textarea,ul textarea,ul li label:not(.before)",
-          type: 'input[id^="answertype"]',
-          lineSelectBox: ".thirdUlList .dept_select",
-          commonOptionsSelectBoxs: ".commonTm .B-answerCon"
-        },
+        elements: elements2,
         thread: thread != null ? thread : 1,
         answerSeparators: answerSeparators.split(",").map((s) => s.trim()),
         answerer: createCommonAnswerer({
-          titleTransform: (elements2, ctx) => chapterTestTaskQuestionTitleTransform(elements2.title),
-          optionsTransform: (elements2, ctx) => {
-            var _a, _b;
-            const typeInput = (_a = elements2.type) == null ? void 0 : _a[0];
+          titleTransform: (elements22, ctx) => chapterTestTaskQuestionTitleTransform(elements22.titles),
+          optionsTransform: (elements22, ctx) => {
+            var _a;
+            const typeInput = elements22.type[0];
             const type = (typeInput ? getQuestionType(parseInt(typeInput.value)) : void 0) || "unknown";
             ctx.type = type;
             if (type === "completion")
               return "";
-            const optResults = ((_b = ctx.elements.options) != null ? _b : []).filter(Boolean).map((o) => extractTextWithImages(o));
+            const optResults = ((_a = ctx.elements.options) != null ? _a : []).filter(Boolean).map((o) => extractTextWithImages(o));
             return { text: optResults.map((r) => r.text).join("\n"), images: optResults.flatMap((r) => r.images) };
           },
           answererWrappers,
@@ -21245,36 +13414,43 @@ self.onmessage = function (e) {
         }),
         work: async (ctx) => {
           var _a;
-          const { elements: elements2, searchInfos } = ctx;
-          const typeInput = elements2.type[0];
+          const { elements: elements22, searchInfos } = ctx;
+          const typeInput = elements22.type[0];
           const type = typeInput ? getQuestionType(parseInt(typeInput.value)) : void 0;
           if (type && (type === "completion" || type === "multiple" || type === "judgement" || type === "single")) {
             const resolver = createDefaultQuestionResolver(ctx, (o) => extractTextWithImages(o).text)[type];
             const handler = (type2, answer, option, ctx2) => {
-              var _a2, _b, _c, _d, _e, _f, _g;
+              var _a2, _b, _c, _d, _e, _f, _g, _h, _i;
               if (type2 === "judgement" || type2 === "single" || type2 === "multiple") {
-                const checked = ((_b = (_a2 = option == null ? void 0 : option.parentElement) == null ? void 0 : _a2.querySelector("label input")) == null ? void 0 : _b.getAttribute("checked")) === "checked" || ((_c = option == null ? void 0 : option.parentElement) == null ? void 0 : _c.getAttribute("aria-checked")) === "true";
+                const checked = ((_b = (_a2 = option == null ? void 0 : option.parentElement) == null ? void 0 : _a2.querySelector("label input")) == null ? void 0 : _b.getAttribute("checked")) === "checked" || ((_c = option == null ? void 0 : option.parentElement) == null ? void 0 : _c.getAttribute("aria-checked")) === "true" || !!((_d = option == null ? void 0 : option.parentElement) == null ? void 0 : _d.querySelector(".check_answer"));
                 if (checked)
                   ;
                 else {
                   option == null ? void 0 : option.click();
                 }
               } else if (type2 === "completion" && answer.trim()) {
-                const text2 = (_d = option == null ? void 0 : option.parentElement) == null ? void 0 : _d.querySelector("textarea");
-                const textareaFrame = (_e = option == null ? void 0 : option.parentElement) == null ? void 0 : _e.querySelector("iframe");
+                const formatted = formatCompletionAnswer(answer);
+                const text2 = (_e = option == null ? void 0 : option.parentElement) == null ? void 0 : _e.querySelector("textarea");
+                const textareaFrame = (_f = option == null ? void 0 : option.parentElement) == null ? void 0 : _f.querySelector("iframe");
+                const InpDIV = (_g = option == null ? void 0 : option.parentElement) == null ? void 0 : _g.querySelector(".InpDIV");
                 if (text2) {
-                  text2.value = answer;
+                  text2.value = formatted;
                 }
                 if (textareaFrame == null ? void 0 : textareaFrame.contentDocument) {
-                  textareaFrame.contentDocument.body.innerHTML = answer;
+                  textareaFrame.contentDocument.body.innerHTML = formatted;
                 }
-                if ((_f = option == null ? void 0 : option.parentElement) == null ? void 0 : _f.parentElement) {
-                  (_g = lib.$qs(option.parentElement.parentElement, "[onclick*=saveQuestion]")) == null ? void 0 : _g.click();
+                if (InpDIV) {
+                  InpDIV.innerHTML = answer;
+                }
+                if ((_h = option == null ? void 0 : option.parentElement) == null ? void 0 : _h.parentElement) {
+                  (_i = lib.$qs(option.parentElement.parentElement, "[onclick*=saveQuestion]")) == null ? void 0 : _i.click();
                 }
               }
             };
-            return await resolver(searchInfos, elements2.options, handler);
+            return await resolver(searchInfos, elements22.options, handler);
           } else if (type && type === "line") {
+            const lineSelectBox = lib.$qsa(ctx.root, ".thirdUlList .dept_select");
+            const secondGroupImages = lib.$qsa(ctx.root, ".secondUlList img").map((img) => img.src);
             const select = (el, opt_val) => {
               const selected = el.querySelector(`option[selected]`);
               const opt = el.querySelector(`option[value="${opt_val}"]`);
@@ -21286,30 +13462,33 @@ self.onmessage = function (e) {
             for (const answers of searchInfos.map((info) => info.results.map((res) => res.answer))) {
               for (const ans of answers) {
                 const splited_ans = splitAnswer(ans);
-                if (splited_ans.length !== 0 && elements2.lineSelectBox.length === splited_ans.length) {
-                  for (let index = 0; index < elements2.lineSelectBox.length; index++) {
-                    const box = elements2.lineSelectBox[index];
-                    if (splited_ans[index]) {
-                      select(box, splited_ans[index]);
+                if (splited_ans.length !== 0 && lineSelectBox.length === splited_ans.length) {
+                  const resolved = splited_ans.map(
+                    (item) => resolveCxLineAnswer(elements22.titles, secondGroupImages, item)
+                  );
+                  if (resolved.every((item) => !!item)) {
+                    for (let index = 0; index < lineSelectBox.length; index++) {
+                      const box = lineSelectBox[index];
+                      select(box, resolved[index]);
                       const text2 = (_a = box.parentElement) == null ? void 0 : _a.querySelector(".chosen-single span");
                       if (text2)
-                        text2.textContent = splited_ans[index];
+                        text2.textContent = resolved[index];
                       await $.sleep(200);
                     }
+                    return { finish: true };
                   }
-                  return { finish: true };
                 }
               }
             }
             return { finish: false };
           } else if (type && type === "common_options") {
+            const commonOptionsSelectBoxs = lib.$qsa(elements22.root, ".commonTm .B-answerCon");
             for (const answers of searchInfos.map((info) => info.results.map((res) => res.answer))) {
               for (const ans of answers) {
                 const splited_ans = splitAnswer(ans);
-                console.log(splited_ans, elements2.commonOptionsSelectBoxs);
-                if (splited_ans.length !== 0 && elements2.commonOptionsSelectBoxs.length === splited_ans.length) {
-                  for (let index = 0; index < elements2.commonOptionsSelectBoxs.length; index++) {
-                    const box = elements2.commonOptionsSelectBoxs[index];
+                if (splited_ans.length !== 0 && commonOptionsSelectBoxs.length === splited_ans.length) {
+                  for (let index = 0; index < commonOptionsSelectBoxs.length; index++) {
+                    const box = commonOptionsSelectBoxs[index];
                     if (splited_ans[index]) {
                       const label = Array.from(box.querySelectorAll("label .num_option")).at(
                         getOrderByChar(splited_ans[index])
@@ -21370,12 +13549,15 @@ self.onmessage = function (e) {
             }
           }
         },
-        async onElementSearched(elements2) {
-          const typeInput = elements2.type[0];
+        onElementSearched(elements22) {
+          const typeInput = elements22.type[0];
           const type = typeInput ? getQuestionType(parseInt(typeInput.value)) : void 0;
           if (type === "judgement") {
-            elements2.options.forEach((option) => {
+            elements22.options = elements22.options || [];
+            elements22.options.forEach((option) => {
               var _a;
+              if (!option)
+                return;
               const opt = ((_a = option == null ? void 0 : option.textContent) == null ? void 0 : _a.trim()) || "";
               if (opt.includes("对") || opt.includes("错"))
                 ;
@@ -21397,34 +13579,40 @@ self.onmessage = function (e) {
           }
         }
       });
-      const results = await worker.doWork({ enable_debug: BackgroundProject.scripts.dev.cfg.enable_answerer_debug });
-      CommonEvents.emitWorkerStateChange("done");
-      const msg = `答题完成，将等待 ${stopSecondWhenFinish} 秒后进行保存或提交。`;
-      $console.info(msg);
-      lib.$message.info({ content: msg, duration: stopSecondWhenFinish });
-      await $.sleep(stopSecondWhenFinish * 1e3);
-      await worker.uploadHandler({
-        type: upload,
-        results,
-        async callback(finishedRate, uploadable) {
-          const msg2 = `完成率 ${finishedRate.toFixed(2)}% :  ${uploadable ? "3秒后将自动提交" : "3秒后将自动保存"} `;
-          $console.info(msg2);
-          lib.$message.success({ content: msg2, duration: 3 });
-          await $.sleep(3e3);
-          if (uploadable) {
-            frameWindow.btnBlueSubmit();
+      try {
+        const results = await worker.doWork({ enable_debug: BackgroundProject.scripts.dev.cfg.enable_answerer_debug });
+        CommonEvents.emitWorkerStateChange("done");
+        const msg = `答题完成，将等待 ${stopSecondWhenFinish} 秒后进行保存或提交。`;
+        $console.info(msg);
+        lib.$message.info({ content: msg, duration: stopSecondWhenFinish });
+        await $.sleep(stopSecondWhenFinish * 1e3);
+        await worker.uploadHandler({
+          type: upload,
+          results,
+          async callback(finishedRate, uploadable) {
+            const msg2 = `完成率 ${finishedRate.toFixed(2)}% :  ${uploadable ? "3秒后将自动提交" : "3秒后将自动保存"} `;
+            $console.info(msg2);
+            lib.$message.success({ content: msg2, duration: 3 });
             await $.sleep(3e3);
-            frameWindow.submitCheckTimes();
-            top$1.$("#workpop").hide();
-          } else {
-            frameWindow.alert = () => {
-            };
-            frameWindow.noSubmit();
+            if (uploadable) {
+              frameWindow.btnBlueSubmit();
+              await $.sleep(3e3);
+              frameWindow.submitCheckTimes();
+              top$1.$("#workpop").hide();
+            } else {
+              frameWindow.alert = () => {
+              };
+              if (frameWindow.noSubmit)
+                frameWindow.noSubmit();
+            }
           }
+        });
+        if (visual_state === "minimize" && BackgroundProject.scripts.render.cfg.visual !== "minimize") {
+          CORSUtils.panelMinimize();
         }
-      });
-      if (visual_state === "minimize" && BackgroundProject.scripts.render.cfg.visual !== "minimize") {
-        CORSUtils.panelMinimize();
+      } catch (e) {
+        console.error(e);
+        $msgwc.error({ content: String(e), duration: 0 });
       }
       worker.emit("done");
     },
@@ -21451,7 +13639,115 @@ self.onmessage = function (e) {
     }
   };
   function getQuestionType(val) {
-    return val === 0 ? "single" : val === 1 ? "multiple" : val === 3 ? "judgement" : [2, 4, 5, 6, 7, 8, 9, 10].some((t2) => t2 === val) ? "completion" : val === 11 ? "line" : val === 14 ? "fill" : val === 15 ? "reader" : val === 20 ? "common_options" : void 0;
+    return val === 0 ? "single" : val === 1 ? "multiple" : val === 3 ? "judgement" : [2, 4, 5, 6, 7, 8, 9, 10].some((t) => t === val) ? "completion" : val === 11 ? "line" : val === 14 ? "fill" : val === 13 ? "sort" : val === 15 ? "reader" : val === 20 ? "common_options" : void 0;
+  }
+  function resolveCxLineAnswer(titleElements, secondGroupImages, raw) {
+    const body = raw.replace(/^\s*\d+\s*[-—–、.:：]?\s*/, "").trim();
+    if (!body)
+      return void 0;
+    const imgMatch = body.match(/\[图片(\d+)\]/);
+    if (imgMatch) {
+      const orderedImages = (titleElements != null ? titleElements : []).filter((t) => !!t).flatMap((t) => Array.from(t.querySelectorAll("img")).map((img) => img.src));
+      const url = orderedImages[parseInt(imgMatch[1], 10) - 1];
+      const letterIndex = url ? secondGroupImages.indexOf(url) : -1;
+      return letterIndex === -1 ? void 0 : String.fromCharCode(65 + letterIndex);
+    }
+    return /^[A-Za-z]$/.test(body) ? body.toUpperCase() : void 0;
+  }
+  const QUESTION_RESOURCE_SELECTOR = [
+    'img[src*="/star3/origin"]',
+    'video[src*="/attachment"]',
+    'audio[src*="/audioplay"]'
+  ].map((e) => `.TiMu ${e}`).join(", ");
+  function listQuestionResources(doc) {
+    return Array.from(doc.querySelectorAll(QUESTION_RESOURCE_SELECTOR)).filter(
+      (el) => el.isConnected && !!el.getAttribute("src")
+    );
+  }
+  function countQuestionResources(doc) {
+    return listQuestionResources(doc).length;
+  }
+  function waitForQuestionResources(doc, timeout = 60 * 1e3) {
+    const resources = listQuestionResources(doc);
+    if (resources.length === 0) {
+      return Promise.resolve();
+    }
+    const stateOf = (el) => {
+      const tag = el.tagName;
+      if (tag === "IMG") {
+        const img = el;
+        return img.complete ? img.naturalWidth > 0 ? "loaded" : "error" : "pending";
+      }
+      if (tag === "VIDEO" || tag === "AUDIO") {
+        const media = el;
+        if (media.error)
+          return "error";
+        return media.readyState >= 2 ? "loaded" : "pending";
+      }
+      if (tag === "IFRAME") {
+        const frame = el;
+        return frame.contentDocument ? frame.contentDocument.readyState === "complete" ? "loaded" : "pending" : "loaded";
+      }
+      return "loaded";
+    };
+    const reload = (el) => {
+      try {
+        const src2 = el.getAttribute("src") || "";
+        if (el.tagName === "VIDEO" || el.tagName === "AUDIO") {
+          el.load();
+        } else {
+          el.setAttribute("src", "");
+          el.setAttribute("src", src2);
+        }
+      } catch {
+      }
+    };
+    const retry = (el, retried) => {
+      const src2 = el.getAttribute("src");
+      if (retried) {
+        console.warn(`资源重试加载后仍失败，跳过：${src2}`);
+        return Promise.resolve();
+      }
+      console.warn(`资源加载失败，重试一次：${src2}`);
+      reload(el);
+      return waitOne(el, true);
+    };
+    function waitOne(el, retried) {
+      const state2 = stateOf(el);
+      if (state2 === "loaded")
+        return Promise.resolve();
+      if (state2 === "error")
+        return retry(el, retried);
+      return new Promise((resolve) => {
+        const isMedia = el.tagName === "VIDEO" || el.tagName === "AUDIO";
+        const okEvent = isMedia ? "loadeddata" : "load";
+        const cleanup = () => {
+          el.removeEventListener(okEvent, onOk);
+          el.removeEventListener("error", onError);
+        };
+        const onOk = () => {
+          cleanup();
+          resolve();
+        };
+        const onError = () => {
+          cleanup();
+          retry(el, retried).then(resolve);
+        };
+        el.addEventListener(okEvent, onOk);
+        el.addEventListener("error", onError);
+      });
+    }
+    return Promise.race([
+      Promise.all(
+        resources.filter((el) => {
+          const isMedia = el.tagName === "VIDEO" || el.tagName === "AUDIO";
+          return !(isMedia && el.preload === "none" && el.readyState === 0);
+        }).map((el) => waitOne(el, false))
+      ).then(() => void 0),
+      new Promise(
+        (resolve, reject) => setTimeout(() => reject(new Error(`题目资源加载超时（${timeout / 1e3}秒）`)), timeout)
+      )
+    ]);
   }
   async function readerAndFillHandle(searchInfos, list) {
     var _a;
@@ -21463,8 +13759,9 @@ self.onmessage = function (e) {
       if (ans.filter(Boolean).length !== 0 && list.length !== 0) {
         for (let index = 0; index < ans.length; index++) {
           const item = list[index];
-          if (item) {
-            (_a = lib.$qs(item, `span.saveSingleSelect[data="${ans[index]}"]`)) == null ? void 0 : _a.click();
+          const order = getOrderByChar(ans[index]);
+          if (item && order !== -1) {
+            (_a = lib.$qsa(item, `.stem_answer > div`)[order]) == null ? void 0 : _a.click();
             await $.sleep(200);
           }
         }
@@ -21551,6 +13848,7 @@ self.onmessage = function (e) {
       BackgroundProject.scripts.render.methods.minimize();
     })
   };
+// ── [模块] 源码: packages/scripts/src/projects/icve.ts ──
   const state$3 = {
     study: {
       currentMedia: void 0,
@@ -22150,7 +14448,12 @@ self.onmessage = function (e) {
           lib.$message.warn({ content: "自动答题时请勿切换题目，否则可能导致重复搜题或者脚本卡主。", duration: 0 });
           const resetToBegin = () => {
             var _a;
-            (_a = lib.$qsa(`.list-box span`)[0]) == null ? void 0 : _a.click();
+            const numbers = lib.$qsa(`.list-box span`);
+            const first = numbers.find((el) => {
+              var _a2;
+              return ((_a2 = el.textContent) == null ? void 0 : _a2.trim()) === "1";
+            });
+            (_a = first != null ? first : numbers[0]) == null ? void 0 : _a.click();
           };
           commonWork({
             mount_script: this,
@@ -22197,10 +14500,10 @@ self.onmessage = function (e) {
     console.log({ answererWrappers, period, thread });
     const titleTransformWithImages = (titles) => {
       const images = [];
-      const text2 = titles.filter((t2) => (t2 == null ? void 0 : t2.innerText) || (t2 == null ? void 0 : t2.querySelector("img"))).map((t2) => {
+      const text2 = titles.filter((t) => (t == null ? void 0 : t.innerText) || (t == null ? void 0 : t.querySelector("img"))).map((t) => {
         var _a, _b;
-        if (t2) {
-          const title = t2.cloneNode(true);
+        if (t) {
+          const title = t.cloneNode(true);
           (_a = title.querySelector('[name*="questionIndex"]')) == null ? void 0 : _a.remove();
           (_b = title.querySelector(".q_score")) == null ? void 0 : _b.remove();
           const extracted = extractTextWithImages(title);
@@ -22221,13 +14524,13 @@ self.onmessage = function (e) {
     const worker = new OCSWorker({
       root: ".q_content",
       elements: {
-        title: '.divQuestionTitle, [name="fillblankTitle"]',
+        titles: '.divQuestionTitle, [name="fillblankTitle"]',
         options: ".questionOptions .q_option, .questionOptions.divTextarea, .answerOption"
       },
       thread: thread != null ? thread : 1,
       answerSeparators: answerSeparators.split(",").map((s) => s.trim()),
       answerer: createCommonAnswerer({
-        titleTransform: (elements2, _ctx) => titleTransformWithImages(elements2.title),
+        titleTransform: (elements2, _ctx) => titleTransformWithImages(elements2.titles),
         optionsTransform: (elements2, ctx) => {
           var _a;
           const type = getType(ctx.elements.options) || "unknown";
@@ -22325,9 +14628,9 @@ self.onmessage = function (e) {
     console.log({ answererWrappers, period, thread });
     const titleTransform = (titles) => {
       const images = [];
-      const text2 = titles.filter((t2) => (t2 == null ? void 0 : t2.innerText) || (t2 == null ? void 0 : t2.querySelector("img"))).map((t2) => {
-        if (t2) {
-          const extracted = extractTextWithImages(t2);
+      const text2 = titles.filter((t) => (t == null ? void 0 : t.innerText) || (t == null ? void 0 : t.querySelector("img"))).map((t) => {
+        if (t) {
+          const extracted = extractTextWithImages(t);
           images.push(...extracted.images);
           return extracted.text.replace(/\s+/g, " ").trim() || "";
         }
@@ -22345,13 +14648,13 @@ self.onmessage = function (e) {
     const worker = new OCSWorker({
       root: ".content-item",
       elements: {
-        title: ".questions-content [class*=title-content]",
+        titles: ".questions-content [class*=title-content]",
         options: "label[class*=group-item],.ivu-input-wrapper input"
       },
       thread: thread != null ? thread : 1,
       answerSeparators: answerSeparators.split(",").map((s) => s.trim()),
       answerer: createCommonAnswerer({
-        titleTransform: (elements2, _ctx) => titleTransform(elements2.title),
+        titleTransform: (elements2, _ctx) => titleTransform(elements2.titles),
         optionsTransform: (elements2, ctx) => {
           ctx.type = getType(ctx.elements.options) || "unknown";
           const optResults = ctx.elements.options.map((o) => extractTextWithImages(o));
@@ -22471,6 +14774,7 @@ self.onmessage = function (e) {
     if (player)
       player.style.display = "block";
   }
+// ── [模块] 源码: packages/scripts/src/projects/zjy.ts ──
   const state$2 = {
     studying: false,
     studyingId: "",
@@ -22518,7 +14822,10 @@ self.onmessage = function (e) {
           lib.$modal.alert({
             title: "提示",
             content: "脚本只支持旧版职教云，即将跳转到<b>旧版</b>职教云页面...",
-            maskCloseable: false
+            maskCloseable: false,
+            onConfirm: () => {
+              location.href = "/study/index";
+            }
           });
           setTimeout(() => {
             location.href = "/study/index";
@@ -22639,6 +14946,7 @@ self.onmessage = function (e) {
                 (_b = lib.$qs(".v-modal")) == null ? void 0 : _b.remove();
               }, 3e3);
               await waitForLoad();
+              let courseData = ZJYProject.scripts.study.cfg.courseList;
               if (type === "normal") {
                 const courseId = await waitFor(() => getUniqueCourseId(), { timeout_seconds: 10 }).catch(() => {
                   lib.$message.error({ content: "获取课程数据失败，请手动刷新页面" });
@@ -22648,7 +14956,7 @@ self.onmessage = function (e) {
                 }
                 const not_same_class = !ZJYProject.scripts.study.cfg.currentCourseId || ZJYProject.scripts.study.cfg.currentCourseId !== courseId;
                 if (not_same_class || !ZJYProject.scripts.study.cfg.courseList || ZJYProject.scripts.study.cfg.courseList.length === 0) {
-                  const courseData = await getCourseData();
+                  courseData = await getCourseData() || [];
                   if (!courseData) {
                     return;
                   }
@@ -22656,8 +14964,8 @@ self.onmessage = function (e) {
                   ZJYProject.scripts.study.cfg.courseList = courseData;
                 }
               }
-              const courseInfo = ZJYProject.scripts.study.cfg.courseList.find((i) => i.id === id);
-              console.log(ZJYProject.scripts.study.cfg.courseList);
+              const courseInfo = courseData.find((i) => i.id === id);
+              console.log("CourseData: ", courseData);
               console.log("CourseInfo: ", courseInfo);
               if (!courseInfo) {
                 const btn = lib.h("button", { className: "base-style-button" }, "修复数据");
@@ -22667,12 +14975,12 @@ self.onmessage = function (e) {
                     lib.$message.error({ content: "获取课程数据失败！" });
                     return;
                   }
-                  const courseData = await getCourseData();
-                  if (!courseData) {
+                  const courseData2 = await getCourseData();
+                  if (!courseData2) {
                     return;
                   }
                   ZJYProject.scripts.study.cfg.currentCourseId = courseId;
-                  ZJYProject.scripts.study.cfg.courseList = courseData;
+                  ZJYProject.scripts.study.cfg.courseList = courseData2;
                   lib.$modal.simple({
                     title: "提示",
                     content: "数据已修复完毕，请刷新页面重新尝试运行。"
@@ -22689,7 +14997,9 @@ self.onmessage = function (e) {
               let msg = "开始学习：" + courseType + "-" + courseInfo.name;
               lib.$message.success(msg);
               $console.info(msg);
-              if (["ppt", "doc", "pptx", "docx", "pdf", "txt", "ppt文档", "xls", "xlsx"].some((i) => courseType === i)) {
+              if (["ppt", "doc", "pptx", "docx", "pdf", "txt", "ppt文档", "xls", "xlsx", "office"].some(
+                (i) => courseType === i
+              )) {
                 await watchFile(this.cfg.pptReadPeriod);
               } else if (["video", "audio", "mp4", "mp3", "flv", "wav", "视频", "知识点讲解"].some((i) => courseType === i)) {
                 const text2 = ((_a = lib.$qs(".guide")) == null ? void 0 : _a.textContent) || "";
@@ -22890,15 +15200,14 @@ self.onmessage = function (e) {
         const item = temp.shift();
         if (((_c = item == null ? void 0 : item.children) == null ? void 0 : _c.length) > 0) {
           temp.unshift(...item.children);
-        } else {
-          data.push({
-            name: item.name,
-            id: item.id,
-            fileType: item.fileType,
-            levelName: item.levelName || "",
-            courseDesignId: item.courseDesignId || ""
-          });
         }
+        data.push({
+          name: item.name,
+          id: item.id,
+          fileType: item.fileType,
+          levelName: item.levelName || "",
+          courseDesignId: item.courseDesignId || ""
+        });
       }
       return data;
     };
@@ -22958,6 +15267,7 @@ self.onmessage = function (e) {
         }
         clicked_list.push(unclick);
         const course_info = getDataList().slice(i).filter((info) => ["父节点", "子节点"].includes(info.fileType)).find((info) => `${info.levelName || ""}${info.name}`.replace(/\s/g, "") === unclick_name);
+        console.log({ unclick, unclick_name, course_info });
         if (!course_info) {
           continue;
         }
@@ -22981,42 +15291,48 @@ self.onmessage = function (e) {
       ].join(",")
     );
   }
-  function workOrExam(type, { answererWrappers, period, thread, answerSeparators }) {
+  function workOrExam(workType, { answererWrappers, period, thread, answerSeparators }) {
     lib.$message.info({ content: "开始作业" });
     CommonProject.scripts.workResults.methods.init({
       questionPositionSyncHandlerType: "zjy"
     });
     const titleTransform = (titles) => {
-      return titles.filter((t2) => t2 == null ? void 0 : t2.innerText).map((t2) => t2 == null ? void 0 : t2.innerText).join(",");
+      return titles.filter((t) => {
+        var _a;
+        return !!t && (!!((_a = t.textContent) == null ? void 0 : _a.trim()) || !!t.querySelector("img"));
+      }).map((t) => t ? extractTextWithImages(t).text.replace(/\s+/g, " ").trim() : "").filter(Boolean).join(",");
     };
     const worker = new OCSWorker({
       root: ".subjectDet",
       elements: {
-        title: type === "work" ? "h2,h3,h4,h5,h6" : ".titleTest span:not(.xvhao)",
-        options: ".optionList div , .tkInput .el-input, .tkInput .el-textarea"
+        titles: workType === "work" ? "h2,h3,h4,h5,h6" : ".titleTest span:not(.xvhao)",
+        options: ".optionList > div, .tkInput .el-input, .tkInput .el-textarea"
       },
       thread: thread != null ? thread : 1,
       answerSeparators: answerSeparators.split(",").map((s) => s.trim()),
       answerer: createCommonAnswerer({
-        titleTransform: (elements2, _ctx) => titleTransform(elements2.title),
+        titleTransform: (elements2, _ctx) => titleTransform(elements2.titles),
+        optionsTransform: (elements2) => {
+          var _a;
+          return ((_a = elements2.options) != null ? _a : []).filter(Boolean).map((o) => extractTextWithImages(o).text.replace(/\s+/g, " ").trim()).join("\n");
+        },
         answererWrappers,
         period
       }),
       work: {
+        optionText: (o) => extractTextWithImages(o).text.replace(/\s+/g, " ").trim(),
         type(ctx) {
-          const options = ctx.elements.options;
-          const radio_len = options.map((o) => o.querySelector('[type="radio"]')).reduce((a, b) => {
-            return a + (b ? 1 : 0);
-          }, 0);
-          return radio_len > 0 ? radio_len === 2 ? "judgement" : "single" : options.some((o) => o.querySelector('[type="checkbox"]')) ? "multiple" : options.some((o) => o.querySelector('[type="text"]')) || options.some((o) => o.querySelector("textarea")) ? "completion" : void 0;
+          var _a;
+          const typeText = ((_a = lib.$qs(ctx.root, ".titleTwo")) == null ? void 0 : _a.innerText) || "单选";
+          return typeText.includes("单选") ? "single" : typeText.includes("判断") ? "judgement" : typeText.includes("多选") ? "multiple" : ["填空", "问答", "客观"].some((s) => typeText.includes(s)) ? "completion" : void 0;
         },
-        handler(type2, answer, option, ctx) {
+        handler(type, answer, option, ctx) {
           var _a, _b;
-          if (type2 === "judgement" || type2 === "single" || type2 === "multiple") {
+          if (type === "judgement" || type === "single" || type === "multiple") {
             if (((_a = option.querySelector("input")) == null ? void 0 : _a.checked) !== true) {
               (_b = option.querySelector("label")) == null ? void 0 : _b.click();
             }
-          } else if (type2 === "completion" && answer.trim()) {
+          } else if (type === "completion" && answer.trim()) {
             const text2 = option.querySelector('input[type="text"]');
             const textarea = option.querySelector("textarea");
             if (text2) {
@@ -23046,6 +15362,7 @@ self.onmessage = function (e) {
     });
     return worker;
   }
+// ── [模块] 源码: packages/scripts/src/utils/icourse.configs.ts ──
   const studyNotes = {
     defaultValue: lib.$ui.notes([
       "请勿在使用过程中最小化浏览器",
@@ -23099,6 +15416,7 @@ self.onmessage = function (e) {
     discussionStrategy,
     enableChapterTest
   };
+// ── [模块] 源码: packages/scripts/src/projects/icourse.ts ──
   const state$1 = {
     currentMedia: void 0,
     currentUrlHash: "",
@@ -23216,7 +15534,7 @@ self.onmessage = function (e) {
               if (!remotePage) {
                 return $playwright.showError();
               }
-              $render.moveToEdge();
+              RenderScript.methods.minimizeToEdge();
               const handleVideoTest = async () => {
                 if (!canRun() || job_id !== state$1.current_job_id)
                   return;
@@ -23410,7 +15728,7 @@ self.onmessage = function (e) {
               if (!remotePage) {
                 return $playwright.showError();
               }
-              $render.moveToEdge();
+              RenderScript.methods.minimizeToEdge();
               const getCurrentChapter = () => lib.$qsa("header > div.flex.flex-wrap.items-center.gap-3 button.rounded-\\[8px\\]")[0];
               const getCurrentLesson = () => lib.$qsa("header > div.flex.flex-wrap.items-center.gap-3 button.rounded-\\[8px\\]")[1];
               const getCurrentUnit = () => lib.$qs(".learn-unit-tabs-scroll button[class*=rgba]");
@@ -23670,14 +15988,14 @@ self.onmessage = function (e) {
     const titleTransform = (titles) => {
       const images = [];
       const text2 = removeRedundantWords(
-        titles.filter((t2) => (t2 == null ? void 0 : t2.innerText) || (t2 == null ? void 0 : t2.querySelector("img"))).map((t2) => {
-          if (t2) {
-            const extracted = extractTextWithImages(t2);
+        titles.filter((t) => (t == null ? void 0 : t.innerText) || (t == null ? void 0 : t.querySelector("img"))).map((t) => {
+          if (t) {
+            const extracted = extractTextWithImages(t);
             images.push(...extracted.images);
             return extracted.text.replace(/\s+/g, " ").trim() || "";
           }
           return "";
-        }).filter((t2) => t2.trim() !== "").join(",").replace(/[\u200A-\u200F]/g, ""),
+        }).filter((t) => t.trim() !== "").join(",").replace(/[\u200A-\u200F]/g, ""),
         redundanceWordsText.split("\n")
       );
       return { text: text2, images };
@@ -23687,13 +16005,13 @@ self.onmessage = function (e) {
     const worker = new OCSWorker({
       root: type === "exam" ? "[class*=questionBody]" : ".u-questionItem",
       elements: {
-        title: type === "exam" ? "[class*=questionInfo]" : ".j-title .j-richTxt",
+        titles: type === "exam" ? "[class*=questionInfo]" : ".j-title .j-richTxt",
         options: type === "exam" ? "[class*=index-module__optionBody]" : ".choices li,.inputArea"
       },
       thread: 1,
       answerSeparators: answerSeparators.split(",").map((s) => s.trim()),
       answerer: createCommonAnswerer({
-        titleTransform: (elements2, _ctx) => titleTransform(elements2.title),
+        titleTransform: (elements2, _ctx) => titleTransform(elements2.titles),
         optionsTransform: (elements2, ctx) => {
           const optResults = ctx.elements.options.map((o) => extractTextWithImages(o));
           return {
@@ -23804,14 +16122,14 @@ self.onmessage = function (e) {
     const titleTransform = (titles) => {
       const images = [];
       const text2 = removeRedundantWords(
-        titles.filter((t2) => (t2 == null ? void 0 : t2.innerText) || (t2 == null ? void 0 : t2.querySelector("img"))).map((t2) => {
-          if (t2) {
-            const extracted = extractTextWithImages(t2);
+        titles.filter((t) => (t == null ? void 0 : t.innerText) || (t == null ? void 0 : t.querySelector("img"))).map((t) => {
+          if (t) {
+            const extracted = extractTextWithImages(t);
             images.push(...extracted.images);
             return extracted.text.replace(/\s+/g, " ").trim() || "";
           }
           return "";
-        }).filter((t2) => t2.trim() !== "").join(",").replace(/[\u200A-\u200F]/g, ""),
+        }).filter((t) => t.trim() !== "").join(",").replace(/[\u200A-\u200F]/g, ""),
         redundanceWordsText.split("\n")
       );
       return { text: text2, images };
@@ -23820,13 +16138,13 @@ self.onmessage = function (e) {
     const worker = new OCSWorker({
       root: '[data-testid="lesson-quiz-unit"] article',
       elements: {
-        title: ".lesson-quiz-question-rich-text",
+        titles: ".lesson-quiz-question-rich-text",
         options: "label.cursor-pointer"
       },
       thread: 1,
       answerSeparators: answerSeparators.split(",").map((s) => s.trim()),
       answerer: createCommonAnswerer({
-        titleTransform: (elements2, _ctx) => titleTransform(elements2.title),
+        titleTransform: (elements2, _ctx) => titleTransform(elements2.titles),
         optionsTransform: (elements2, ctx) => {
           const optResults = ctx.elements.options.map((o) => extractTextWithImages(o));
           return {
@@ -24097,6 +16415,7 @@ self.onmessage = function (e) {
       msg == null ? void 0 : msg.remove();
     }
   }
+// ── [模块] 源码: packages/scripts/src/projects/yuketang.ts ──
   const YKT_EXAM_REF_TABLE_URL = "https://cdn.ocsjs.com/resources/font/font_ref_yuketang.bin";
   const state = {
     study: {
@@ -24238,7 +16557,7 @@ self.onmessage = function (e) {
           }
           this.onConfigChange(
             "volume",
-            debounce_1$1((val) => {
+            debounce$1((val) => {
               if (state.study.is_ai_watch_mode) {
                 if (state.study.currentMedia)
                   state.study.currentMedia.volume = val;
@@ -24249,7 +16568,7 @@ self.onmessage = function (e) {
           );
           this.onConfigChange(
             "playbackRate",
-            debounce_1$1((val) => {
+            debounce$1((val) => {
               if (state.study.is_ai_watch_mode) {
                 if (state.study.currentMedia)
                   state.study.currentMedia.playbackRate = val;
@@ -24744,11 +17063,14 @@ self.onmessage = function (e) {
     return clone2;
   }
   function extractYktTitleText(el) {
+    return extractYktTitle(el).text;
+  }
+  function extractYktTitle(el) {
     const clone2 = cloneYktForTextExtract(el);
     for (const input of Array.from(clone2.querySelectorAll(selectors.question.blank))) {
       input.replaceWith("____");
     }
-    return extractTextWithImages(clone2).text;
+    return extractTextWithImages(clone2);
   }
   function createYktAnswerWorker({
     answererWrappers,
@@ -24758,26 +17080,35 @@ self.onmessage = function (e) {
     answerSeparators
   }) {
     const redundanceWords = redundanceWordsText.split("\n").filter(Boolean);
-    const titleTransform = (titles) => titles.filter((t2) => {
-      var _a;
-      return !!t2 && (!!((_a = t2.textContent) == null ? void 0 : _a.trim()) || !!t2.querySelector("img"));
-    }).map(
-      (t2) => t2 ? removeRedundantWords(
-        StringUtils.of(extractYktTitleText(t2)).nowrap(" ").nospace().toString().trim(),
-        redundanceWords
-      ) : ""
-    ).join(",");
-    const optionText = (option) => {
+    const titleTransformWithImages = (titles) => {
+      const results = titles.filter((t) => {
+        var _a;
+        return !!t && (!!((_a = t.textContent) == null ? void 0 : _a.trim()) || !!t.querySelector("img"));
+      }).map((t) => {
+        const extracted = extractYktTitle(t);
+        return {
+          text: removeRedundantWords(
+            StringUtils.of(extracted.text).nowrap(" ").nospace().toString().trim(),
+            redundanceWords
+          ),
+          images: extracted.images
+        };
+      });
+      return { text: results.map((r) => r.text).join(","), images: results.flatMap((r) => r.images) };
+    };
+    const titleTransform = (titles) => titleTransformWithImages(titles).text;
+    const optionExtract = (option) => {
       const input = option.querySelector("input");
       if ((input == null ? void 0 : input.value) === "true") {
-        return "对";
+        return { text: "对", images: [] };
       }
       if ((input == null ? void 0 : input.value) === "false") {
-        return "错";
+        return { text: "错", images: [] };
       }
       const textEl = option.querySelector(selectors.question.optionText);
-      return extractTextWithImages(cloneYktForTextExtract(textEl != null ? textEl : option)).text;
+      return extractTextWithImages(cloneYktForTextExtract(textEl != null ? textEl : option));
     };
+    const optionText = (option) => optionExtract(option).text;
     const questionRootRef = [];
     const worker = new OCSWorker({
       root: questionRootRef,
@@ -24788,7 +17119,7 @@ self.onmessage = function (e) {
         }
       },
       elements: {
-        title: (root2) => {
+        titles: (root2) => {
           const pb = lib.$qsa(root2, selectors.question.titleBody);
           return pb.length ? pb : lib.$qsa(root2, selectors.question.titleBodyFallback).slice(0, 1);
         },
@@ -24809,14 +17140,17 @@ self.onmessage = function (e) {
       thread: thread != null ? thread : 1,
       answerSeparators: answerSeparators.split(",").map((s) => s.trim()),
       answerer: createCommonAnswerer({
-        titleTransform: (elements2) => titleTransform(elements2.title),
+        titleTransform: (elements2) => titleTransformWithImages(elements2.titles),
         optionsTransform: (elements2, ctx) => {
           var _a, _b, _c, _d;
           ctx.type = parseYktQuestionType((_c = (_b = (_a = elements2.type) == null ? void 0 : _a[0]) == null ? void 0 : _b.textContent) != null ? _c : "");
           if (ctx.type === "completion") {
             return "";
           }
-          return ((_d = elements2.options) != null ? _d : []).map((o) => optionText(o)).join("\n");
+          const results = ((_d = elements2.options) != null ? _d : []).map(
+            (o) => optionExtract(o)
+          );
+          return { text: results.map((r) => r.text).join("\n"), images: results.flatMap((r) => r.images) };
         },
         answererWrappers,
         period
@@ -24831,14 +17165,14 @@ self.onmessage = function (e) {
         return await resolver(
           ctx.searchInfos,
           (_c = ctx.elements.options) != null ? _c : [],
-          async (t2, answer, option) => {
+          async (t, answer, option) => {
             var _a2;
-            if (t2 === "judgement" || t2 === "single" || t2 === "multiple") {
+            if (t === "judgement" || t === "single" || t === "multiple") {
               if (option && !option.classList.contains(selectors.question.checkedClass) && ((_a2 = option.querySelector("input")) == null ? void 0 : _a2.checked) !== true) {
                 option.click();
                 await lib.$.sleep(300);
               }
-            } else if (t2 === "completion" && answer.trim()) {
+            } else if (t === "completion" && answer.trim()) {
               if ((option == null ? void 0 : option.tagName) === "IFRAME") {
                 fillYktUEditor(option, answer);
                 await lib.$.sleep(300);
@@ -25153,16 +17487,16 @@ self.onmessage = function (e) {
       questionPositionSyncHandlerType: "yuketang_exam"
     });
     const redundanceWords = opts.redundanceWordsText.split("\n").filter(Boolean);
-    const titleTransform = (titles) => titles.filter((t2) => t2 == null ? void 0 : t2.innerText).map(
-      (t2) => t2 ? removeRedundantWords(
-        StringUtils.of(extractYktTitleText(t2)).nowrap(" ").nospace().toString().trim(),
+    const titleTransform = (titles) => titles.filter((t) => t == null ? void 0 : t.innerText).map(
+      (t) => t ? removeRedundantWords(
+        StringUtils.of(extractYktTitleText(t)).nowrap(" ").nospace().toString().trim(),
         redundanceWords
       ) : ""
     ).join(",");
     const worker = new OCSWorker({
       root: selectors.exam.question,
       elements: {
-        title: selectors.exam.title,
+        titles: selectors.exam.title,
         options: selectors.exam.option,
         textareas: (root2) => {
           const editors = lib.$qsa(root2, selectors.question.ueditor);
@@ -25177,8 +17511,8 @@ self.onmessage = function (e) {
       answerSeparators: opts.answerSeparators.split(",").map((s) => s.trim()),
       answerer: createCommonAnswerer({
         titleTransform: (elements2, ctx) => {
-          if (elements2.title) {
-            return titleTransform(elements2.title);
+          if (elements2.titles) {
+            return titleTransform(elements2.titles);
           }
           return "";
         },
@@ -25248,6 +17582,7 @@ self.onmessage = function (e) {
     });
     return worker;
   }
+// ── [模块] 源码: packages/scripts/src/index.ts ──
   function definedProjects() {
     return [
       ZHSProject,
@@ -25284,7 +17619,6 @@ self.onmessage = function (e) {
   exports2.answerNormalizedMatch = answerNormalizedMatch;
   exports2.answerSimilar = answerSimilar;
   exports2.answerSimilarWithGap = answerSimilarWithGap;
-  exports2.clearDeviceFlowTokens = clearDeviceFlowTokens;
   exports2.clearString = clearString;
   exports2.clearStringKeepSign = clearStringKeepSign;
   exports2.createDefaultQuestionResolver = createDefaultQuestionResolver;
@@ -25296,18 +17630,14 @@ self.onmessage = function (e) {
   exports2.disambiguateSimilarOptions = disambiguateSimilarOptions;
   exports2.domSearch = domSearch;
   exports2.domSearchAll = domSearchAll;
-  exports2.getAnswererDeviceFlowProvider = getAnswererDeviceFlowProvider;
   exports2.getOrderByChar = getOrderByChar;
-  exports2.getValidDeviceFlowAccessToken = getValidDeviceFlowAccessToken;
   exports2.isJudgementOptions = isJudgementOptions;
   exports2.isPlainAnswer = isPlainAnswer;
   exports2.isProgramAnswer = isProgramAnswer;
   exports2.linearizeLatex = linearizeLatex;
-  exports2.loadDeviceFlowTokens = loadDeviceFlowTokens;
   exports2.logoSvg = logoSvg;
   exports2.normalizeString = normalizeString;
   exports2.normalizeStringKeepSign = normalizeStringKeepSign;
-  exports2.refreshDeviceFlowTokens = refreshDeviceFlowTokens;
   exports2.removeRedundant = removeRedundant;
   exports2.request = request;
   exports2.resolveCompletion = resolveCompletion;
@@ -25315,2390 +17645,14 @@ self.onmessage = function (e) {
   exports2.resolveMultiple = resolveMultiple;
   exports2.resolvePlainAnswer = resolvePlainAnswer;
   exports2.resolveSingle = resolveSingle;
-  exports2.setAnswererDeviceFlowProvider = setAnswererDeviceFlowProvider;
   exports2.splitAnswer = splitAnswer;
+  exports2.splitAnswerByNumberedList = splitAnswerByNumberedList;
   exports2.splitAnswerBySpaceSafely = splitAnswerBySpaceSafely;
   exports2.start = lib.start;
   exports2.symbolFallback = symbolFallback;
   Object.defineProperties(exports2, { __esModule: { value: true }, [Symbol.toStringTag]: { value: "Module" } });
 });
 
-
-const STYLE = `/** easy-us 基础样式（通过 node_modules 软链引入，相对路径保证 Easy LESS 免配置直接编译） */
-/** ===== 主题主色（一键更换） ===== */
-/** 主色 */
-/** 主色 hover 变浅 */
-/** 主色浅色变体（禁用态等） */
-/** 激活态浅底 */
-/** 极浅底（提示卡片、hover 背景） */
-/** 主色边框/竖条 */
-/** focus 光环 */
-/** 默认字体 */
-/** 输入框默认边距 */
-ul,
-ol {
-  line-height: 26px;
-  padding-left: 22px;
-  margin: 0px;
-}
-a {
-  color: #2b67ff;
-}
-hr {
-  border-style: solid;
-  border-color: #63636346;
-  border-width: 0px;
-  border-bottom: 1px solid #63636346;
-  margin-block-start: 1em;
-  margin-block-end: 1em;
-}
-.base-style-active-form-control {
-  border: 1px solid #ffffff00;
-}
-.base-style-active-form-control:focus {
-  border: 1px solid #2b67ff;
-  box-shadow: 0px 0px 4px rgba(43, 103, 255, 0.32);
-}
-.base-style-active-form-control:focus:not([type='checkbox'], [type='radio']) {
-  border: 1px solid #2b67ff;
-  box-shadow: 0px 0px 4px rgba(43, 103, 255, 0.32);
-  background-color: white !important;
-}
-.base-style-active-form-control:hover {
-  background-color: #ebeef4;
-}
-.base-style-input {
-  outline: none;
-  border: 1px solid #ffffff00;
-  padding: 2px 8px;
-  margin: 0px;
-  background-color: #eef2f7;
-  border-radius: 8px;
-  color: black;
-}
-.base-style-input::placeholder {
-  color: #bababa;
-}
-.base-style-switch {
-  appearance: none;
-  -moz-appearance: none;
-  -webkit-appearance: none;
-  width: fit-content;
-  min-width: 48px;
-  height: 20px;
-  border-radius: 100px;
-  display: flex;
-  align-items: center;
-  padding: 2px 4px;
-  transition: all 0.2s ease-in-out;
-  width: auto;
-  background: gainsboro;
-}
-.base-style-switch:checked {
-  background: #2b67ff;
-}
-.base-style-switch:disabled {
-  background-color: #f7f7f78b;
-}
-.base-style-switch:checked::before {
-  transform: translate(24px, 0px);
-}
-.base-style-switch::before {
-  background-color: #fff;
-  border-radius: 9px;
-  box-shadow: 0 2px 4px #00230b33;
-  width: 14px;
-  height: 14px;
-  content: '';
-}
-.base-style-button {
-  appearance: none;
-  -moz-appearance: none;
-  -webkit-appearance: none;
-  border-radius: 4px;
-  background-color: #2b67ff;
-  border: 1px solid #2b67ff;
-  color: white;
-  cursor: pointer !important;
-  transition: all 0.2s ease;
-}
-.base-style-button:active {
-  box-shadow: 0px 0px 8px rgba(43, 103, 255, 0.65);
-}
-.base-style-button + .base-style-button {
-  margin-left: 12px;
-}
-.base-style-button:hover {
-  background-color: #5e8cff;
-  border-color: #5e8cff;
-}
-.base-style-button.danger {
-  background-color: #f56c6c;
-  border-color: #f56c6c;
-  color: white;
-}
-.base-style-button.danger:hover {
-  background-color: #f78989;
-  border-color: #f78989;
-}
-.base-style-button:disabled {
-  background-color: #abc2ff;
-  border-color: #abc2ff;
-  color: white;
-  cursor: not-allowed !important;
-}
-.base-style-button:disabled:active {
-  box-shadow: none;
-}
-.base-style-button-secondary {
-  appearance: none;
-  -moz-appearance: none;
-  -webkit-appearance: none;
-  border-radius: 4px;
-  background-color: #2b67ff;
-  border: 1px solid #2b67ff;
-  color: white;
-  cursor: pointer !important;
-  transition: all 0.2s ease;
-  color: #606266;
-  background-color: white;
-  border: 1px solid #dcdcdc;
-}
-.base-style-button-secondary:active {
-  box-shadow: 0px 0px 8px rgba(43, 103, 255, 0.65);
-}
-.base-style-button-secondary + .base-style-button-secondary {
-  margin-left: 12px;
-}
-.base-style-button-secondary:hover {
-  background-color: #5e8cff;
-  border-color: #5e8cff;
-}
-.base-style-button-secondary.danger {
-  background-color: #f56c6c;
-  border-color: #f56c6c;
-  color: white;
-}
-.base-style-button-secondary.danger:hover {
-  background-color: #f78989;
-  border-color: #f78989;
-}
-.base-style-button-secondary:disabled {
-  background-color: #abc2ff;
-  border-color: #abc2ff;
-  color: white;
-  cursor: not-allowed !important;
-}
-.base-style-button-secondary:disabled:active {
-  box-shadow: none;
-}
-.base-style-button-secondary:hover {
-  color: #2b67ff;
-  border-color: #c4d5ff;
-  background-color: rgba(43, 103, 255, 0.06);
-}
-container-element.hidden {
-  display: none;
-}
-container-element.minimize {
-  min-width: unset;
-}
-container-element {
-  position: fixed;
-  top: 10%;
-  left: 10%;
-  z-index: 99999;
-  text-align: left;
-  min-width: 300px;
-  width: max-content;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  color: #636363;
-  box-shadow: 0 0 24px -12px #3f3f3f;
-  border-radius: 12px;
-  letter-spacing: 0.5px;
-  border: 1px solid #c1c1c1;
-  background-color: #f5f5f5;
-}
-header-element {
-  display: flex;
-  align-items: center;
-  border-radius: 12px 12px 0px 0px;
-  user-select: none;
-  padding-bottom: 0px;
-}
-header-element .extra-menu-bar {
-  width: 100%;
-  padding: 4px;
-  padding-bottom: 4px;
-  background-color: white;
-  border-top: 1px solid #e8e8e8;
-  /** 默认隐藏，一直到需要激活的时候再更改 */
-  display: none;
-}
-header-element .extra-menu-bar .script-panel-link {
-  appearance: none;
-  -moz-appearance: none;
-  -webkit-appearance: none;
-  border-radius: 4px;
-  background-color: #2b67ff;
-  border: 1px solid #2b67ff;
-  color: white;
-  cursor: pointer !important;
-  transition: all 0.2s ease;
-  color: #606266;
-  background-color: white;
-  border: 1px solid #dcdcdc;
-  padding-bottom: 2px;
-  margin-bottom: 0px;
-}
-header-element .extra-menu-bar .script-panel-link:active {
-  box-shadow: 0px 0px 8px rgba(43, 103, 255, 0.65);
-}
-header-element .extra-menu-bar .script-panel-link + header-element .extra-menu-bar .script-panel-link {
-  margin-left: 12px;
-}
-header-element .extra-menu-bar .script-panel-link:hover {
-  background-color: #5e8cff;
-  border-color: #5e8cff;
-}
-header-element .extra-menu-bar .script-panel-link.danger {
-  background-color: #f56c6c;
-  border-color: #f56c6c;
-  color: white;
-}
-header-element .extra-menu-bar .script-panel-link.danger:hover {
-  background-color: #f78989;
-  border-color: #f78989;
-}
-header-element .extra-menu-bar .script-panel-link:disabled {
-  background-color: #abc2ff;
-  border-color: #abc2ff;
-  color: white;
-  cursor: not-allowed !important;
-}
-header-element .extra-menu-bar .script-panel-link:disabled:active {
-  box-shadow: none;
-}
-header-element .extra-menu-bar .script-panel-link:hover {
-  color: #2b67ff;
-  border-color: #c4d5ff;
-  background-color: rgba(43, 103, 255, 0.06);
-}
-header-element .extra-menu-bar .script-panel-link.active {
-  background-color: rgba(43, 103, 255, 0.1);
-  border-color: #2b67ff;
-  color: #2b67ff;
-}
-header-element .extra-menu-bar .script-panel-link + .script-panel-link {
-  margin-left: 4px;
-}
-header-element .header-menu-bar {
-  padding-top: 4px;
-  border-top-left-radius: 12px;
-  border-top-right-radius: 12px;
-  background-color: #f5f7fa;
-  align-items: center;
-  gap: 0px;
-}
-header-element .profile {
-  cursor: move;
-  margin-right: 4px;
-}
-header-element .switch:hover {
-  background-color: #e4e9f0;
-}
-header-element .close:hover {
-  background-color: #ff000038;
-}
-header-element .switch,
-header-element .close {
-  cursor: pointer;
-}
-header-element .dropdown {
-  line-height: 20px;
-}
-header-element .dropdown .dropdown-trigger-element {
-  padding: 2px 12px;
-  border: none;
-  border-top: 1px solid #00000000;
-  border-radius: 8px 8px 0px 0px;
-  font-weight: 500;
-  color: #606266;
-  background-color: transparent;
-  cursor: pointer;
-  transition: background-color 0.2s ease, color 0.2s ease;
-}
-header-element .dropdown .dropdown-trigger-element:hover {
-  background-color: #ffffff80;
-  color: #2b67ff;
-}
-header-element .dropdown.active .dropdown-trigger-element {
-  --tab-border: 1px;
-  --tab-border-color: #e8ecf1;
-  --tab-bg: #ffffff;
-  --tab-radius-limit: 8px;
-  --tab-radius-grad: #0000 calc(69% - var(--tab-border)), var(--tab-border-color) calc(69% - var(--tab-border) + 0.25px), var(--tab-border-color) 69%, var(--tab-bg) calc(69% + 0.25px);
-  --radius-start: radial-gradient(circle at top left, var(--tab-radius-grad));
-  --radius-end: radial-gradient(circle at top right, var(--tab-radius-grad));
-  position: relative;
-  color: #2b67ff;
-  font-weight: 600;
-  padding: 2px 11px;
-  background-color: var(--tab-bg);
-  border: var(--tab-border) solid var(--tab-border-color);
-  border-bottom: none;
-  border-radius: var(--tab-radius-limit) var(--tab-radius-limit) 0 0;
-  box-shadow: 0 1px 0 var(--tab-bg);
-}
-header-element .dropdown.active .dropdown-trigger-element::before {
-  content: '';
-  z-index: 1;
-  position: absolute;
-  inset: auto calc(-1 * var(--tab-radius-limit)) -1px calc(-1 * var(--tab-radius-limit));
-  height: calc(var(--tab-radius-limit) + var(--tab-border));
-  transform: translate(0px, 1px);
-  pointer-events: none;
-  background-image: var(--radius-start), var(--radius-end), linear-gradient(var(--tab-bg), var(--tab-bg));
-  background-size: var(--tab-radius-limit) var(--tab-radius-limit), var(--tab-radius-limit) var(--tab-radius-limit), 100% var(--tab-border);
-  background-position: top left,
-						top right,
-						bottom left;
-  background-repeat: no-repeat;
-}
-header-element .switch {
-  border-radius: 8px;
-  line-height: 20px;
-  margin-left: auto;
-  transition: background-color 0.2s ease;
-}
-header-element .switch,
-header-element .close,
-header-element .profile {
-  display: inline-flex;
-  align-items: center;
-  padding: 0px 8px;
-}
-.logo {
-  width: 18px;
-  height: 18px;
-  cursor: pointer;
-}
-.project-selector {
-  display: flex;
-  align-items: center;
-}
-.project-selector select {
-  background: #ffffff00;
-  border-radius: 4px;
-  border: 1px solid #63636346;
-  padding: 4px;
-}
-.project-selector.expand-all {
-  display: none;
-}
-.body {
-  overflow: auto;
-  width: auto;
-  height: 100%;
-  overscroll-behavior: contain;
-}
-script-panel-element {
-  display: block;
-  background-color: white;
-  border-radius: 0px 0px 12px 12px;
-  padding: 0px 8px 12px 8px;
-  overflow: auto;
-}
-script-panel-element .script-panel-body {
-  padding: 0px 8px;
-}
-script-panel-element + script-panel-element {
-  margin-top: 12px;
-}
-.card + .card {
-  margin-top: 12px;
-}
-.card {
-  background-color: white;
-  border-radius: 10px;
-  padding: 0px 8px;
-}
-.notes {
-  background: rgba(43, 103, 255, 0.06);
-  border-left: 4px solid rgba(43, 103, 255, 0.4);
-  border-radius: 4px 10px 10px 4px;
-  width: -webkit-fill-available;
-  margin: 0px 8px;
-  line-height: 26px;
-  letter-spacing: 1px;
-}
-.notes .notes-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  cursor: pointer;
-  user-select: none;
-  font-weight: bold;
-}
-.notes .notes-header .notes-title {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-.notes .notes-header .notes-info-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background-color: #2b67ff;
-  color: white;
-  font-size: 10px;
-  font-weight: bold;
-  font-style: italic;
-  line-height: 1;
-  user-select: none;
-}
-.notes .notes-collapse-icon {
-  font-size: 12px;
-  transition: transform 0.2s;
-}
-.notes.collapsed .notes-body {
-  display: none;
-}
-.notes.collapsed .notes-collapse-icon {
-  transform: rotate(-90deg);
-}
-.secondary {
-  font-size: 12px;
-  color: #8b8b8b;
-}
-.tooltip-container {
-  z-index: 99999999999999;
-  padding: 6px 10px;
-  color: white;
-  background: rgba(0, 0, 0);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-  position: fixed;
-  white-space: normal;
-  width: fit-content;
-  max-width: 400px;
-  height: auto;
-  border-radius: 6px;
-  line-height: 18px;
-  touch-action: manipulation;
-  /** 展开/收起动画：透明度 + 位移，方向随放置位置翻转 */
-  visibility: hidden;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.15s ease, transform 0.15s ease, visibility 0.15s;
-  /** 气泡尾巴：水平位置由 --tooltip-arrow-left 驱动，始终对准目标中心 */
-  /** 气泡在目标下方，尾巴朝上 */
-  /** 气泡在目标上方，尾巴朝下 */
-}
-.tooltip-container.tooltip-bottom {
-  transform: translateY(-4px);
-}
-.tooltip-container.tooltip-top {
-  transform: translateY(4px);
-}
-.tooltip-container.show {
-  visibility: visible;
-  opacity: 1;
-  transform: translateY(0);
-  pointer-events: auto;
-}
-.tooltip-container::before {
-  content: '';
-  position: absolute;
-  left: var(--tooltip-arrow-left, 10px);
-  width: 8px;
-  height: 8px;
-  background: inherit;
-  transform: rotate(45deg);
-}
-.tooltip-container.tooltip-bottom::before {
-  top: -4px;
-}
-.tooltip-container.tooltip-top::before {
-  bottom: -4px;
-}
-/** 移动端（粗指针）适配：限宽并加大内边距 */
-@media (pointer: coarse) {
-  .tooltip-container {
-    max-width: min(400px, 80vw);
-    padding: 8px 12px;
-  }
-}
-.configs-container.lock {
-  filter: blur(1px);
-  user-select: none;
-  -webkit-user-select: none;
-  -moz-user-select: none;
-  -ms-user-select: none;
-}
-.configs-container .lock-wrapper {
-  cursor: not-allowed !important;
-  border-radius: 4px;
-  position: absolute;
-  left: 0px;
-  z-index: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-.configs-container .lock-message {
-  background-color: #ffffff7d;
-  border-radius: 4px;
-  box-shadow: 0px 0px 12px #6a6a6a98;
-  padding: 2px;
-}
-.configs {
-  display: table;
-  background: #e1e1e107;
-  width: -webkit-fill-available;
-}
-.configs .configs-body {
-  display: table-row-group;
-}
-.configs .configs-body config-element + config-element label {
-  padding-top: 4px;
-}
-.configs .configs-body config-element + config-element .config-wrapper {
-  padding-top: 4px;
-}
-.configs .configs-body config-element {
-  width: 100%;
-  display: table-row;
-  line-height: 26px;
-  /** 前后插槽容器：仅作布局，抵消 > * 规则带来的底色与圆角 */
-}
-.configs .configs-body config-element label {
-  white-space: nowrap;
-  color: #4e5969;
-  display: table-cell;
-  padding-right: 12px;
-  text-align: left;
-  vertical-align: top;
-  margin-right: 12px;
-}
-.configs .configs-body config-element .config-wrapper {
-  display: table-cell;
-  vertical-align: middle;
-  /** check box 的样式 */
-}
-.configs .configs-body config-element .config-wrapper select {
-  outline: none;
-  border: none;
-  border: 1px solid #e4e4e4;
-  border-radius: 8px;
-  padding: 2px 8px;
-  border: 1px solid #ffffff00;
-}
-.configs .configs-body config-element .config-wrapper select:focus {
-  border: 1px solid #2b67ff;
-  box-shadow: 0px 0px 4px rgba(43, 103, 255, 0.32);
-}
-.configs .configs-body config-element .config-wrapper select:focus:not([type='checkbox'], [type='radio']) {
-  border: 1px solid #2b67ff;
-  box-shadow: 0px 0px 4px rgba(43, 103, 255, 0.32);
-  background-color: white !important;
-}
-.configs .configs-body config-element .config-wrapper select:hover {
-  background-color: #ebeef4;
-}
-.configs .configs-body config-element .config-wrapper textarea {
-  padding: 2px 8px;
-  outline: none;
-  border: none;
-  border: 1px solid #ffffff00;
-}
-.configs .configs-body config-element .config-wrapper textarea:focus {
-  border: 1px solid #2b67ff;
-  box-shadow: 0px 0px 4px rgba(43, 103, 255, 0.32);
-}
-.configs .configs-body config-element .config-wrapper textarea:focus:not([type='checkbox'], [type='radio']) {
-  border: 1px solid #2b67ff;
-  box-shadow: 0px 0px 4px rgba(43, 103, 255, 0.32);
-  background-color: white !important;
-}
-.configs .configs-body config-element .config-wrapper textarea:hover {
-  background-color: #ebeef4;
-}
-.configs .configs-body config-element .config-wrapper input:not([type='button']) {
-  outline: none;
-  padding: 2px 8px;
-  margin: 0px;
-  background-color: #eef2f7;
-  border-radius: 8px;
-  color: black;
-  border: 1px solid #ffffff00;
-}
-.configs .configs-body config-element .config-wrapper input:not([type='button'])::placeholder {
-  color: #bababa;
-}
-.configs .configs-body config-element .config-wrapper input:not([type='button']):focus {
-  border: 1px solid #2b67ff;
-  box-shadow: 0px 0px 4px rgba(43, 103, 255, 0.32);
-}
-.configs .configs-body config-element .config-wrapper input:not([type='button']):focus:not([type='checkbox'], [type='radio']) {
-  border: 1px solid #2b67ff;
-  box-shadow: 0px 0px 4px rgba(43, 103, 255, 0.32);
-  background-color: white !important;
-}
-.configs .configs-body config-element .config-wrapper input:not([type='button']):hover {
-  background-color: #ebeef4;
-}
-.configs .configs-body config-element .config-wrapper input[type='range'] {
-  padding: 0px;
-}
-.configs .configs-body config-element .config-wrapper input[type='button'] {
-  appearance: none;
-  -moz-appearance: none;
-  -webkit-appearance: none;
-  border-radius: 4px;
-  background-color: #2b67ff;
-  border: 1px solid #2b67ff;
-  color: white;
-  cursor: pointer !important;
-  transition: all 0.2s ease;
-  width: auto;
-  padding: 4px 12px;
-}
-.configs .configs-body config-element .config-wrapper input[type='button']:active {
-  box-shadow: 0px 0px 8px rgba(43, 103, 255, 0.65);
-}
-.configs .configs-body config-element .config-wrapper input[type='button'] + .configs .configs-body config-element .config-wrapper input[type='button'] {
-  margin-left: 12px;
-}
-.configs .configs-body config-element .config-wrapper input[type='button']:hover {
-  background-color: #5e8cff;
-  border-color: #5e8cff;
-}
-.configs .configs-body config-element .config-wrapper input[type='button'].danger {
-  background-color: #f56c6c;
-  border-color: #f56c6c;
-  color: white;
-}
-.configs .configs-body config-element .config-wrapper input[type='button'].danger:hover {
-  background-color: #f78989;
-  border-color: #f78989;
-}
-.configs .configs-body config-element .config-wrapper input[type='button']:disabled {
-  background-color: #abc2ff;
-  border-color: #abc2ff;
-  color: white;
-  cursor: not-allowed !important;
-}
-.configs .configs-body config-element .config-wrapper input[type='button']:disabled:active {
-  box-shadow: none;
-}
-.configs .configs-body config-element .config-wrapper input[type='checkbox'] {
-  appearance: none;
-  -moz-appearance: none;
-  -webkit-appearance: none;
-  width: fit-content;
-  min-width: 48px;
-  height: 20px;
-  border-radius: 100px;
-  display: flex;
-  align-items: center;
-  padding: 2px 4px;
-  transition: all 0.2s ease-in-out;
-  width: auto;
-  background: gainsboro;
-}
-.configs .configs-body config-element .config-wrapper input[type='checkbox']:checked {
-  background: #2b67ff;
-}
-.configs .configs-body config-element .config-wrapper input[type='checkbox']:disabled {
-  background-color: #f7f7f78b;
-}
-.configs .configs-body config-element .config-wrapper input[type='checkbox']:checked::before {
-  transform: translate(24px, 0px);
-}
-.configs .configs-body config-element .config-wrapper input[type='checkbox']::before {
-  background-color: #fff;
-  border-radius: 9px;
-  box-shadow: 0 2px 4px #00230b33;
-  width: 14px;
-  height: 14px;
-  content: '';
-}
-.configs .configs-body config-element .config-wrapper input:not([type='checkbox'], [type='radio'], [type='button']),
-.configs .configs-body config-element .config-wrapper textarea,
-.configs .configs-body config-element .config-wrapper select {
-  width: -webkit-fill-available;
-  font-size: inherit;
-}
-.configs .configs-body config-element .config-wrapper input[type='checkbox'],
-.configs .configs-body config-element .config-wrapper input[type='radio'],
-.configs .configs-body config-element .config-wrapper input[type='range'] {
-  accent-color: #2b67ff;
-}
-.configs .configs-body config-element .config-wrapper > *:not(.tooltip) {
-  background-color: #eef2f7;
-  border-radius: 8px;
-  color: black;
-  float: right;
-}
-.configs .configs-body config-element .config-wrapper > .config-provider-container {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  background-color: transparent;
-  border-radius: 0px;
-  padding: 0px;
-  /** 插槽中的按钮：去除下外边距保持垂直居中，禁止收缩 */
-  /** 容器内的表单控件：恢复独立控件底色 */
-}
-.configs .configs-body config-element .config-wrapper > .config-provider-container .config-prefix,
-.configs .configs-body config-element .config-wrapper > .config-provider-container .config-suffix {
-  display: inline-flex;
-  align-items: center;
-  white-space: nowrap;
-  line-height: 20px;
-  flex-shrink: 0;
-}
-.configs .configs-body config-element .config-wrapper > .config-provider-container .base-style-button,
-.configs .configs-body config-element .config-wrapper > .config-provider-container .base-style-button-secondary {
-  margin-bottom: 0px;
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-.configs .configs-body config-element .config-wrapper > .config-provider-container > input:not([type='checkbox'], [type='radio'], [type='button']),
-.configs .configs-body config-element .config-wrapper > .config-provider-container > select,
-.configs .configs-body config-element .config-wrapper > .config-provider-container > textarea {
-  width: auto;
-  min-width: 60px;
-  background-color: #eef2f7;
-}
-.configs .configs-body config-element .config-wrapper > *:disabled {
-  cursor: not-allowed;
-  background-color: #f7f7f78b;
-}
-.message-container {
-  margin-bottom: 4px;
-  position: absolute;
-  bottom: 100%;
-  left: 50%;
-  width: 100%;
-  transform: translate(-50%, 0px);
-  min-width: 300px;
-  z-index: 2;
-}
-.message-container message-element {
-  display: flex;
-  border-radius: 8px;
-  padding: 4px 12px;
-  margin-bottom: 4px;
-}
-.message-container message-element .message-content-container {
-  margin-right: 8px;
-  flex: auto;
-}
-.message-container message-element .message-text {
-  letter-spacing: 1px;
-  font-weight: bold;
-}
-.message-container message-element .message-closer {
-  width: 18px;
-  min-width: 18px;
-  cursor: pointer;
-  background-color: #ffffffb3;
-  color: #a1a1a1;
-  border-radius: 100%;
-  text-align: center;
-  height: 18px;
-  vertical-align: middle;
-  font-size: 12px;
-}
-.message-container message-element.error {
-  background-color: #ffe6e6;
-  color: #c70208;
-  border: 1px solid #ff6b6ded;
-}
-.message-container message-element.info {
-  background-color: #d5e1ff;
-  color: #002991;
-  border: 1px solid #aac2ff;
-}
-.message-container message-element.success {
-  background-color: #e8ffe0;
-  color: #3e8d0d;
-  border: 1px solid #6fd91d;
-}
-.message-container message-element.warn {
-  background-color: #ffefc8;
-  color: #9b7400;
-  border: 1px solid #ffc107;
-}
-modal-element {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  background-color: white;
-  border-radius: 14px;
-  box-shadow: 0px 0px 24px -12px black;
-  border: 1px solid #929292;
-  height: fit-content;
-  transform: translate(-50%, -50%);
-  padding: 12px 18px 18px 18px;
-  font-family: Menlo, Monaco, Consolas, 'Courier New', monospace;
-  z-index: 99999999999;
-  line-height: 24px;
-}
-modal-element .modal-profile {
-  zoom: 0.9;
-  color: #969696;
-  user-select: none;
-  margin-bottom: 4px;
-}
-modal-element .modal-title {
-  font-size: 18px;
-  font-weight: bold;
-  user-select: none;
-}
-modal-element .modal-body {
-  margin: 12px 0px;
-  overflow: auto;
-}
-modal-element .modal-footer {
-  display: flex;
-  white-space: nowrap;
-  justify-content: end;
-  align-items: end;
-}
-modal-element .modal-footer > * + * {
-  margin-left: 12px;
-}
-modal-element .modal-input {
-  outline: none;
-  padding: 2px 8px;
-  margin: 0px;
-  background-color: #eef2f7;
-  border-radius: 8px;
-  color: black;
-  border: 1px solid #ffffff00;
-  width: -webkit-fill-available;
-}
-modal-element .modal-input::placeholder {
-  color: #bababa;
-}
-modal-element .modal-input:focus {
-  border: 1px solid #2b67ff;
-  box-shadow: 0px 0px 4px rgba(43, 103, 255, 0.32);
-}
-modal-element .modal-input:focus:not([type='checkbox'], [type='radio']) {
-  border: 1px solid #2b67ff;
-  box-shadow: 0px 0px 4px rgba(43, 103, 255, 0.32);
-  background-color: white !important;
-}
-modal-element .modal-input:hover {
-  background-color: #ebeef4;
-}
-modal-element .modal-cancel-button {
-  appearance: none;
-  -moz-appearance: none;
-  -webkit-appearance: none;
-  border-radius: 4px;
-  background-color: #2b67ff;
-  border: 1px solid #2b67ff;
-  color: white;
-  cursor: pointer !important;
-  transition: all 0.2s ease;
-  color: gray;
-  background-color: white;
-  border: 1px solid #dcdcdc;
-}
-modal-element .modal-cancel-button:active {
-  box-shadow: 0px 0px 8px rgba(43, 103, 255, 0.65);
-}
-modal-element .modal-cancel-button + modal-element .modal-cancel-button {
-  margin-left: 12px;
-}
-modal-element .modal-cancel-button:hover {
-  background-color: #5e8cff;
-  border-color: #5e8cff;
-}
-modal-element .modal-cancel-button.danger {
-  background-color: #f56c6c;
-  border-color: #f56c6c;
-  color: white;
-}
-modal-element .modal-cancel-button.danger:hover {
-  background-color: #f78989;
-  border-color: #f78989;
-}
-modal-element .modal-cancel-button:disabled {
-  background-color: #abc2ff;
-  border-color: #abc2ff;
-  color: white;
-  cursor: not-allowed !important;
-}
-modal-element .modal-cancel-button:disabled:active {
-  box-shadow: none;
-}
-modal-element .modal-confirm-button {
-  appearance: none;
-  -moz-appearance: none;
-  -webkit-appearance: none;
-  border-radius: 4px;
-  background-color: #2b67ff;
-  border: 1px solid #2b67ff;
-  color: white;
-  cursor: pointer !important;
-  transition: all 0.2s ease;
-}
-modal-element .modal-confirm-button:active {
-  box-shadow: 0px 0px 8px rgba(43, 103, 255, 0.65);
-}
-modal-element .modal-confirm-button + modal-element .modal-confirm-button {
-  margin-left: 12px;
-}
-modal-element .modal-confirm-button:hover {
-  background-color: #5e8cff;
-  border-color: #5e8cff;
-}
-modal-element .modal-confirm-button.danger {
-  background-color: #f56c6c;
-  border-color: #f56c6c;
-  color: white;
-}
-modal-element .modal-confirm-button.danger:hover {
-  background-color: #f78989;
-  border-color: #f78989;
-}
-modal-element .modal-confirm-button:disabled {
-  background-color: #abc2ff;
-  border-color: #abc2ff;
-  color: white;
-  cursor: not-allowed !important;
-}
-modal-element .modal-confirm-button:disabled:active {
-  box-shadow: none;
-}
-modal-element.alert .modal-input,
-modal-element.alert .modal-cancel-button {
-  display: none;
-}
-modal-element.alert .modal-confirm-button {
-  margin: 0;
-}
-modal-element.prompt .modal-input,
-modal-element.prompt .modal-cancel-button,
-modal-element.prompt .modal-confirm-button {
-  display: block;
-}
-modal-element.confirm .modal-input {
-  display: none;
-}
-.modal-wrapper {
-  width: 100%;
-  height: 100%;
-  z-index: 9999;
-  position: fixed;
-  top: 0px;
-  left: 0px;
-  z-index: 9999999;
-  background-color: rgba(0, 0, 0, 0.265);
-  color: #636363;
-  font: 14px Menlo, Monaco, Consolas, 'Courier New', monospace;
-}
-.pointer {
-  cursor: pointer;
-}
-.separator {
-  display: flex;
-  align-items: center;
-  text-align: center;
-  padding: 4px 0px 8px 0px;
-}
-.separator::before,
-.separator::after {
-  content: '';
-  flex: 1;
-  border-bottom: 1px solid #63636346;
-}
-.separator:not(:empty)::before {
-  margin-right: 0.25em;
-}
-.separator:not(:empty)::after {
-  margin-left: 0.25em;
-}
-container-element.minimize .body,
-container-element.minimize header-element .dropdown,
-container-element.minimize .footer {
-  display: none;
-}
-container-element.minimize header-element {
-  border-radius: 12px;
-  padding-bottom: 8px;
-  box-shadow: 0px 0px 24px -12px black;
-}
-.dropdown {
-  position: relative;
-  display: inline-block;
-}
-.dropdown.active .dropdown-trigger-element {
-  color: #2b67ff;
-}
-.dropdown-trigger-element {
-  cursor: pointer;
-}
-.dropdown-content {
-  position: absolute;
-  background-color: #ffffff;
-  overflow: auto;
-  box-shadow: 0 6px 16px 0 #00000014, 0 3px 6px -4px #0000001f;
-  z-index: 1;
-  border: 1px solid #e8ecf1;
-  border-radius: 12px;
-  padding: 4px;
-  min-width: 120px;
-  /** 下拉展开/收起动画：透明度 + 下滑 + 轻微缩放，让用户感知这是一个下拉框 */
-  display: block;
-  visibility: hidden;
-  opacity: 0;
-  transform: translateY(-6px) scale(0.98);
-  transform-origin: top center;
-  pointer-events: none;
-  transition: opacity 0.15s ease, transform 0.15s ease, visibility 0.15s;
-}
-.dropdown-content.show {
-  visibility: visible;
-  opacity: 1;
-  transform: translateY(0) scale(1);
-  pointer-events: auto;
-}
-.dropdown-content {
-  cursor: pointer;
-  z-index: 999;
-}
-.dropdown-content .dropdown-option {
-  padding: 4px 12px;
-  white-space: nowrap;
-  border-radius: 8px;
-  transition: background-color 0.2s ease, color 0.2s ease;
-}
-.dropdown-content .dropdown-option:hover {
-  background-color: #f5f5f5;
-}
-.dropdown-content .dropdown-option.active {
-  background-color: rgba(43, 103, 255, 0.1);
-  color: #2b67ff;
-  font-weight: 500;
-}
-.space {
-  display: inline-flex;
-}
-.config-details {
-  animation: fade-in 0.5s;
-}
-.config-details label {
-  padding-left: 12px;
-}
-message-element {
-  animation: show 0.5s;
-}
-script-panel-element > div,
-script-panel-link,
-container-element,
-modal-element {
-  animation: fade-in 0.3s;
-}
-@keyframes show {
-  0% {
-    transform: translateY(20px);
-    opacity: 0;
-  }
-  100% {
-    transform: translateY(0);
-    opacity: 1;
-  }
-}
-@keyframes fade-in {
-  0% {
-    opacity: 0;
-  }
-  100% {
-    opacity: 1;
-  }
-}
-@keyframes fade-out {
-  0% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-  }
-}
-.checkbox-label {
-  display: inline-block !important;
-  position: relative;
-  cursor: pointer;
-  font-size: 16px;
-  color: #2c3e50;
-}
-/* 隐藏原始复选框 */
-.checkbox-input {
-  position: absolute;
-  opacity: 0;
-  width: 0;
-  height: 0;
-}
-/* 自定义按钮样式 */
-.checkbox-label::after {
-  content: '';
-  display: inline-block;
-  border-radius: 50%;
-  transition: all 0.1s ease;
-  position: relative;
-  margin-left: 4px;
-  vertical-align: middle;
-}
-/* 向下箭头（未选中状态） */
-.checkbox-label::before {
-  content: '🔽';
-  position: absolute;
-  width: 0;
-  height: 0;
-  right: 8px;
-  transition: all 0.1s ease;
-  z-index: 2;
-}
-/* 向上箭头（选中状态） */
-.checked .checkbox-label::before {
-  content: '🔼';
-}
-/** 气泡自适应：不可视气泡固定显示在屏幕正上方（从顶部向下滑出自身高度） */
-message-element.message-viewport-top {
-  position: fixed;
-  top: 12px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 99999;
-  max-width: 90vw;
-  animation: message-viewport-top-slide-down 0.25s ease;
-  transition: top 0.2s ease;
-}
-@keyframes message-viewport-top-slide-down {
-  from {
-    transform: translateX(-50%) translateY(-100%);
-    opacity: 0;
-  }
-  to {
-    transform: translateX(-50%) translateY(0);
-    opacity: 1;
-  }
-}
-/** OCS 自定义样式 */
-/**
- * OCS 自定义样式（已从 easy-us 样式中隔离）
- * 本文件仅包含与 easy-us/assets/css/style.css 不同或新增的自定义规则。
- */
-/** ===== 主题变量（对齐 easy-us 主题，跟随 @primary 一键更换） ===== */
-/** 注意：本文件依赖 easy-us/assets/less/style.less 中的主题变量，需在其之后编译（见 style.less） */
-/** 主色 */
-/** 按钮颜色 */
-/** 焦点边框/阴影 */
-/** ===== 通用 mixin ===== */
-/** 输入控件焦点样式 */
-/** 输入控件焦点样式（非 checkbox/radio 时填充白底） */
-/** 按钮基础样式 */
-/** 按钮状态样式（需在次级样式之前调用，保证次级 hover 覆盖默认 hover） */
-/** 次级按钮样式（白底灰边） */
-/** 标签配色 */
-a {
-  color: #2b67ff;
-}
-.base-style-active-form-control:focus {
-  border: 1px solid #2b67ff;
-  box-shadow: 0px 0px 4px rgba(43, 103, 255, 0.32);
-}
-.base-style-active-form-control:focus:not([type='checkbox'], [type='radio']) {
-  border: 1px solid #2b67ff;
-  box-shadow: 0px 0px 4px rgba(43, 103, 255, 0.32);
-  background-color: white !important;
-}
-.base-style-switch:checked {
-  background: #2b67ff;
-}
-/**
- * 注意：.base-style-button / .base-style-button-secondary 与 easy-us 中的 mixin 同名，
- * easy-us 调用 .base-style-button() 时会把同名规则集的【内部嵌套规则】一并展开，
- * 因此这两个类的状态规则必须保持扁平写法（单独定义），不能嵌套在类内部。
- */
-.base-style-button {
-  appearance: none;
-  -moz-appearance: none;
-  -webkit-appearance: none;
-  border-radius: 4px;
-  background-color: #2b67ff;
-  border: 1px solid #2b67ff;
-  color: white;
-  cursor: pointer !important;
-  transition: all 0.2s ease;
-}
-.base-style-button:active {
-  box-shadow: 0px 0px 8px rgba(43, 103, 255, 0.65);
-}
-.base-style-button:hover {
-  background-color: #5e8cff;
-  border-color: #5e8cff;
-}
-.base-style-button:disabled {
-  background-color: #abc2ff;
-  border-color: #abc2ff;
-  color: white;
-  cursor: not-allowed !important;
-}
-.base-style-button-secondary {
-  appearance: none;
-  -moz-appearance: none;
-  -webkit-appearance: none;
-  border-radius: 4px;
-  background-color: #2b67ff;
-  border: 1px solid #2b67ff;
-  color: white;
-  cursor: pointer !important;
-  transition: all 0.2s ease;
-  color: #606266;
-  background-color: white;
-  border: 1px solid #dcdcdc;
-}
-.base-style-button-secondary:active {
-  box-shadow: 0px 0px 8px rgba(43, 103, 255, 0.65);
-}
-.base-style-button-secondary:hover {
-  background-color: #5e8cff;
-  border-color: #5e8cff;
-}
-.base-style-button-secondary:disabled {
-  background-color: #abc2ff;
-  border-color: #abc2ff;
-  color: white;
-  cursor: not-allowed !important;
-}
-.base-style-button-secondary:hover {
-  color: #2b67ff;
-  border-color: #91b0ff;
-  background-color: rgba(43, 103, 255, 0.06);
-}
-header-element .extra-menu-bar .script-panel-link {
-  appearance: none;
-  -moz-appearance: none;
-  -webkit-appearance: none;
-  border-radius: 4px;
-  background-color: #2b67ff;
-  border: 1px solid #2b67ff;
-  color: white;
-  cursor: pointer !important;
-  transition: all 0.2s ease;
-  color: #606266;
-  background-color: white;
-  border: 1px solid #dcdcdc;
-  padding-bottom: 2px;
-  margin-bottom: 0px;
-}
-header-element .extra-menu-bar .script-panel-link:active {
-  box-shadow: 0px 0px 8px rgba(43, 103, 255, 0.65);
-}
-header-element .extra-menu-bar .script-panel-link:hover {
-  background-color: #5e8cff;
-  border-color: #5e8cff;
-}
-header-element .extra-menu-bar .script-panel-link:disabled {
-  background-color: #abc2ff;
-  border-color: #abc2ff;
-  color: white;
-  cursor: not-allowed !important;
-}
-header-element .extra-menu-bar .script-panel-link:hover {
-  color: #2b67ff;
-  border-color: #91b0ff;
-  background-color: rgba(43, 103, 255, 0.06);
-}
-header-element .extra-menu-bar .script-panel-link.active {
-  background-color: rgba(43, 103, 255, 0.1);
-  border-color: #2b67ff;
-  color: #2b67ff;
-}
-header-element .dropdown .dropdown-trigger-element:hover {
-  background-color: #ffffff80;
-  color: #2b67ff;
-}
-header-element .dropdown.active .dropdown-trigger-element {
-  --tab-border: 1px;
-  --tab-border-color: #e8ecf1;
-  --tab-bg: #ffffff;
-  --tab-radius-limit: 8px;
-  --tab-radius-grad: #0000 calc(69% - var(--tab-border)), var(--tab-border-color) calc(69% - var(--tab-border) + 0.25px), var(--tab-border-color) 69%, var(--tab-bg) calc(69% + 0.25px);
-  --radius-start: radial-gradient(circle at top left, var(--tab-radius-grad));
-  --radius-end: radial-gradient(circle at top right, var(--tab-radius-grad));
-  position: relative;
-  color: #2b67ff;
-  font-weight: 600;
-  padding: 2px 11px;
-  background-color: var(--tab-bg);
-  border: var(--tab-border) solid var(--tab-border-color);
-  border-bottom: none;
-  border-radius: var(--tab-radius-limit) var(--tab-radius-limit) 0 0;
-  box-shadow: 0 1px 0 var(--tab-bg);
-}
-.notes {
-  background: rgba(43, 103, 255, 0.06);
-  border-left: 4px solid rgba(43, 103, 255, 0.4);
-  border-radius: 4px 10px 10px 4px;
-  width: -webkit-fill-available;
-  margin: 0px 8px;
-  line-height: 26px;
-  letter-spacing: 1px;
-}
-.notes .notes-header .notes-info-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background-color: #2b67ff;
-  color: white;
-  font-size: 10px;
-  font-weight: bold;
-  font-style: italic;
-  line-height: 1;
-  user-select: none;
-}
-.configs .configs-body config-element .config-wrapper select:focus {
-  border: 1px solid #2b67ff;
-  box-shadow: 0px 0px 4px rgba(43, 103, 255, 0.32);
-}
-.configs .configs-body config-element .config-wrapper select:focus:not([type='checkbox'], [type='radio']) {
-  border: 1px solid #2b67ff;
-  box-shadow: 0px 0px 4px rgba(43, 103, 255, 0.32);
-  background-color: white !important;
-}
-.configs .configs-body config-element .config-wrapper textarea:focus {
-  border: 1px solid #2b67ff;
-  box-shadow: 0px 0px 4px rgba(43, 103, 255, 0.32);
-}
-.configs .configs-body config-element .config-wrapper textarea:focus:not([type='checkbox'], [type='radio']) {
-  border: 1px solid #2b67ff;
-  box-shadow: 0px 0px 4px rgba(43, 103, 255, 0.32);
-  background-color: white !important;
-}
-.configs .configs-body config-element .config-wrapper input:not([type='button']):focus {
-  border: 1px solid #2b67ff;
-  box-shadow: 0px 0px 4px rgba(43, 103, 255, 0.32);
-}
-.configs .configs-body config-element .config-wrapper input:not([type='button']):focus:not([type='checkbox'], [type='radio']) {
-  border: 1px solid #2b67ff;
-  box-shadow: 0px 0px 4px rgba(43, 103, 255, 0.32);
-  background-color: white !important;
-}
-.configs .configs-body config-element .config-wrapper input[type='button'] {
-  appearance: none;
-  -moz-appearance: none;
-  -webkit-appearance: none;
-  border-radius: 4px;
-  background-color: #2b67ff;
-  border: 1px solid #2b67ff;
-  color: white;
-  cursor: pointer !important;
-  transition: all 0.2s ease;
-  width: auto;
-  padding: 4px 12px;
-}
-.configs .configs-body config-element .config-wrapper input[type='button']:active {
-  box-shadow: 0px 0px 8px rgba(43, 103, 255, 0.65);
-}
-.configs .configs-body config-element .config-wrapper input[type='button']:hover {
-  background-color: #5e8cff;
-  border-color: #5e8cff;
-}
-.configs .configs-body config-element .config-wrapper input[type='button']:disabled {
-  background-color: #abc2ff;
-  border-color: #abc2ff;
-  color: white;
-  cursor: not-allowed !important;
-}
-.configs .configs-body config-element .config-wrapper input[type='checkbox']:checked {
-  background: #2b67ff;
-}
-.configs .configs-body config-element .config-wrapper input[type='checkbox'],
-.configs .configs-body config-element .config-wrapper input[type='radio'],
-.configs .configs-body config-element .config-wrapper input[type='range'] {
-  accent-color: #2b67ff;
-}
-.config-provider-container.reset-config {
-  width: 100%;
-}
-.config-provider-container.reset-config input {
-  flex: 1 1 auto;
-}
-.config-provider-container.reset-config button {
-  flex: 0 0 24px;
-}
-.message-container message-element.info {
-  background-color: #d5e1ff;
-  color: #002991;
-  border: 1px solid #aac2ff;
-}
-modal-element .modal-input:focus {
-  border: 1px solid #2b67ff;
-  box-shadow: 0px 0px 4px rgba(43, 103, 255, 0.32);
-}
-modal-element .modal-input:focus:not([type='checkbox'], [type='radio']) {
-  border: 1px solid #2b67ff;
-  box-shadow: 0px 0px 4px rgba(43, 103, 255, 0.32);
-  background-color: white !important;
-}
-modal-element .modal-cancel-button {
-  appearance: none;
-  -moz-appearance: none;
-  -webkit-appearance: none;
-  border-radius: 4px;
-  background-color: #2b67ff;
-  border: 1px solid #2b67ff;
-  color: white;
-  cursor: pointer !important;
-  transition: all 0.2s ease;
-  color: gray;
-  background-color: white;
-  border: 1px solid #dcdcdc;
-}
-modal-element .modal-cancel-button:active {
-  box-shadow: 0px 0px 8px rgba(43, 103, 255, 0.65);
-}
-modal-element .modal-cancel-button:hover {
-  background-color: #5e8cff;
-  border-color: #5e8cff;
-}
-modal-element .modal-cancel-button:disabled {
-  background-color: #abc2ff;
-  border-color: #abc2ff;
-  color: white;
-  cursor: not-allowed !important;
-}
-modal-element .modal-confirm-button {
-  appearance: none;
-  -moz-appearance: none;
-  -webkit-appearance: none;
-  border-radius: 4px;
-  background-color: #2b67ff;
-  border: 1px solid #2b67ff;
-  color: white;
-  cursor: pointer !important;
-  transition: all 0.2s ease;
-}
-modal-element .modal-confirm-button:active {
-  box-shadow: 0px 0px 8px rgba(43, 103, 255, 0.65);
-}
-modal-element .modal-confirm-button:hover {
-  background-color: #5e8cff;
-  border-color: #5e8cff;
-}
-modal-element .modal-confirm-button:disabled {
-  background-color: #abc2ff;
-  border-color: #abc2ff;
-  color: white;
-  cursor: not-allowed !important;
-}
-/** ===== 题库状态列表 ===== */
-.answerer-status-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-top: 8px;
-}
-.answerer-status-list .answerer-status-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 8px 12px;
-  border: 1px solid #e8e8e8;
-  border-radius: 8px;
-  background-color: #fafafa;
-}
-.answerer-status-list .answerer-status-item .name {
-  font-weight: 500;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.answerer-status-list .answerer-status-item .status {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 12px;
-  flex-shrink: 0;
-}
-.answerer-status-list .answerer-status-item .status .latency {
-  color: #8c8c8c;
-}
-.answerer-status-list .answerer-status-item .status .badge {
-  padding: 2px 8px;
-  border-radius: 10px;
-}
-.answerer-status-list .answerer-status-item .status .badge.success {
-  color: #52c41a;
-  background-color: #f6ffed;
-  border: 1px solid #b7eb8f;
-}
-.answerer-status-list .answerer-status-item .status .badge.error {
-  color: #ff4d4f;
-  background-color: #fff1f0;
-  border: 1px solid #ffa39e;
-}
-.answerer-status-list .answerer-status-item .status .badge.timeout {
-  color: #faad14;
-  background-color: #fffbe6;
-  border: 1px solid #ffe58f;
-}
-.answerer-status-list .answerer-status-item .status .badge.disabled {
-  color: #8c8c8c;
-  background-color: #f5f5f5;
-  border: 1px solid #d9d9d9;
-}
-.dropdown.active .dropdown-trigger-element {
-  color: #2b67ff;
-}
-.dropdown-content .dropdown-option.active {
-  background-color: rgba(43, 103, 255, 0.1);
-  color: #2b67ff;
-  font-weight: 500;
-}
-/** ===== 搜索结果样式（从 easy-us 迁移，仅 OCS 项目使用） ===== */
-.search-infos-num {
-  width: 26px;
-  margin: 2px;
-  height: 20px;
-  border-radius: 4px;
-  display: inline-block;
-  background-color: white;
-  text-align: center;
-  cursor: pointer;
-  border: 1px solid #b6b6b6;
-}
-.search-infos-num.requested {
-  border: 1px solid #789eff;
-  color: #789eff;
-}
-.search-infos-num.searching {
-  border: 1px solid rgba(43, 103, 255, 0.4);
-  border-radius: 4px;
-  color: #2b67ff;
-  animation: ocs-searching-pulse 1.2s ease-in-out infinite;
-}
-@keyframes ocs-searching-pulse {
-  0%,
-  100% {
-    box-shadow: 0 0 3px 1px rgba(43, 103, 255, 0.55);
-  }
-  50% {
-    box-shadow: 0 0 1px 0px rgba(43, 103, 255, 0.2);
-  }
-}
-.search-infos-num.active {
-  background-color: #2b67ff !important;
-  color: white;
-}
-.search-infos-num.error {
-  border: 1px solid #ff8789ed;
-  background-color: #ff6b6ded;
-  color: white;
-}
-.search-infos-num.finish {
-  background-color: #789eff;
-  border: 1px solid #789eff;
-  color: white;
-}
-search-infos-element {
-  display: block;
-  overflow: auto;
-}
-search-infos-element .search-result .question {
-  font-weight: bold;
-  max-height: 200px;
-  overflow: auto;
-}
-search-infos-element .search-result .answer {
-  color: #7c7c7c;
-}
-search-infos-element .search-result .answer code {
-  border-bottom: 1px solid #dcdcdc;
-  padding: 2px 0px;
-  border-radius: 2px;
-  margin: 4px;
-  line-height: 22px;
-}
-search-infos-element .search-result .answer code + code {
-  margin-left: 4px;
-}
-search-infos-element .search-result .search-result-answer-tag {
-  padding: 2px 6px;
-  border-radius: 2px;
-  font-size: 12px;
-  cursor: pointer;
-  margin-right: 6px;
-}
-search-infos-element .search-result .search-result-answer-tag + .search-result-answer-tag {
-  margin-left: 4px;
-}
-search-infos-element .search-result .search-result-answer-tag.blue {
-  color: #2b67ff;
-  background-color: rgba(43, 103, 255, 0.08);
-  border: 1px solid rgba(43, 103, 255, 0.4);
-}
-search-infos-element .search-result .search-result-answer-tag.green {
-  color: #52c41a;
-  background-color: #f6ffed;
-  border: 1px solid #b7eb8f;
-}
-search-infos-element .search-result .search-result-answer-tag.gray {
-  color: #595959;
-  background-color: #fafafa;
-  border: 1px solid #d9d9d9;
-}
-search-infos-element .search-result .search-result-answer-tag.red {
-  color: #ff4d4f;
-  background-color: #fff1f0;
-  border: 1px solid #ffa39e;
-}
-search-infos-element .search-result .search-result-answer-tag.yellow {
-  color: #faad14;
-  background-color: #fffbe6;
-  border: 1px solid #ffe58f;
-}
-search-infos-element .search-result-question-type {
-  background-color: rgba(43, 103, 255, 0.08);
-  border: 1px solid rgba(43, 103, 255, 0.4);
-  color: #2b67ff;
-  margin-right: 8px;
-  padding: 0px 4px;
-  border-radius: 4px;
-}
-search-infos-element .error {
-  color: #ff6b6ded;
-  display: inline-block;
-  padding-left: 12px;
-}
-.work-result-list {
-  max-height: 110px;
-  overflow: auto;
-  padding: 4px 0px;
-}
-.work-result-question-container {
-  position: absolute;
-  width: 400px;
-  left: -100%;
-  top: 0px;
-  background: white;
-  border: 1px solid #cbcbcb;
-  border-radius: 4px;
-  box-shadow: 0px 0px 12px #d1cfcf;
-  padding: 12px;
-}
-.work-result-question-container .close-search-result {
-  font-size: 12px;
-  margin-left: 8px;
-  text-decoration: underline;
-  color: gray;
-  cursor: pointer;
-}
-.search-info-title {
-  border: 1px solid #e1e1e1;
-  border-radius: 8px;
-  padding: 8px 12px;
-  margin-bottom: 12px;
-  line-height: 20px;
-  overflow: auto;
-}
-.search-info-title .title-content {
-  max-height: 200px;
-  overflow: auto;
-}
-.alert-info-wrapper {
-  margin-bottom: 8px;
-  margin-top: 8px;
-}
-.alert-info-wrapper .result-info {
-  padding: 6px;
-  text-align: center;
-  border-radius: 6px;
-}
-.alert-info-wrapper .unresolved,
-.alert-info-wrapper .no-answer {
-  color: #a1a1a1;
-  background-color: #f7f7f7;
-}
-.alert-info-wrapper .warn {
-  color: #d48806;
-  background-color: #fffbe6;
-  border: 1px solid #ffe58f;
-}
-.alert-info-wrapper .error {
-  color: #ff4d4f;
-  background-color: #fff1f0;
-  border: 1px solid #ffa39e;
-}
-/** ===== 使用指南/控制台/Markdown 样式（从 easy-us 迁移，仅 OCS 项目使用） ===== */
-.user-guide > li {
-  padding: 4px 0px;
-}
-.copy,
-.question-title-extra-btn {
-  margin-left: 4px;
-  padding: 2px 4px;
-  border-radius: 2px;
-  box-shadow: 0 0 4px #b1b1b1;
-  cursor: pointer !important;
-  font-weight: normal;
-  font-size: 12px;
-}
-.console {
-  max-height: 300px;
-  max-width: 400px;
-  overflow: auto;
-  background-color: #292929;
-  padding: 12px 6px;
-  color: #ececec;
-  font-size: 12px;
-}
-.console .item {
-  padding: 3px 0px;
-  border-radius: 2px;
-}
-.console .item .time {
-  color: #757575;
-}
-.console .item .info {
-  background-color: rgba(43, 103, 255, 0.64);
-}
-.console .item .warn {
-  background-color: #ffc107db;
-}
-.console .item .error {
-  background-color: #f36c71cc;
-}
-.console .item .debug,
-.console .item .log {
-  background-color: #9e9e9ec4;
-}
-.console *::selection {
-  background-color: #ffffff6b;
-}
-.markdown {
-  max-width: 400px;
-  max-height: 50vh;
-  overflow: auto;
-}
-.markdown code {
-  padding: 2px 4px;
-  background-color: #f0f0f0;
-  border-radius: 6px;
-  font-size: 12px;
-}
-.markdown blockquote {
-  padding: 4px 4px 4px 12px;
-  margin: 0px;
-  color: #b5b5b5;
-  border-left: #ababab 2px solid;
-}
-.markdown blockquote p {
-  margin: 0px;
-}
-.markdown h1,
-.markdown h2,
-.markdown h3,
-.markdown h4,
-.markdown h5,
-.markdown h6,
-.markdown p {
-  margin: 8px 0px;
-}
-/** ===== 动画 ===== */
-@keyframes show {
-  0% {
-    transform: translateY(20px);
-    opacity: 0;
-  }
-  100% {
-    transform: translateY(0);
-    opacity: 1;
-  }
-}
-@keyframes fade-in {
-  0% {
-    opacity: 0;
-  }
-  100% {
-    opacity: 1;
-  }
-}
-@keyframes fade-out {
-  0% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-  }
-}
-/** ===== 边缘最小化图标模式 ===== */
-container-element .edge-minimize-icon {
-  display: none;
-}
-container-element.edge-minimize {
-  min-width: unset;
-  width: 64px;
-}
-container-element.edge-minimize header-element {
-  display: none;
-}
-container-element.edge-minimize .message-container {
-  left: 0;
-  transform: none;
-}
-container-element.edge-minimize .edge-minimize-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 64px;
-  height: 64px;
-  cursor: pointer;
-  user-select: none;
-}
-container-element.edge-minimize .edge-minimize-icon svg {
-  width: 42px;
-  height: 42px;
-}
-container-element.edge-minimize.edge-left {
-  border-radius: 0 12px 12px 0;
-}
-container-element.edge-minimize.edge-right {
-  border-radius: 12px 0 0 12px;
-}
-/** ===== 吸附过渡动画（仅在程序化吸附时临时添加） ===== */
-container-element.edge-snapping {
-  transition: left 0.2s ease, top 0.2s ease;
-}
-/** ===== 边缘拖放高亮区域 ===== */
-.edge-drop-zone {
-  position: fixed;
-  top: 0;
-  bottom: 0;
-  width: 100px;
-  z-index: 99998;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.15s ease;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.edge-drop-zone .edge-drop-zone-tip {
-  writing-mode: vertical-rl;
-  font-size: 20px;
-  font-weight: bold;
-  letter-spacing: 6px;
-  color: rgba(43, 103, 255, 0.9);
-  text-shadow: 0 0 8px rgba(255, 255, 255, 0.9);
-  user-select: none;
-}
-.edge-drop-zone.show {
-  opacity: 1;
-}
-.edge-drop-zone.zone-left {
-  left: 0;
-  background: linear-gradient(to right, rgba(43, 103, 255, 0.25), transparent);
-  border-right: 2px solid rgba(43, 103, 255, 0.6);
-}
-.edge-drop-zone.zone-right {
-  right: 0;
-  background: linear-gradient(to left, rgba(43, 103, 255, 0.25), transparent);
-  border-left: 2px solid rgba(43, 103, 255, 0.6);
-}
-container-element .edge-minimize-icon {
-  touch-action: none;
-}
-header-element .profile {
-  gap: 8px;
-}
-modal-element .modal-cancel-button:hover {
-  color: white;
-}
-/** ===== 题库配置弹窗组件（src/utils/ui.ts 配套样式） ===== */
-/** ===== 通用口风琴卡片（下拉展开/收起列表组件） =====
- * 结构：.accordion-card > .accordion-card-header（点击整行展开/收起）+ .accordion-card-body
- * 状态：.expanded 展开（箭头旋转 + 详情区显示），由 JS 切换 class 驱动
- * 组件工厂：utils/ui.ts 的 createAccordionCard
- * 使用方：题库配置卡片（aw-card）、搜索结果下拉列表 
- */
-.accordion-card {
-  border: 1px solid #e3e8ee;
-  border-radius: 8px;
-  background-color: #fff;
-  margin-bottom: 8px;
-  overflow: hidden;
-  transition: box-shadow 0.2s ease, border-color 0.2s ease;
-}
-.accordion-card:hover {
-  border-color: #b6c6dd;
-  box-shadow: 0 2px 8px rgba(31, 35, 41, 0.08);
-}
-.accordion-card-header {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-  cursor: pointer;
-  transition: background-color 0.15s ease;
-}
-.accordion-card-header:hover {
-  background-color: #f5f8fb;
-}
-.accordion-card-spacer {
-  flex: 1;
-}
-.accordion-card-chevron {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  width: 20px;
-  height: 20px;
-  color: #9aa4b2;
-  border-radius: 4px;
-  transition: transform 0.2s ease;
-  transform: rotate(-90deg);
-}
-.accordion-card.expanded .accordion-card-chevron {
-  transform: rotate(0deg);
-}
-.accordion-card-body {
-  display: none;
-  border-top: 1px solid #eef2f7;
-  background-color: #f8fafc;
-  padding: 8px 12px;
-  max-height: 300px;
-  overflow: auto;
-}
-.accordion-card.expanded .accordion-card-body {
-  display: block;
-}
-.aw-card-name {
-  font-weight: 600;
-  font-size: 14px;
-  color: #1f2329;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  transition: opacity 0.2s ease;
-}
-.aw-card.disabled .aw-card-name {
-  opacity: 0.45;
-}
-.aw-card-badge {
-  flex: none;
-  max-width: 140px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 11px;
-  line-height: 18px;
-  color: #5a6b85;
-  background-color: #eef2f7;
-  border-radius: 999px;
-  padding: 0 8px;
-}
-.aw-card-home {
-  flex: none;
-  text-decoration: none;
-  font-size: 13px;
-  line-height: 1;
-}
-.aw-card-home.no-home {
-  opacity: 0.4;
-  cursor: default;
-}
-.aw-card-status-group {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  flex: none;
-}
-.aw-card-status {
-  flex: none;
-  font-size: 11px;
-  line-height: 18px;
-  padding: 0 8px;
-  border-radius: 999px;
-  background-color: #eef2f7;
-  color: #5a6b85;
-  white-space: nowrap;
-}
-.aw-card-status.probing {
-  color: #9aa4b2;
-}
-.aw-card-status.success {
-  background-color: #e8f7ee;
-  color: #2e7d4f;
-}
-.aw-card-status.error,
-.aw-card-status.invalid {
-  background-color: #fdeeee;
-  color: #c0392b;
-}
-.aw-card-status.timeout {
-  background-color: #fdf3e5;
-  color: #b26a00;
-}
-.aw-card-status.disabled {
-  background-color: #eef2f7;
-  color: #8a94a6;
-}
-.aw-card-status.latency {
-  background-color: #eef2f7;
-  color: #5a6b85;
-}
-.aw-card-rows {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-.aw-card-row {
-  display: flex;
-  align-items: flex-start;
-  line-height: 22px;
-  font-size: 13px;
-}
-.aw-card-label {
-  flex: none;
-  width: 64px;
-  margin-right: 8px;
-  color: #8a94a6;
-}
-.aw-card-value {
-  word-break: break-all;
-  color: #1f2329;
-}
-.aw-section-header {
-  margin-top: 12px;
-  margin-bottom: 8px;
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.aw-section-copy {
-  padding: 2px 8px;
-  font-size: 12px;
-  margin-left: auto;
-}
-.aw-connect-hero {
-  text-align: center;
-  padding: 20px 16px;
-  background-color: #f6f8fb;
-  border: 1px solid #eef2f7;
-  border-radius: 12px;
-  margin-bottom: 16px;
-}
-.aw-connect-hero-icon {
-  font-size: 28px;
-  line-height: 1;
-  margin-bottom: 8px;
-}
-.aw-connect-hero-title {
-  font-size: 18px;
-  font-weight: 700;
-  color: #1f2329;
-  margin-bottom: 6px;
-}
-.aw-connect-hero-subtitle {
-  font-size: 13px;
-  color: #5a6b85;
-  line-height: 18px;
-}
-.aw-connect-hero-extra {
-  font-size: 13px;
-  color: #5a6b85;
-  line-height: 18px;
-  margin-top: 6px;
-}
-.aw-connect-hero-extra b {
-  color: #1f2329;
-}
-.aw-steps {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 12px 0;
-}
-.aw-step {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 12px;
-  color: #5a6b85;
-}
-.aw-step-num {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background-color: #2b67ff;
-  color: #fff;
-  font-size: 11px;
-  line-height: 16px;
-  text-align: center;
-}
-.aw-step-arrow {
-  color: #c1c9d4;
-  font-size: 12px;
-}
-.aw-connect-status {
-  display: none;
-  padding: 10px 14px;
-  border-radius: 8px;
-  border: 1px solid transparent;
-  font-size: 13px;
-  line-height: 20px;
-  text-align: center;
-  margin-bottom: 12px;
-}
-.aw-connect-status.info {
-  display: block;
-  background-color: #eef4ff;
-  border-color: #c9d9ff;
-  color: #3f5de0;
-}
-.aw-connect-status.success {
-  display: block;
-  background-color: #e8f7ee;
-  border-color: #b7e3c7;
-  color: #2e7d4f;
-}
-.aw-connect-status.error {
-  display: block;
-  background-color: #fdeeee;
-  border-color: #f5c6c6;
-  color: #c0392b;
-}
-.aw-connect-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 4px 12px;
-  font-size: 14px;
-  font-weight: 600;
-  color: #fff;
-  background-color: #2b67ff;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-  transition: background-color 0.15s ease, opacity 0.15s ease;
-}
-.aw-connect-btn:hover:not(:disabled) {
-  background-color: #5e8cff;
-}
-.aw-connect-btn:disabled {
-  opacity: 0.75;
-  cursor: not-allowed;
-}
-.aw-connect-btn.lg {
-  padding: 8px 24px;
-  font-size: 15px;
-}
-/** ===== 题库配置获取方式卡片（代码配置弹窗顶部，左右并排，3D 按钮式立体层次） ===== */
-.aw-method-cards {
-  display: flex;
-  gap: 12px;
-  margin-bottom: 12px;
-}
-/**
- * 单个方式卡片：整卡可点击。
- * 3D 层次 = 顶部渐变高光（受光面）+ 底部实色边（按钮厚度）+ 环境投影（悬浮感）；
- * hover 上浮加厚底边，active 下压变薄底边，模拟物理按压。
- */
-.aw-method-card {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 12px 14px;
-  background: linear-gradient(180deg, #ffffff 0%, #f1f4f8 100%);
-  border: 1px solid #dfe5ec;
-  border-radius: 10px;
-  cursor: pointer;
-  user-select: none;
-  box-shadow: 0 3px 0 #d3dae3, 0 6px 12px rgba(31, 35, 41, 0.06);
-  transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.15s ease, background 0.15s ease;
-}
-.aw-method-card:hover {
-  transform: translateY(-2px);
-  border-color: #91b0ff;
-  box-shadow: 0 5px 0 #d3dae3, 0 12px 20px rgba(31, 35, 41, 0.1);
-}
-.aw-method-card:hover .aw-method-card-title {
-  color: #2b67ff;
-}
-.aw-method-card:active {
-  transform: translateY(1px);
-  box-shadow: 0 1px 0 #d3dae3, 0 3px 6px rgba(31, 35, 41, 0.08);
-}
-.aw-method-card.primary {
-  background: linear-gradient(180deg, #5484ff 0%, #2b67ff 100%);
-  border-color: #2b67ff;
-  box-shadow: 0 3px 0 #0040e3, 0 6px 14px rgba(43, 103, 255, 0.3);
-}
-.aw-method-card.primary .aw-method-card-title {
-  color: #fff;
-}
-.aw-method-card.primary .aw-method-card-desc {
-  color: rgba(255, 255, 255, 0.78);
-}
-.aw-method-card.primary:hover {
-  background: linear-gradient(180deg, #729aff 0%, #3a72ff 100%);
-  border-color: #3a72ff;
-  box-shadow: 0 5px 0 #0040e3, 0 12px 22px rgba(43, 103, 255, 0.38);
-}
-.aw-method-card.primary:hover .aw-method-card-title {
-  color: #fff;
-}
-.aw-method-card.primary:active {
-  transform: translateY(1px);
-  box-shadow: 0 1px 0 #0040e3, 0 3px 6px rgba(43, 103, 255, 0.25);
-}
-.aw-method-card-icon {
-  font-size: 22px;
-  flex: none;
-  filter: drop-shadow(0 1px 1px rgba(31, 35, 41, 0.25));
-}
-.aw-method-card-body {
-  min-width: 0;
-}
-.aw-method-card-title {
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 18px;
-  transition: color 0.15s ease;
-}
-.aw-method-card-desc {
-  font-size: 12px;
-  color: #969696;
-  line-height: 16px;
-  margin-top: 2px;
-  word-break: break-all;
-}
-.aw-method-card-link {
-  color: #2b67ff;
-}
-@keyframes ocs-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-.aw-spin {
-  animation: ocs-spin 0.8s linear infinite;
-  margin-right: 6px;
-}
-/** ===== OAuth 设备授权流（Device Authorization Grant）（一键获取题库配置-验证码区） ===== */
-.aw-deviceflow-panel {
-  padding: 12px 14px;
-  margin-bottom: 12px;
-  border: 1px solid #c9d9ff;
-  border-radius: 8px;
-  background-color: #f5f8ff;
-  text-align: center;
-}
-.aw-deviceflow-title {
-  font-size: 13px;
-  color: #5a6b85;
-  margin-bottom: 8px;
-}
-.aw-deviceflow-code-row {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  margin-bottom: 10px;
-}
-.aw-deviceflow-code {
-  font-family: Consolas, Monaco, monospace;
-  font-size: 24px;
-  font-weight: 700;
-  letter-spacing: 3px;
-  color: #2b67ff;
-  background-color: #fff;
-  border: 1px dashed #c9d9ff;
-  border-radius: 6px;
-  padding: 4px 14px;
-  user-select: all;
-}
-.aw-deviceflow-actions {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-}
-.aw-deviceflow-countdown {
-  font-size: 12px;
-  color: #969696;
-}
-/** ===== 快捷菜单链接按钮（background.ts $menu 注册）淡入淡出动画 ===== */
-.script-panel-link {
-  animation: ocs-menu-fade-in 0.3s ease both;
-  transition: opacity 0.25s ease, background-color 0.25s ease, color 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
-}
-.script-panel-link:hover {
-  opacity: 0.85;
-}
-.script-panel-link.active {
-  transition: opacity 0.25s ease, background-color 0.25s ease, color 0.25s ease, box-shadow 0.25s ease;
-}
-@keyframes ocs-menu-fade-in {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-/** ===== 搜索结果面板：序号列表前的帮助图标（承载答题进度/序号解释提示） ===== */
-.search-infos-help {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 18px;
-  height: 18px;
-  margin-right: 4px;
-  border-radius: 50%;
-  border: 1px solid #c1c9d4;
-  color: #9aa4b2;
-  font-weight: bold;
-  cursor: help;
-  user-select: none;
-}
-.search-infos-help:hover {
-  border-color: #2b67ff;
-  color: #2b67ff;
-}
-.work-control-panel {
-  display: flex;
-  margin: 12px 0px;
-}
-.text-secondary {
-  color: #606266;
-  font-size: 12px;
-}
-`;
 
 /* eslint-disable no-undef, max-len */
 /// <reference path="./global.d.ts" />
@@ -27733,14 +17687,6 @@ if (
 
 const { start, definedProjects, CommonProject, RenderScript, logoSvg } = OCS;
 
-// 预设题库配置设备授权流渠道（OAuth 2.0 Device Authorization Grant，配置经 GM 加密通道同步，全程不在当前页面暴露）
-// 对接方案：.codebuddy/plans/题库配置设备授权流-对接方案.md
-// 题库站生产环境设备流服务端就绪前保持注释停用；未注册时一键获取入口不显示，用户走代码配置弹窗手动填写
-// OCS.setAnswererDeviceFlowProvider({
-// 	name: '言溪题库',
-// 	issuer: 'https://tk.enncy.cn'
-// });
-
 const infos = GM_info;
 
 (function () {
@@ -27756,7 +17702,9 @@ const infos = GM_info;
 			renderScript: RenderScript,
 			styles: [STYLE],
 			defaultPanelName: CommonProject.scripts.guide.namespace,
-			title: `${logoSvg} OCS <span style="font-size: 12px; color: #969696;">v${infos.script.version}</span>`
+			title: `${logoSvg} OCS <span style="font-size: 12px; color: #969696;">v${infos.script.version}</span>`,
+			edgeIcon: logoSvg,
+			edgeIconVersion: infos.script.version
 		},
 		updatePage: 'https://docs.ocsjs.com/docs/update'
 	});

@@ -27,6 +27,65 @@ const server=http.createServer((req,res)=>{
  const monitor=await browser.newPage({viewport:{width:1000,height:700}});monitor.on('pageerror',e=>result.errors.push(e.message));await monitor.setContent('<html><body><div id="host" style="height:600px"></div></body></html>');await monitor.addStyleTag({path:path.join(source,'src/fusion/workspace-ui.css')});for(const file of ['src/star-panel/scroll-follow.js','src/star-panel/task-state.js','src/fusion/star-monitor-ui.js'])await monitor.addScriptTag({path:path.join(source,file)});
  await monitor.evaluate(async()=>{window.fixture={queue:[{name:'合成课程',mode:'task'}],queueIndex:0,currentChapter:'c90',run:{running:true,active_index:0,task_index:0},tree:Array.from({length:100},(_,i)=>({id:'c'+i,label:String(i+1),name:'合成章节 '+i,has_points:true,tasks:[{name:'合成视频',type:'video',index:0,finished:i<90,status:i===90?'running':'pending'}]}))};window.view=FusionStarMonitor.mount({host:document.querySelector('#host'),uid:'synthetic',bridge:{getStarMonitor:async()=>fixture},onError:e=>{throw e;}});await view.refresh();});await sleep(200);
  const mt=monitor.getByRole('button',{name:'跟随当前任务'}),ms=monitor.getByLabel('账号任务列表');assert.equal(await mt.getAttribute('aria-pressed'),'true');await ms.hover();await monitor.mouse.wheel(0,-180);await sleep(250);assert.equal(await mt.getAttribute('aria-pressed'),'true');await sleep(1500);await ms.hover();await monitor.mouse.wheel(0,-1400);await sleep(300);assert.equal(await mt.getAttribute('aria-pressed'),'false');assert(await follow.isChecked());result.checks.push('monitor 10-row threshold independent of panel');
- await mt.click();await monitor.evaluate(async()=>{fixture.currentChapter='c91';fixture.tree[90].tasks[0].status='done';fixture.tree[90].tasks[0].finished=true;fixture.tree[91].tasks[0].status='running';await view.refresh(true);});await sleep(100);assert.equal(await monitor.locator('.fusion-task-child').count(),1);result.checks.push('monitor current subsection auto folds');await monitor.screenshot({path:path.join(record,'ui-evidence/synthetic-monitor-follow.png')});assert.deepEqual(result.errors,[]);result.passed=true;
+ await mt.click();await monitor.evaluate(async()=>{fixture.currentChapter='c91';fixture.tree[90].tasks[0].status='done';fixture.tree[90].tasks[0].finished=true;fixture.tree[91].tasks[0].status='running';await view.refresh(true);});await sleep(100);assert.equal(await monitor.locator('.fusion-task-child').count(),1);result.checks.push('monitor current subsection auto folds');
+ // Navigation may rebuild a hidden monitor card before the route is shown.
+ // The unchanged runner may not trigger another render once it becomes visible.
+ await monitor.evaluate(async()=>{
+  const host=document.querySelector('#host');
+  host.classList.add('fusion-monitor-card');
+  host.hidden=true;
+  view.dispose();
+  globalThis.view=FusionStarMonitor.mount({host,uid:'synthetic',bridge:{getStarMonitor:async()=>fixture}});
+  await view.refresh();
+  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+  host.hidden=false;
+ });
+ await monitor.waitForFunction(()=>{
+  const list=document.querySelector('.fusion-task-scroll'),row=list.querySelector('[data-current-task=true]');
+  const box=list.getBoundingClientRect(),rect=row.getBoundingClientRect();
+  return rect.height>0&&rect.top>=box.top&&rect.bottom<=box.bottom;
+ },null,{timeout:3000});
+ assert.equal(await mt.getAttribute('aria-pressed'),'true');
+ result.checks.push('monitor restores the current row on navigation without another data refresh');
+ // A reorder detaches and reattaches a card synchronously. Verify the real
+ // dashboard buttons with no fresh task data or periodic redraw to help.
+ const board=await browser.newPage({viewport:{width:1450,height:975}});
+ board.on('pageerror',err=>result.errors.push(err.message));
+ await board.route('**/*',req=>req.fulfill({contentType:'text/html',body:'<html><body><main id="host"></main></body></html>'}));
+ await board.goto('http://127.0.0.1:'+server.address().port+'/#/dashboard');
+ await board.addStyleTag({path:path.join(source,'src/fusion/workspace-ui.css')});
+ for(const file of ['star-panel/scroll-follow.js','star-panel/task-state.js','fusion/monitor-layout.js','fusion/star-monitor-ui.js','fusion/workspace-ui.js']){
+  await board.addScriptTag({path:path.join(source,'src',file)});
+ }
+ await board.evaluate(data=>{
+  const users=[{uid:'a',name:'甲'},{uid:'b',name:'乙'}],s=FusionWorkspace.state;
+  window.XingchanOCSFusion={model:{listBrowsers:()=>users}};
+  for(const user of users){
+   s.seen.set(user.uid,'xingchan');
+   s.statuses.set(user.uid,{...user,state:'running',mode:'live',loggedIn:true});
+  }
+  s.bridge={
+   getLogs:async({uid})=>({uid,cursor:1,lines:[]}),
+   getStarMonitor:async({uid,knownRevision})=>knownRevision===1?{notModified:true}:{...structuredClone(data),uid,revision:1},
+   saveWorkspacePreferences:async()=>{}
+  };
+  globalThis.dashboard=FusionWorkspace.mountDashboard(document.querySelector('#host'));
+  globalThis.following=()=>{
+   const table=document.querySelector('[data-account-uid="b"] .fusion-task-scroll');
+   const row=table?.querySelector('[data-current-task=true]');
+   if(!row)return false;
+   const rect=row.getBoundingClientRect(),box=table.getBoundingClientRect();
+   return rect.height>0&&rect.top>=box.top&&rect.bottom<=box.bottom;
+  };
+ },await monitor.evaluate(()=>fixture));
+ await board.waitForFunction(()=>following(),null,{timeout:6000});
+ await board.evaluate(()=>{FusionWorkspace.state.prefs.previewEnabled=false;});
+ await board.getByRole('button',{name:'前移乙的监控卡片'}).click();
+ await board.waitForFunction(()=>document.querySelector('.fusion-monitor-card').dataset.accountUid==='b'&&following(),null,{timeout:3000});
+ assert.equal(await board.locator('[data-account-uid="b"] [aria-label="跟随当前任务"]').getAttribute('aria-pressed'),'true');
+ await board.evaluate(()=>dashboard.dispose());
+ await board.close();
+ result.checks.push('reordering a monitor card preserves its current task without new data');
+ await monitor.screenshot({path:path.join(record,'ui-evidence/synthetic-monitor-follow.png')});assert.deepEqual(result.errors,[]);result.passed=true;
 }catch(e){result.error=e.stack;process.exitCode=1;}finally{if(browser)await browser.close();await new Promise(r=>server.close(r));fs.writeFileSync(path.join(record,'ui-follow-results.json'),JSON.stringify(result,null,2));console.log(JSON.stringify(result));}})();
 

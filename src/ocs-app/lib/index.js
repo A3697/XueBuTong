@@ -1,3 +1,4 @@
+globalThis.__fusionStartup={startedAt:Date.now()};
 require('../xingchan-lab-bootstrap.cjs');
 "use strict";
 var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
@@ -18,9 +19,6 @@ const window_1 = require("./src/window");
 const global_listener_1 = require("./src/tasks/global.listener");
 const utils_1 = require("./src/utils");
 const error_handler_1 = require("./src/tasks/error.handler");
-const updater_1 = require("./src/tasks/updater");
-const startup_server_1 = require("./src/tasks/startup.server");
-const init_chrome_1 = require("./src/tasks/init.chrome");
 const store_1 = require("./src/store");
 electron_1.app.setName('学不通');
 // 防止软件崩溃以及兼容
@@ -43,7 +41,6 @@ function bootstrap() {
         (0, utils_1.task)('初始化本地设置', async () => {
             await electron_1.app.whenReady();
             (0, init_store_1.initStore)();
-            (0, utils_1.task)('启动接口服务', () => (0, startup_server_1.startupServer)());
         }),
         (0, utils_1.task)('初始化自动启动', () => electron_1.app.whenReady().then(() => (0, auto_launch_1.autoLaunch)())),
         (0, utils_1.task)('启动渲染进程', () => __awaiter(this, void 0, void 0, function* () {
@@ -73,15 +70,29 @@ function bootstrap() {
             });
             (0, utils_1.task)('初始化远程通信模块', () => (0, remote_register_1.remoteRegister)(window));
             (0, utils_1.task)('注册app事件监听器', () => (0, global_listener_1.globalListenerRegister)(window));
-            if (electron_1.app.isPackaged) {
-                yield window.loadFile('./public/index.html');
-            }
-            else {
-                yield window.loadURL('http://localhost:3000');
-                window.webContents.openDevTools();
-            }
+            // Chromium can parse the local page while the main process loads
+            // Express. IPC registration and config initialization precede both.
+            const packaged = electron_1.app.isPackaged;
+            const page = packaged ? window.loadFile('./public/index.html') : window.loadURL('http://localhost:3000');
+            const server = (0, utils_1.task)('启动接口服务', () => require('./src/tasks/startup.server').startupServer());
+            yield Promise.all([page, server]);
+            if (!packaged) window.webContents.openDevTools();
             // 加载完成显示，解决一系列的显示/黑屏问题
-            if (process.env.OCS_POC_HEADLESS !== '1') window.show();
+            if (process.env.OCS_POC_HEADLESS !== '1') {
+                window.show();
+                // Capture the first usable dashboard separately from the earlier
+                // did-finish-load marker. Do not wait on or block the UI.
+                const shownAt = Date.now();
+                window.webContents.executeJavaScript(`new Promise(resolve => {
+                    const painted = () => requestAnimationFrame(() => requestAnimationFrame(() => resolve(Date.now())));
+                    if (window.FusionWorkspace?.state?.initialized) painted();
+                    else window.addEventListener('fusion-dashboard-ready', painted, {once:true});
+                })`).then(interactiveAt => {
+                    const file = require('node:path').resolve(__dirname, '../../../../evidence/desktop-startup.json');
+                    const timing = {pid:process.pid, mainAt:globalThis.__fusionStartup.startedAt, shownAt, interactiveAt};
+                    return require('node:fs').promises.writeFile(file, JSON.stringify(timing));
+                }).catch(() => {});
+            }
         }))
     ]));
 }

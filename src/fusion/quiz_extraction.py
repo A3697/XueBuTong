@@ -153,7 +153,7 @@ def _expected_questions(roots):
                     value = str(node.attrs.get(key, ''))
                     if value.startswith('answertype') and value[10:]:
                         expected.add(value[10:])
-            if node.has('singleQuesId') or node.has('TiMu'):
+            if node.has('singleQuesId') or node.has('TiMu') or node.has('questionLi'):
                 value = str(node.attrs.get('id', ''))
                 if re.fullmatch(r'question\d+', value):
                     expected.add(value[8:])
@@ -173,7 +173,7 @@ def compatible_parse(source, original, *, fallback=None, state, decoder=decode_w
     if not isinstance(source, str) or len(source) > 16 * 1024 * 1024:
         raise ExtractionRequired('题目页面无效或过大，请刷新后重试')
     doc = Document(source)
-    roots = [n for n in doc.root.walk() if n.has('TiMu') or n.has('singleQuesId')]
+    roots = [n for n in doc.root.walk() if n.has('TiMu') or n.has('singleQuesId') or n.has('questionLi')]
     if not roots:
         # Other homework layouts retain the original parser. Encrypted text in
         # those layouts also must never silently enter the answer gateway.
@@ -222,7 +222,7 @@ def compatible_parse(source, original, *, fallback=None, state, decoder=decode_w
                 fields=fields, questions=list(existing.values()))
     from mobile_quiz_forms import augment_mobile
     form, composite_parents = augment_mobile(form, roots)
-    if any(n.has('TiMu') or n.has('singleQuesId') for n in roots):
+    if any(n.has('TiMu') or n.has('singleQuesId') or n.has('questionLi') for n in roots):
         expected = _expected_questions(roots)
         parsed = {_question_identity(q.question_id) for q in form.questions} | composite_parents
         blocks = [n for n in roots if n.has('TiMu') and not any(child is not n and child.has('TiMu') for child in n.walk())]

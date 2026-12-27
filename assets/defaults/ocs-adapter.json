@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "revision": "2.6.2-search-context-1205-r19",
+  "revision": "2.6.3-ocs-5107-1219-r15",
   "baseVersion": "5.4.0",
   "baseUpstreamSha256": "3aa9cf73a557647302ba04ac4715969c464cba83d9f85294e1e1421e6bcbf810",
   "description": "Keep official source immutable. Apply only uniquely matched compatibility anchors to a generated runtime copy; reject conflicts instead of omitting existing features.",
@@ -483,6 +483,37 @@
     ]
   },
   "versionAliases": {
-    "5.8.0": "5.6.8"
+    "5.8.0": "5.6.8",
+    "5.8.1": "5.6.8",
+    "5.10.7": "5.9.0",
+    "5.4.2": "5.4.0"
+  },
+  "variants": {
+    "5.9.0": {
+      "base": "5.6.8",
+      "overrides": {
+        "compat-08": {
+          "before": "max-width:min(400px,80vw);padding:8px 12px}}.configs-container.lock{filter:blur(1px);user-select:none;-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none}",
+          "after": "max-width:min(400px,80vw);padding:8px 12px}}.configs-container.lock{filter:none;user-select:none;-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none}"
+        },
+        "compat-09": {
+          "before": "left:0px;z-index:1;display:inline-flex;align-items:center;justify-content:center}.configs-container .lock-message{background-color:#ffffff7d;border-radius:4px;box-shadow:0px 0px 12px #6a6a6a98;",
+          "after": "left:0px;z-index:1;display:inline-flex;align-items:center;justify-content:center}.configs-container.lock.fusion-account-synced{filter:none}.configs-container .lock-message{background-color:#ffffff7d;border-radius:4px;box-shadow:0px 0px 12px #6a6a6a98;"
+        },
+        "supplemental-task-no-miss-submit": {
+          "before": "        CommonEvents.emitWorkerStateChange(\"done\");\n        const msg = `答题完成，将等待 ${stopSecondWhenFinish} 秒后进行保存或提交。`;",
+          "after": "        CommonEvents.emitWorkerStateChange(\"done\");\n        const manual = results.find(result => result.ctx?.fusionManualRequired);\n        if (manual) {\n          const message = \"待人工处理：\" + manual.ctx.fusionManualRequired + \"。本卷未自动保存或提交。\";\n          $console.warn(message);lib.$message.warn({content:message,duration:15});return;\n        }\n        if (fusionTask && (!results.length || results.some(result => result.result?.finish !== true))) {\n          const message = \"待人工处理：问卷中仍有未取得有效答案的题目，未自动提交或随机补答。\";\n          $console.warn(message);lib.$message.warn({content:message,duration:15});return;\n        }\n        const msg = `答题完成，将等待 ${stopSecondWhenFinish} 秒后进行保存或提交。`;"
+        }
+      }
+    }
+  },
+  "additionalPatches": {
+    "5.9.0": [
+      {
+        "id": "legacy-chapter-textarea",
+        "before": "        if (type === \"reader\") {\n          lib.$qsa(root2, \".readCompreHensionItem\").forEach((item) => {\n            const options = lib.$qsa(item, [\"ul li .after\", \"ul .InpDIV\", \"ul li label:not(.before)\"].join(\", \"));\n            const typeInputs = lib.$qsa(item, 'input[name=\"readCompreHension-childType\"]');\n            elements2.push({\n              root: root2,\n              titles: [title, lib.$qs(item, \"div\")],\n              options,\n              type: typeInputs\n            });\n          });\n        } else {\n          const options = lib.$qsa(root2, [\"ul li .after\", \"ul .InpDIV\", \"ul li label:not(.before)\"].join(\", \"));\n",
+        "after": "        const completionSelector = lib.$qs(root2, \"ul .InpDIV\") ? \"ul .InpDIV\" : \"ul textarea\";\n        if (type === \"reader\") {\n          lib.$qsa(root2, \".readCompreHensionItem\").forEach((item) => {\n            const options = lib.$qsa(item, [\"ul li .after\", completionSelector, \"ul li label:not(.before)\"].join(\", \"));\n            const typeInputs = lib.$qsa(item, 'input[name=\"readCompreHension-childType\"]');\n            elements2.push({\n              root: root2,\n              titles: [title, lib.$qs(item, \"div\")],\n              options,\n              type: typeInputs\n            });\n          });\n        } else {\n          const options = lib.$qsa(root2, [\"ul li .after\", completionSelector, \"ul li label:not(.before)\"].join(\", \"));\n"
+      }
+    ]
   }
 }

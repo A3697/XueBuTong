@@ -840,7 +840,8 @@ class Process extends events.exports {
     const decoder = new TextDecoder();let pending = "";
     const report = lines => {
       const failures = [];
-      for (const line of lines) {
+      for (const raw of lines) {
+        const line = raw.replace(/\x1b\[[0-?]*[ -/]*[@-~]/g, "").replace(/[\x00-\x08\x0B-\x1F\x7F-\x9F]/g, "");
         if (!line.trim()) continue;
         // These exact Crashpad registration failures concern crash reporting,
         // not account startup. Keep their raw diagnostics without an error toast.
@@ -887,7 +888,9 @@ class Process extends events.exports {
   async waitForStartup(work,timeoutMs=180000) {
     const signal=this.startupController.signal;this.assertStarting();let timer,onAbort;
     const cancelled=new Promise((_,reject)=>{
-      onAbort=()=>reject(Object.assign(Error("浏览器启动已取消"),{code:"BROWSER_START_CANCELLED"}));
+      // A worker can report failure and exit in one IPC turn. Preserve the
+      // failure even if removal aborts the outer wait before its promise settles.
+      onAbort=()=>reject(this.startupFailure||Object.assign(Error("浏览器启动已取消"),{code:"BROWSER_START_CANCELLED"}));
       signal.addEventListener("abort",onAbort,{once:true});
       timer=setTimeout(()=>reject(Object.assign(Error("浏览器启动超时，已停止本次启动。请检查账号日志后重试。"),{code:"BROWSER_START_TIMEOUT"})),timeoutMs);
     });
@@ -910,6 +913,7 @@ class Process extends events.exports {
     this.shell.on("error",error=>{this.logs.push("浏览器进程异常："+String(error.message));this.emit("startup-error",error);});
     (_a2 = this.shell.stdout) == null ? void 0 : _a2.on("data", (data) => {
       this.logs.push(data.toString());
+      for(const line of data.toString().split(/\r?\n/))if(line.startsWith('[浏览器启动]'))remote.logger.call("info",line);
       onConsole == null ? void 0 : onConsole(data.toString());
     });
     if (this.shell.stderr) {
@@ -962,9 +966,13 @@ class Process extends events.exports {
     if(!await remote.fs.call("existsSync",this.launchOptions.executablePath))throw Error("浏览器路径不存在，请在软件设置中修改");
     this.assertStarting();const accountOcs=await window.FusionOcsPlugins?.prepare(this.uid);this.assertStarting();
     if(accountOcs&&accountOcs.uid!==this.uid)throw Error("OCS 账号运行配置不匹配，请重新启动");
-    const enabledUserScripts=(accountOcs?.scripts||store.render.scripts).filter(s=>s.enable);
+    const enabled=this.launchOptions.withoutAutomation?[]:(accountOcs?.scripts||store.render.scripts).filter(s=>s.enable);
+    const enabledUserScripts=enabled.filter(validCatalogLinks);
+    const skipped=enabled.length-enabledUserScripts.length;
+    if(skipped)notify("已跳过 "+skipped+" 个无效脚本","脚本来源或编号不一致，请在脚本管理中重新搜索添加。","invalid_catalog_scripts_"+this.uid,{duration:15000,type:"warning"});
     for(const script of enabledUserScripts){
-      if(!script.url.startsWith("http")&&!await remote.fs.call("existsSync",script.info?.code_url||script.url))
+      const link=script.info?.code_url||script.url;
+      if(!link.startsWith("http")&&!await remote.fs.call("existsSync",link))
         notify("本地脚本不存在","请在脚本列表检查缺失脚本的路径。", "process_launch_error_"+script.url,{duration:60000,type:"warning"});
       this.assertStarting();
     }
@@ -972,11 +980,17 @@ class Process extends events.exports {
     this.status="launching";
     await new Promise((resolve,reject)=>{
       const done=()=>{cleanup();resolve();};
-      const failed=error=>{cleanup();reject(error instanceof Error?error:Error("浏览器未完成启动，请查看账号日志后重试"));};
+      const failed=error=>{
+        cleanup();
+        if(error?.code==="BROWSER_EXTENSION_MODE"&&typeof error.message==="string")error=Object.assign(Error(error.message),{code:error.code});
+        if(!(error instanceof Error))error=Error("浏览器未完成启动，请查看账号日志后重试");
+        if(!this.startupController.signal.aborted)this.startupFailure=error;
+        reject(error);
+      };
       const aborted=()=>failed(Object.assign(Error("浏览器启动已取消"),{code:"BROWSER_START_CANCELLED"}));
       const cleanup=()=>{this.removeListener("launched",done);this.removeListener("startup-error",failed);this.removeListener("startup-exit",failed);this.removeListener("startup-failed",failed);this.removeListener("browser-closed",failed);this.startupController.signal.removeEventListener("abort",aborted);};
       this.once("launched",done);this.once("startup-error",failed);this.once("startup-exit",failed);this.once("startup-failed",failed);this.once("browser-closed",failed);this.startupController.signal.addEventListener("abort",aborted,{once:true});
-      try{this.worker("launch",{userDataDir:this.browser.cachePath,userscripts:(this.launchOptions.withoutAutomation?[]:enabledUserScripts).map(s=>(s.isLocalScript?"file://":"")+(s.info?.code_url||s.url)),...this.launchOptions,ocsAccountRuntime:accountOcs?{uid:this.uid,enhanced:accountOcs.enhanced,scriptSelection:accountOcs.scriptSelection,soutijiangShare:accountOcs.soutijiangShare,runtime:this.launchOptions.withoutAutomation?null:accountOcs.runtime}:null});}catch(error){failed(error);}
+      try{this.worker("launch",{userDataDir:this.browser.cachePath,userscripts:enabledUserScripts.map(s=>(s.isLocalScript?"file://":"")+catalogCodeURL(s)),...this.launchOptions,ocsAccountRuntime:accountOcs?{uid:this.uid,enhanced:accountOcs.enhanced,scriptSelection:accountOcs.scriptSelection,soutijiangShare:accountOcs.soutijiangShare,runtime:this.launchOptions.withoutAutomation?null:accountOcs.runtime}:null});}catch(error){failed(error);}
     });
   }
   async close() {
@@ -1002,6 +1016,54 @@ class Process extends events.exports {
   toString() {
     return "[Process]";
   }
+}
+// Old exports can retain /undefined or a pinned URL from another script. Never repair them by guessing.
+function validCatalogLinks(script) {
+  const downloadLink = script.info?.code_url || script.url;
+  if (typeof downloadLink !== "string" || !downloadLink.trim()) return false;
+  if (script.isLocalScript || script.isInternetLinkScript) return true;
+  const sourceOf = url => url.hostname.match(/(?:^|\.)(scriptcat|greasyfork)\.org$/)?.[1];
+  // Match imports and launch when an older record only has info.code_url.
+  const source = (URL.canParse(script.url) && sourceOf(new URL(script.url))) ||
+    (URL.canParse(downloadLink) && sourceOf(new URL(downloadLink)));
+  if (!source) return true;
+  const raw = script.id ?? script.info?.id;
+  const id = Number(raw);
+  if (!/^\d+$/.test(String(raw)) || !Number.isSafeInteger(id) || id <= 0 ||
+      (script.info?.id != null && Number(script.info.id) !== id)) return false;
+  for (const link of [script.url, script.info?.code_url, script.info?.url]) {
+    if (!link) continue;
+    if (!URL.canParse(link)) return false;
+    const url = new URL(link);
+    if (!/^https?:$/.test(url.protocol) || sourceOf(url) !== source) return false;
+    const match = source === "scriptcat"
+      ? url.pathname.match(/^\/(?:[\w-]+\/)?(?:scripts\/code|script-show-page)\/(\d+)(?:\/|$)/i)
+      : url.pathname.match(/^\/(?:[\w-]+\/)?scripts\/(\d+)(?:[-/]|$)/i);
+    if (!match || Number(match[1]) !== id) return false;
+    // Detail pages are valid metadata only. Check the URL actually sent to the worker.
+    if (link === downloadLink) {
+      const download = source === "scriptcat"
+        ? /^(?:www\.)?scriptcat\.org$/.test(url.hostname) && /^\/scripts\/code\/\d+\/[^/]+\.user\.js$/i.test(url.pathname)
+        : url.hostname === "update.greasyfork.org"
+          ? /^\/scripts\/\d+\/(?:[1-9]\d*\/)?[^/]+\.user\.js$/i.test(url.pathname)
+          : /^(?:www\.)?greasyfork\.org$/.test(url.hostname) && /^\/(?:[\w-]+\/)?scripts\/\d+(?:-[^/]+)?\/code\/[^/]+\.user\.js$/i.test(url.pathname);
+      if (!download) return false;
+    }
+  }
+  return true;
+}
+function catalogCodeURL(script, link = script.info?.code_url || script.url) {
+  if (script.isLocalScript || script.isInternetLinkScript || !URL.canParse(link)) return link;
+  // Older refreshes put the revision in a query the update server ignores.
+  // Use its revision path even when launching before the first catalog refresh.
+  const url = new URL(link);
+  const revision = url.searchParams.get("version");
+  if (url.origin !== "https://update.greasyfork.org" || !/^[1-9]\d*$/.test(revision)) return link;
+  const match = url.pathname.match(/^\/scripts\/(\d+)\/([^/]+\.user\.js)$/i);
+  if (!match || Number(match[1]) !== Number(script.id ?? script.info?.id)) return link;
+  url.pathname = "/scripts/" + match[1] + "/" + revision + "/" + match[2];
+  url.searchParams.delete("version");
+  return url.href;
 }
 const processes = reactive([]);
 // A separate UI state map reuses native controls without creating native browser workers.
@@ -1125,8 +1187,12 @@ class Browser extends Entity {
   async onlyLaunch() { return this.launch({withoutAutomation:true}); }
   async relaunch() {
     const process2 = Process.from(this.uid);
-    await (process2 == null ? void 0 : process2.close());
-    await this.launch();
+    const withoutAutomation = process2?.launchOptions?.withoutAutomation === true;
+    const run = async () => {
+      await process2?.close();
+      await this.launch({ withoutAutomation });
+    };
+    return window.FusionWorkspace?.trackBrowserRestart ? window.FusionWorkspace.trackBrowserRestart(this.uid, run, withoutAutomation) : run();
   }
   async close() {
     const process2 = Process.from(this.uid);
@@ -1726,7 +1792,9 @@ const _sfc_main$b = /* @__PURE__ */ defineComponent({
   setup(__props) {
     const { shell: shell2 } = electron;
     function relaunch() {
-      remote.app.call("relaunch");
+      if(window.__fusionClosing)return;
+      if(window.xingchanBridge)window.__fusionRestartRequested=true;
+      else remote.app.call("relaunch");
       remote.app.call("quit");
     }
     async function openLog() {
@@ -2133,7 +2201,8 @@ const _sfc_main$9 = /* @__PURE__ */ defineComponent({
     list: {},
     onSelect: { type: Function },
     multiple: { type: Boolean },
-    quickConfirm: { type: Boolean, default: false }
+    quickConfirm: { type: Boolean, default: false },
+    resetSelectionOnPage: Boolean
   },
   setup(__props) {
     const props = __props;
@@ -2197,7 +2266,10 @@ const _sfc_main$9 = /* @__PURE__ */ defineComponent({
               "hide-on-single-page": true,
               "default-current": 1,
               "default-page-size": state.pageSize,
-              onChange: _cache[0] || (_cache[0] = (page) => state.page = page)
+              onChange: _cache[0] || (_cache[0] = (page) => {
+                if (props.resetSelectionOnPage && state.page !== page) selected.value = [];
+                state.page = page;
+              })
             }, null, 8, ["total", "default-page-size"])
           ]),
           createBaseVNode("div", _hoisted_3$5, [
@@ -3180,6 +3252,11 @@ function getMetadataFromScript(text) {
 }
 function openScriptSource(script) {
   if (script.info) {
+    // Older search results could have persisted a literal /undefined link.
+    if (!script.info.url || !validCatalogLinks(script) || (/^https?:\/\/scriptcat\.org\/script-show-page\//i.test(script.info.url) &&
+        !/^https?:\/\/scriptcat\.org\/script-show-page\/[1-9]\d*(?:[/?#]|$)/i.test(script.info.url))) {
+      return Message.error("脚本来源链接无效，请重新搜索后打开。");
+    }
     if (script.info.url.startsWith("http")) {
       window.open(script.info.url, "_blank");
     } else {
@@ -3890,6 +3967,8 @@ const _sfc_main$1 = /* @__PURE__ */ defineComponent({
     ipcRenderer2.on("close", async () => {
       if(window.__fusionClosing)return;
       window.__fusionClosing=true;
+      const relaunch=window.__fusionRestartRequested===true;
+      window.__fusionRestartRequested=false;
       let savingMessage;
       try{
       await window.FusionWorkspace?.flushCredentials?.();
@@ -3906,7 +3985,7 @@ const _sfc_main$1 = /* @__PURE__ */ defineComponent({
       savingMessage.close();
       savingMessage=null;
       console.log("\u6570\u636E\u5DF2\u4FDD\u5B58");
-      if(window.xingchanBridge)await window.xingchanBridge.finishClose();else remote.app.call("exit",0);
+      if(window.xingchanBridge)await window.xingchanBridge.finishClose({relaunch});else remote.app.call("exit",0);
       }catch(error){if(error?.message!=='已取消重复账号配置'){console.error(error);Modal.error({title:'暂未关闭',content:'保存配置或关闭账号未完成，请稍后重试。'});}}finally{savingMessage?.close();window.__fusionClosing=false;}
     });
     let pendingStoreWrite=Promise.resolve();
@@ -4338,83 +4417,140 @@ const config = reactive({
   },
   scriptSearchEngines: [
     (() => {
+      function scriptCatTime(seconds) {
+        // The API uses epoch seconds. Do not coerce flags, arrays or millisecond timestamps.
+        if (typeof seconds === "string" && /^\d{10,12}$/.test(seconds)) seconds = Number(seconds);
+        return Number.isSafeInteger(seconds) && seconds >= 1e9 && seconds < 253402300800 ? seconds * 1000 : 0;
+      }
+      function positiveId(value) {
+        if (typeof value === "string" && /^\d+$/.test(value.trim())) value = Number(value);
+        return Number.isSafeInteger(value) && value > 0 ? value : 0;
+      }
+      function scriptId(info, expected) {
+        // Lists supply id. Older payloads use script.script_id, never script.id (a revision).
+        const top = positiveId(info?.id);
+        const nested = positiveId(info?.script?.script_id);
+        const id = top || nested;
+        if (!id || (nested && nested !== id) || (expected != null && positiveId(expected) !== id)) {
+          throw Error("INVALID_SCRIPT_ID");
+        }
+        return id;
+      }
+      function codeURL(id, name) {
+        if (typeof name !== "string" || !name.trim() || /[\uD800-\uDFFF]/u.test(name)) throw Error("BAD_RESPONSE");
+        return `https://scriptcat.org/scripts/code/${id}/${encodeURIComponent(name)}.user.js`;
+      }
       const transformToCommonByInfo = (script, info) => {
-        var _a2;
+        const id = scriptId(info, script.id);
+        if (typeof info.script?.version !== "string" || !info.script.version.trim() || /[\uD800-\uDFFF]/u.test(info.script.version)) throw Error("BAD_RESPONSE");
+        script.code_url = codeURL(id, info.name);
+        script.id = id;
         script.version = info.script.version;
-        script.code_url = `https://scriptcat.org/scripts/code/${info.script.script_id}/${info.name}.user.js`;
-        script.url = `https://scriptcat.org/script-show-page/${info.script.script_id}`;
-        script.authors = [
-          {
-            url: `https://scriptcat.org/users/${info.user_id}`,
-            name: info.username,
-            avatar: info.avatar ? `https://scriptcat.org${info.avatar}` : void 0
-          }
-        ];
+        script.url = `https://scriptcat.org/script-show-page/${id}`;
+        script.authors = typeof info.username === "string" && info.username.trim() ? [{
+          url: positiveId(info.user_id) ? "https://scriptcat.org/users/" + positiveId(info.user_id) : void 0,
+          name: info.username,
+          avatar: typeof info.avatar === "string" && info.avatar.startsWith("/") ? "https://scriptcat.org" + info.avatar : void 0
+        }] : [];
         script.description = info.description;
         script.name = info.name;
-        script.ratings = info.score / ((_a2 = info.score_num) != null ? _a2 : 1) / 10;
-        script.create_time = info.createtime * 1e3;
-        script.update_time = info.updatetime * 1e3;
-        script.daily_installs = info.today_install;
-        script.total_installs = info.total_install;
+        // ScriptCat supplies the sum in tenths of a star. An absent count is not one vote.
+        const count = info.score_num;
+        const average = Number.isSafeInteger(count) && count > 0 && Number.isFinite(info.score)
+          ? info.score / count / 10 : null;
+        script.ratings = average > 0 && average <= 5 ? average : null;
+        script.create_time = scriptCatTime(info.createtime);
+        script.update_time = scriptCatTime(info.updatetime);
+        script.daily_installs = info.today_install ?? 0;
+        script.total_installs = info.total_install ?? 0;
         return script;
       };
       return {
         type: "scriptcat",
         name: "ScriptCat - \u811A\u672C\u732B",
         homepage: "https://scriptcat.org",
-        search: async (keyword, page2, size2) => {
+        search: async (keyword, page2, size2, reportSkipped) => {
           const data = await remote.methods.call(
             "get",
             "https://scriptcat.org/api/v2/scripts?" + new URLSearchParams({
               count: size2.toString(),
               page: page2 <= 0 ? "1" : page2.toString(),
               keyword
-            })
+            }),
+            { timeout: 15000 }
           );
-          let list = data.data.list;
-          list = list.sort((a, b) => {
-            return b.today_install - a.today_install;
-          });
-          return list.map((item) => {
-            return {
-              ...transformToCommonByInfo({}, item),
-              id: item.script.script_id,
-              version: item.script.version
-            };
-          });
+          const list = data?.data?.list;
+          if (!Array.isArray(list)) throw Error("BAD_RESPONSE");
+          const results = [];
+          let malformed = false;
+          for (const item of list) {
+            try {
+              results.push(transformToCommonByInfo({}, item));
+            } catch (err) {
+              if (err.message === "BAD_RESPONSE") malformed = true;
+              else if (err.message !== "INVALID_SCRIPT_ID") throw err;
+            }
+          }
+          if (list.length && !results.length) throw Error(malformed ? "BAD_RESPONSE" : "INVALID_SCRIPT_ID");
+          if (list.length > results.length) reportSkipped?.(list.length - results.length);
+          return results.sort((a, b) => b.daily_installs - a.daily_installs);
         },
         infoGetter: async (script) => {
-          return (await remote.methods.call("get", `https://scriptcat.org/api/v2/scripts/${script.id}`)).data;
+          const id = scriptId(script);
+          const info = (await remote.methods.call("get", `https://scriptcat.org/api/v2/scripts/${id}`, { timeout: 15000 }))?.data;
+          scriptId(info, id);
+          return info;
         },
         transformToCommonByInfo,
         versionProvider: async (script) => {
-          const data = await remote.methods.call("get", `https://scriptcat.org/api/v2/scripts/${script.id}/versions`);
-          const list = data.data.list;
+          const id = scriptId(script, script.info?.id);
+          const code = codeURL(id, script.info?.name ?? script.name);
+          const data = await remote.methods.call("get", `https://scriptcat.org/api/v2/scripts/${id}/versions`, { timeout: 15000 });
+          const list = data?.data?.list;
+          if (!Array.isArray(list)) throw Error("BAD_RESPONSE");
           return list.map((item) => {
-            var _a2;
+            // Each item.id identifies a revision. Keep the requested script even if script_id is absent.
+            if (item?.script_id != null && positiveId(item.script_id) !== id) throw Error("INVALID_SCRIPT_ID");
+            if (typeof item?.version !== "string" || !item.version.trim() || /[\uD800-\uDFFF]/u.test(item.version)) return null;
             return {
               version: item.version,
-              url: script.url,
-              code_url: `https://scriptcat.org/scripts/code/${item.script_id}/${(_a2 = script.info) == null ? void 0 : _a2.name}.user.js?version=${item.version}`,
-              create_time: item.createtime * 1e3
+              url: `https://scriptcat.org/script-show-page/${id}`,
+              code_url: `${code}?version=${encodeURIComponent(item.version)}`,
+              create_time: scriptCatTime(item.createtime)
             };
           });
         }
       };
     })(),
     (() => {
+      function greasyForkTime(value) {
+        // Validate the calendar day before Date.parse can roll it into the next month.
+        if (typeof value !== "string") return 0;
+        const match = /^(\d{4})-(\d{2})-(\d{2})(?:T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d))?$/.exec(value);
+        if (!match) return 0;
+        const year = Number(match[1]), month = Number(match[2]), day = Number(match[3]);
+        if (month < 1 || month > 12 || day < 1 || day > new Date(Date.UTC(year, month, 0)).getUTCDate()) return 0;
+        const time = Date.parse(value);
+        return time > 0 ? time : 0;
+      }
       const transformToCommonByInfo = (script, info) => {
+        if (!info || [info.name, info.version].some(value =>
+          typeof value !== "string" || !value.trim() || /[\uD800-\uDFFF]/u.test(value))) throw Error("BAD_RESPONSE");
         script.version = info.version;
         script.code_url = info.code_url;
-        script.ratings = (info.good_ratings + info.ok_ratings + (info.good_ratings + info.ok_ratings + info.bad_ratings) * 0.5) * 10;
+        // Greasy Fork reports votes by category, not stars. Discard the old weighted cache.
+        const counts = [info.good_ratings, info.ok_ratings, info.bad_ratings];
+        script.ratings = null;
+        script.review_counts = counts.every(n => Number.isSafeInteger(n) && n >= 0)
+          ? { good: counts[0], ok: counts[1], bad: counts[2] } : null;
         script.url = info.url;
-        script.authors = info.users;
+        script.authors = Array.isArray(info.users) ? info.users.filter(author =>
+          typeof author?.name === "string" && author.name.trim()) : [];
         script.license = info.license;
         script.description = info.description;
         script.name = info.name;
-        script.create_time = new Date(info.created_at).getTime();
-        script.update_time = new Date(info.code_updated_at).getTime();
+        script.create_time = greasyForkTime(info.created_at);
+        script.update_time = greasyForkTime(info.code_updated_at);
         script.daily_installs = info.daily_installs;
         script.total_installs = info.total_installs;
         return script;
@@ -4423,7 +4559,7 @@ const config = reactive({
         type: "greasyfork",
         name: "GreasyFork-\u6CB9\u53C9",
         homepage: "https://greasyfork.org",
-        search: async (keyword, page2, size2) => {
+        search: async (keyword, page2, size2, reportSkipped) => {
           const data = await remote.methods.call(
             "get",
             "https://api.greasyfork.org/zh-CN/scripts.json?" + new URLSearchParams({
@@ -4432,17 +4568,18 @@ const config = reactive({
             }),
             { timeout: 15000 }
           );
-          let list = data;
-          list = list.sort((a, b) => {
-            return b.daily_installs - a.daily_installs;
-          });
-          return list.map((item) => {
-            return {
-              ...transformToCommonByInfo({}, item),
-              id: item.id,
-              version: item.version
-            };
-          });
+          if (!Array.isArray(data)) throw Error("BAD_RESPONSE");
+          const results = [];
+          for (const item of data) {
+            try {
+              results.push({ ...transformToCommonByInfo({}, item), id: item.id });
+            } catch (err) {
+              if (err.message !== "BAD_RESPONSE") throw err;
+            }
+          }
+          if (data.length && !results.length) throw Error("BAD_RESPONSE");
+          if (data.length > results.length) reportSkipped?.(data.length - results.length);
+          return results.sort((a, b) => b.daily_installs - a.daily_installs);
         },
         async infoGetter(script) {
           return await remote.methods.call("get", `https://api.greasyfork.org/zh-CN/scripts/${script.id}.json`, { timeout: 15000 });
@@ -4454,11 +4591,12 @@ const config = reactive({
             `https://api.greasyfork.org/zh-CN/scripts/${script.id}/versions.json`,
             { timeout: 15000 }
           );
-          return data.map((item) => ({
+          if (!Array.isArray(data)) throw Error("BAD_RESPONSE");
+          return data.map((item) => item && ({
             version: item.version,
             url: item.url,
             code_url: item.code_url,
-            create_time: new Date(item.created_at).getTime()
+            create_time: greasyForkTime(item.created_at)
           }));
         }
       };
@@ -4518,6 +4656,8 @@ createApp(App).use(router).use(ArcoVue).use(ArcoVueIcon).component("IconFont", I
 }).mount("#app");
 function watchFusionTags(callback){return watch(()=>window.FusionAccountTags.collect(store.render.browser.root),callback,{deep:true});}
 export {
+  validCatalogLinks,
+  catalogCodeURL,
   watchFusionTags,
   setFusionBrowserStatus,
   setFusionBrowserActions,

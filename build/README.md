@@ -1,13 +1,13 @@
 # 构建工具说明
 
-本目录保留学不通 2.6.2 的原创构建、校验和自动测试工具。公开仓库只包含授权公开子集，缺少星蝉派生页面及受保护运行组件；**仅克隆此仓库不能独立重建完整安装包**。完整构建需要维护者的匹配源码清单、完整构建输入和离线依赖，详见 [源码与构建说明](../docs/源码与构建说明.md)。
+本目录保留学不通 2.6.3(36) 的原创构建、校验和自动测试工具。公开仓库只包含授权公开子集，缺少星蝉派生页面及受保护运行组件；**仅克隆此仓库不能独立重建完整安装包**。完整构建需要维护者的匹配源码清单、完整构建输入和离线依赖，详见 [源码与构建说明](../docs/源码与构建说明.md)。
 
 完整输入准备后，通过源码根目录 `build.ps1` 调用构建器：
 
 维护文档或导出公开源码后，先运行 `python -B build/check_versions.py`。完整与增量构建都会自动核对文档、发布元数据、组件及随包脚本版本；不一致时中止。显式执行 `python -B build/check_versions.py --write-docs` 可从元数据同步构建说明中的版本区块，此操作不更新任何哈希清单。
 
 ```powershell
-.\build.ps1 -DependencyRoot '..\XueBuTong_构建依赖' -WorkRoot '..\XueBuTong_构建缓存\release-work' -OutputRoot '..\XueBuTong_构建缓存\release-output'
+.\build.ps1 -DependencyRoot '..\XueBuTong_构建依赖_2.6.3' -WorkRoot '..\XueBuTong_构建缓存\release-work' -OutputRoot '..\XueBuTong_构建缓存\release-output'
 ```
 
 工作目录必须新建或为空，输出同名文件存在时拒绝覆盖。构建器不启动应用、不执行安装器、不修改现用账号，也不自动下载依赖。

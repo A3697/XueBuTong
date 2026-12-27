@@ -170,8 +170,17 @@
    const host=methodList.querySelector('[data-xc-method="soutijiang"] .xc-souti-usage');if(!host)return;
    host.replaceChildren();if(!soutiState){host.textContent='正在读取使用次数…';return;}const accounts=soutiState.accounts||[];
    if(!accounts.length){host.textContent='尚无已登录的搜题酱账号';return;}
-   for(const [index,row]of accounts.entries()){const value=el('span','',`${index+1}. ${row.remark||row.name||'搜题酱账号'}：截图搜题 ${row.screenshotUsed||0} 次 · 自动答题 ${row.solveUsed||0} 次`);value.title='本机今日成功请求次数，不是官方已扣或剩余额度；不包含官方插件自行搜题与其他设备用量。';host.append(value);const state=key=>row.enabled===false?'账号题库已停用':(row.methods||snapshot.soutijiangMethods)[key]===false?'已关闭':row.methodRestrictions?.[key]?'权益受限':row[key+'Exhausted']?'今日额度耗尽':row.attention||row.blocked?'账号待处理':'已开启';host.append(el('span','xc-poc-method-detail','截图搜题：'+state('screenshot')+' · 自动答题：'+state('solve')));}
-   host.prepend(el('strong','','本机今日成功次数'));
+   for(const [index,row]of accounts.entries()){
+    const value=el('span','',`${index+1}. ${row.remark||row.name||'搜题酱账号'}：截图搜题 ${row.screenshotUsed||0} 次 · 自动答题 ${row.solveUsed||0} 次`);
+    value.title='仅统计本机题库调用，不包含浏览器插件自行搜题与其他设备用量。';
+    const state=key=>{
+     const off=row.enabled===false?'账号题库已停用':(row.methods||snapshot.soutijiangMethods)[key]===false?'已关闭':'';
+     if(row[key+'Exhausted'])return off?'今日额度耗尽（'+off+'）':'今日额度耗尽';
+     return off||(row.methodRestrictions?.[key]?'权益受限':row.attention||row.blocked?'账号待处理':'已开启');
+    };
+    host.append(value,el('span','xc-poc-method-detail','截图搜题：'+state('screenshot')+' · 自动答题：'+state('solve')));
+   }
+   host.prepend(el('strong','','本机今日成功次数（仅题库调用）'));
   }
   function renderScriptSelection(){const available=snapshot.browserScriptAvailability;if(!scriptTouched)scriptSwitch.checked=available.selected==='soutijiang';scriptSwitch.disabled=!available.canChoose;scriptOptions.dataset.selected=scriptSwitch.checked?'soutijiang':'ocs';scriptOptions.classList.toggle('is-disabled',scriptSwitch.disabled);scriptOptions.title=available.canChoose?'按账号选择，下次启动浏览器时生效。只切换 OCS 与官方搜题酱，保留其他用户脚本；搜题酱题库配置独立生效。':available.ocs?'仅安装了 OCS，安装大学搜题酱后可切换。':available.soutijiang?'仅安装了大学搜题酱，安装 OCS 脚本和脚本管理器后可切换。':'请先在应用中心安装脚本管理器及 OCS 脚本，或安装大学搜题酱。';}
   function updateEligibility(){const isStar=window.FusionWorkspace?.loginProfile?.(uid)?.starEligible===true;for(const n of starOnly)n.hidden=!isStar;environmentGroup.hidden=!isStar||snapshot?.starEnhancementsEnabled===false;}
@@ -192,7 +201,21 @@
    updateEligibility();const details=container.querySelector('.fusion-account-details');if(details){let previous=node;for(const section of [environmentGroup,details]){if(previous.nextElementSibling!==section)previous.after(section);previous=section;}}
    const toc=document.querySelector('#browser-panel .bp-toc');if(toc){const sections=[...container.querySelectorAll('[id^="bp-"][data-label]')].filter(section=>!section.hidden),signature=sections.map(n=>n.id+':'+n.dataset.label).join('|');if(toc.dataset.fusionSections!==signature){toc.dataset.fusionSections=signature;toc.replaceChildren(...sections.map(section=>{const link=el('div','',section.dataset.label);link.tabIndex=0;link.setAttribute('role','button');link.onclick=()=>{if(section.tagName==='DETAILS')section.open=true;section.scrollIntoView({block:'start',inline:'nearest'});};link.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();link.click();}};return link;}));}}
   }
-  let runtimeBusy=false;async function refreshRuntime(){if(!active()||document.hidden||window.__fusionWindowVisible===false||runtimeBusy)return;runtimeBusy=true;try{const [raw,usage]=await Promise.all([bridge.listStatus({uids:[uid]}),bridge.getSoutijiangState({uid,summaryOnly:true})]),s=raw.items?.find(x=>x.uid===uid);if(active()){soutiState=usage;renderSoutiUsage();}if(active()&&s)runtime.textContent=(s.summary||'星蝉未启动。')+(s.displayName?' 登录姓名：'+s.displayName:'');}catch{}finally{runtimeBusy=false;}}
+  let runtimeBusy=false;
+  async function refreshRuntime(){
+   if(!active()||document.hidden||window.__fusionWindowVisible===false||runtimeBusy)return;
+   runtimeBusy=true;
+   try{
+    const [raw,usage]=await Promise.all([bridge.listStatus({uids:[uid]}),bridge.getSoutijiangState({uid,summaryOnly:true})]);
+    if(!active())return;
+    if(soutiState&&soutiState.connectionKey!==usage.connectionKey&&!checking){
+     checks.delete('soutijiang');renderChecks();
+    }
+    soutiState=usage;renderSoutiUsage();
+    const s=raw.items?.find(x=>x.uid===uid);
+    if(s)runtime.textContent=(s.summary||'星蝉未启动。')+(s.displayName?' 登录姓名：'+s.displayName:'');
+   }catch{}finally{runtimeBusy=false;}
+  }
   async function load(){try{await window.FusionWorkspace?.flushCredentials();const data=await bridge.getSettings({uid});if(!active())return;await refreshSettings(data);for(const [key,n]of Object.entries(answerFields)){const v=window.FusionAnswerSettings.normalize(snapshot.answerSettings)[key];if(n.type==='checkbox')n.checked=v;else n.value=String(v);}status.textContent='配置已载入；修改后自动保存。';}catch(error){promptError(error);}}
   void load();void refreshRuntime();const timer=setInterval(refreshRuntime,2500);
   return {uid,node,placeConnection,dispose(){alive=false;flushers.delete(flush);clearInterval(timer);providerAbort.abort();environmentImportDialog?.close();soutiLoginSelector.dispose();scriptMode.remove();starMode.remove();node.remove();environmentGroup.remove();mouseLabel.remove();enrollmentBox.remove();}};

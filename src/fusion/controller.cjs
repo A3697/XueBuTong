@@ -72,7 +72,12 @@ class IntegrationController {
     return true;
   }
   ocsEnhancementsEnabled(uid){const value=this.base(uid).ocsEnhancementsEnabled;return typeof value==='boolean'?value:this.defaultOcsEnhancementsEnabled?.()!==false;}
-  getSettings({ uid }) {
+  getSettings({ uid, migrationOnly = false }) {
+    if(migrationOnly===true){
+      const profile=this.base(uid);
+      if(typeof profile.loginKind==='string')return {nativeLoginConfigured:true};
+      return {nativeLoginConfigured:false,username:profile.username,hasPassword:!!profile.secrets.password,password:this.plainSecret(uid,'password')};
+    }
     const p = this.base(uid), token=this.plainSecret(uid,'yanxiToken'), config=this.bankConfig(uid);
     return { uid,browserScript:require('./browser-script-selection.cjs').normalize(p.browserScript),browserScriptAvailability:this.browserScriptAvailability?.(uid)??null,soutijiangAccounts:this.soutijiang?.definition?.(uid)??require('./soutijiang-accounts.cjs').normalize(p.soutijiangAccounts),soutijiangMethods:require('./soutijiang-accounts.cjs').methods(p.soutijiangMethods),soutijiangEnabled:p.soutijiangEnabled===true,soutijiangConfigured:this.soutijiang?.configured?.(uid)===true,ocsEnhancementsEnabled:this.ocsEnhancementsEnabled(uid),starEnhancementsEnabled:p.starEnhancementsEnabled!==false,enrollmentYear:Enrollment.normalize(p.enrollmentYear),keepPlayingOnLeave:p.keepPlayingOnLeave===true,clientEnvironment:ClientEnvironment.normalize(p.clientEnvironment),clientEnvironmentDeviceId:this.clientEnvironmentDeviceId(uid),answerSettings:this.answerSettings(uid),questionBanks:Banks.summaries(config),questionBankConfig:Banks.display(config), revision: p.revision, username: p.username,password:this.plainSecret(uid,'password'),schoolId: p.schoolId,
       displayName:p.displayName||'',nameSource:p.nameSource||'',verifiedDetails:p.verifiedDetails||null,nativeLoginIdentity:p.nativeLoginIdentity||'',nativeLoginConfigured:typeof p.loginKind==='string',loginKind:p.loginKind||'none',loginPlatform:p.loginPlatform||'none',loginUnit:p.loginUnit||'',starEligible:['cx-phone','cx-unit'].includes(p.loginKind),
@@ -164,8 +169,9 @@ class IntegrationController {
     this.appendLog(uid, 'INFO', '账号配置已保存；运行中的星蝉任务重启后应用。');
     return this.getSettings({ uid });
   }
-  syncNativeLogin({uid,login}){
-    uidOf(uid);const original=this.base(uid),p=JSON.parse(JSON.stringify(original));
+  syncNativeLogin({uid,login,summaryOnly=false}){
+    const result=()=>summaryOnly===true?{uid,displayName:this.base(uid).displayName||''}:this.getSettings({uid});
+    uidOf(uid);const original=this.base(uid);
     const profile=['none','ambiguous'].includes(login?.kind)?{kind:login.kind,platform:'none',starEligible:false,username:'',password:'',unit:''}:LoginProfiles.normalize(login);
     const password=profile.starEligible?profile.password:'',username=profile.starEligible?profile.username:'';
     const schoolId=profile.kind==='cx-unit'?(/^\d+$/.test(profile.unit)?profile.unit:original.loginKind==='cx-unit'&&original.loginUnit===profile.unit?original.schoolId||'':''):'';
@@ -174,7 +180,8 @@ class IntegrationController {
     const nativeLoginIdentity=require('./login-api.cjs').identity(profile);
     const verifiedIdentityChanged=typeof original.nativeLoginIdentity==='string'&&original.nativeLoginIdentity!==nativeLoginIdentity;
     const changed=identityChanged||verifiedIdentityChanged||original.nativeLoginIdentity!==nativeLoginIdentity||original.loginPlatform!==profile.platform||typeof original.loginKind!=='string';
-    if(!changed)return this.getSettings({uid});
+    if(!changed)return result();
+    const p=JSON.parse(JSON.stringify(original));
     p.username=username;p.schoolId=schoolId;p.loginKind=profile.kind;p.loginPlatform=profile.platform;p.loginUnit=profile.unit;p.nativeLoginIdentity=nativeLoginIdentity;
     if(password!==oldPassword){
       if(password){if(!this.vault.isEncryptionAvailable())throw Error('系统加密不可用，未同步登录配置');p.secrets.password=this.vault.encryptString(password).toString('base64');}
@@ -185,7 +192,7 @@ class IntegrationController {
     try{this.persist();}catch(error){this.data.profiles[uid]=original;throw error;}
     this.secretCache.delete(uid);this.redactorCache.delete(uid);
     const runtime=this.runtimes.get(uid);if(runtime&&identityChanged)runtime.identityChanged=true;
-    return this.getSettings({uid});
+    return result();
   }
   plainSecret(uid, key) {
     const raw = this.base(uid).secrets[key];
@@ -289,6 +296,17 @@ class IntegrationController {
   getLogs({ uid, limit = 200 }) {
     uidOf(uid); return { uid, mode: this.runtimes.has(uid) ? 'mock' : 'unconnected', lines: (this.logBuffers.get(uid) || []).slice(-Math.min(500, Math.max(1, Number(limit) || 200))) };
   }
-  async dispose() { try{await Promise.all([...new Set([...this.runtimes.keys(),...this.pendingStarts.keys()])].map(uid => this.stop({ uid })));}finally{this.secretCache.clear();this.redactorCache.clear();} }
+  async dispose() {
+    try {
+      // One blocked account must not interrupt another account's final save.
+      const uids = new Set([...this.runtimes.keys(), ...this.pendingStarts.keys()]);
+      const results = await Promise.allSettled([...uids].map(uid => this.stop({uid})));
+      const failures = results.filter(result => result.status === 'rejected');
+      if (failures.length) throw (failures.find(x => x.reason?.code !== 'XBT_SHUTDOWN_UNCONFIRMED') || failures[0]).reason;
+    } finally {
+      this.secretCache.clear();
+      this.redactorCache.clear();
+    }
+  }
 }
 module.exports = { IntegrationController, uidOf, redact };

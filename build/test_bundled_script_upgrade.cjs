@@ -2,6 +2,7 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),vm=require('node:vm');
 const Bundled=require('../src/fusion/bundled-script.cjs');
 const root=path.resolve(__dirname,'..');
+const bundledVersion=JSON.parse(fs.readFileSync(path.join(root,'assets/defaults/ocs-script.json'),'utf8')).metadata.version;
 const clone=value=>JSON.parse(JSON.stringify(value));
 function fixture(t){
  const directory=fs.mkdtempSync(path.join(__dirname,'.script-upgrade-'));
@@ -18,7 +19,7 @@ test('seeded imported defaults upgrade and deduplicate the official remote sourc
  const {directory,imported}=fixture(t),render={scripts:[local(10,imported),remote(20)]},app={fusionBundledScriptSeeded:true};
  const hash=crypto.createHash('sha256').update(fs.readFileSync(imported)).digest('hex');
  assert.equal(Bundled.seedBundledScript(render,app,directory),true);
- assert.equal(render.scripts.length,1);assert.equal(render.scripts[0].id,10);assert.equal(render.scripts[0].info.version,'5.6.8');
+ assert.equal(render.scripts.length,1);assert.equal(render.scripts[0].id,10);assert.equal(render.scripts[0].info.version,bundledVersion);
  assert.equal(render.scripts[0].info.code_url,path.join(directory,'assets/defaults/ocs.user.js'));assert.equal(render.scripts[0].enable,true);
  assert.equal(crypto.createHash('sha256').update(fs.readFileSync(imported)).digest('hex'),hash);
  assert.equal(Bundled.seedBundledScript(render,app,directory),false);
@@ -37,8 +38,32 @@ test('an imported original 5.4.2 copy upgrades to the verified current bundle wi
  const {directory,imported}=fixture(t),old=fs.readFileSync(path.join(__dirname,'fixtures/ocs-5.4.2.upstream.user.js'));
  fs.writeFileSync(imported,old);const render={scripts:[local(14,imported,false)]};
  Bundled.seedBundledScript(render,{fusionBundledScriptSeeded:true},directory);
- assert.equal(render.scripts.length,1);assert.equal(render.scripts[0].info.version,'5.6.8');assert.equal(render.scripts[0].id,14);assert.equal(render.scripts[0].enable,false);
+ assert.equal(render.scripts.length,1);assert.equal(render.scripts[0].info.version,bundledVersion);assert.equal(render.scripts[0].id,14);assert.equal(render.scripts[0].enable,false);
  assert.deepEqual(fs.readFileSync(imported),old);
+});
+
+for(const enhanced of [false,true])test('5.8.0 '+(enhanced?'enhanced':'official')+' imports upgrade only when byte-exact',t=>{
+ const {directory,imported}=fixture(t),customFile=path.join(directory,'custom.user.js');
+ const upstream=fs.readFileSync(path.join(__dirname,'fixtures/ocs-5.8.0.upstream.user.js'));
+ let original=upstream;
+ if(enhanced){
+  // Recreate the archived 5.8.0 runtime without storing a second copy in the repository.
+  const runtime=require('../src/fusion/ocs-enhancement.cjs').compose(upstream,{root,enhanced:true});
+  original=Buffer.from(runtime.code.replace(runtime.revision,'2.6.2-search-context-1205-r19'));
+  assert.equal(crypto.createHash('sha256').update(original).digest('hex'),'24085b2e358d9e0a56358e35f50b36f779f5cc73f755e79d61e112d6ccb33894');
+ }
+ const changed=Buffer.concat([original,Buffer.from(' ')]);
+ fs.writeFileSync(imported,original);fs.writeFileSync(customFile,changed);
+ const official=local(31,imported,false),custom={...local(32,customFile),fusionBundled:true};
+ official.info.version=custom.info.version='5.8.0';
+ const before=clone(custom),render={scripts:[official,custom]},app={fusionBundledScriptSeeded:true};
+ assert.equal(Bundled.seedBundledScript(render,app,directory),true);
+ assert.equal(render.scripts.length,2);assert.deepEqual(render.scripts[1],before);
+ assert.equal(render.scripts[0].id,31);assert.equal(render.scripts[0].enable,false);
+ assert.equal(render.scripts[0].info.version,bundledVersion);
+ assert.equal(render.scripts[0].info.code_url,path.join(directory,'assets/defaults/ocs.user.js'));
+ assert.deepEqual(fs.readFileSync(imported),original);assert.deepEqual(fs.readFileSync(customFile),changed);
+ assert.equal(Bundled.seedBundledScript(render,app,directory),false);
 });
 
 test('official-looking metadata and a known hash filename do not overwrite custom script bytes',t=>{
@@ -58,7 +83,7 @@ test('removing the bundled script stays respected while a new installation still
 test('default-component setup retains the patched bundle instead of fetching an overriding OCS copy',async t=>{
  const {directory}=fixture(t),{DefaultComponents}=require('../src/fusion/default-components.cjs');let fetched=false;
  const setup=new DefaultComponents({root:directory,downloadRoot:directory,applications:{},fetchBytes:async()=>{fetched=true;throw Error('Unexpected download');}});setup.installed=()=>true;
- const result=await setup.install();assert.equal(result.complete,true);assert.equal(fetched,false);assert.equal(result.script.info.version,'5.6.8');assert.equal(result.script.info.code_url,path.join(directory,'assets/defaults/ocs.user.js'));
+ const result=await setup.install();assert.equal(result.complete,true);assert.equal(fetched,false);assert.equal(result.script.info.version,bundledVersion);assert.equal(result.script.info.code_url,path.join(directory,'assets/defaults/ocs.user.js'));
 });
 
 test('default-setup renderer preserves custom local OCS scripts and disabled official entries',()=>{
@@ -84,5 +109,5 @@ test('private snapshot original bundled bytes and official duplicate both migrat
   }
  }
  const selected={scripts};Bundled.seedBundledScript(selected,{fusionBundledScriptSeeded:true},directory);
- assert.equal(selected.scripts.length,1);assert.equal(selected.scripts[0].info.version,'5.6.8');assert.equal(selected.scripts[0].enable,true);
+ assert.equal(selected.scripts.length,1);assert.equal(selected.scripts[0].info.version,bundledVersion);assert.equal(selected.scripts[0].enable,true);
 });

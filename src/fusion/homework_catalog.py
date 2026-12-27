@@ -11,6 +11,7 @@ import time
 from html.parser import HTMLParser
 from functools import wraps
 from contextlib import contextmanager
+from copy import copy
 from urllib.parse import urlencode, urlsplit
 
 _STATE_LOCK = threading.Lock()
@@ -21,10 +22,15 @@ _MAX_PAGES = 1000
 _DONE = ('已完成', '已交', '已提交', '已批阅', '已作答', '待批阅', '待批改')
 
 
+def _superseded():
+    active = getattr(_CONTEXT, 'catalogue', None)
+    return active is not None and active[0]._fusion_homework_generation != active[1]
+
+
 def _acquisition_cancelled(engine):
     return (getattr(_CONTEXT, 'engine', None) is engine and
             (getattr(_CONTEXT, 'epoch', None) != engine._fusion_homework_epoch
-             or getattr(_CONTEXT, 'session', None) is not engine.session))
+             or getattr(_CONTEXT, 'session', None) is not engine.session or _superseded()))
 
 
 def _engine_gate(engine):
@@ -58,6 +64,12 @@ def _acquiring(engine, epoch=None):
             del _CONTEXT.engine, _CONTEXT.epoch, _CONTEXT.session
         else:
             _CONTEXT.engine, _CONTEXT.epoch, _CONTEXT.session = previous
+
+
+class _LoadStopped(BaseException):
+    # A private control signal, caught at the immediate engine adapter boundary.
+    # The upstream loader reports every Exception as a failed catalogue read.
+    pass
 
 
 class HomeworkListError(RuntimeError):
@@ -180,15 +192,18 @@ def _read_pages(session, state, course_id, clazz_id, cpi, timeout, cancelled):
 def fetch_homework_list(session, course_id, clazz_id, cpi, *, timeout=30, recovery=True):
     # Only an explicit original-engine homework load supplies this context.
     # Completion badges and batch discovery never start verification themselves.
+    from requests.exceptions import RequestException
     engine = getattr(_CONTEXT, 'engine', None) if recovery else None
     service = getattr(engine, 'unlock', None)
     epoch = getattr(_CONTEXT, 'epoch', None)
     def was_cancelled():
         return (bool(getattr(engine, '_stop_requested', False)) or engine.session is not session
-                or epoch != engine._fusion_homework_epoch)
+                or epoch != engine._fusion_homework_epoch or _superseded())
     cancelled = was_cancelled if engine is not None else None
     state = _state(session)
     with state['lock']:
+        if engine is not None and _stop_requested(engine):
+            raise _LoadStopped()
         identity = _cookie_identity(session)
         if state['blocked'] > time.monotonic() and identity == state['cookies']:
             raise HomeworkListError('verification_required', '作业读取仍在等待安全验证；两分钟内暂停重复请求，完成验证或重新登录后可刷新。')
@@ -218,12 +233,78 @@ def fetch_homework_list(session, course_id, clazz_id, cpi, *, timeout=30, recove
             else:
                 result = fetch_once()
             state['blocked'] = 0
+            mixed = getattr(_CONTEXT, 'mixed_item', None)
+            if mixed is not None and engine is not None:
+                # The mixed loader swallows list failures and leaves its chapter
+                # status unchanged. Only a validated catalogue can prove zero.
+                mixed._fusion_homework_pending = sum(not row['done'] for row in result)
             return result
-        except HomeworkListError as error:
-            if error.code == 'verification_required':
+        except (HomeworkListError, RequestException) as error:
+            # A failing GET bypasses the post-response cancellation check.
+            # Session changes alone and current network failures still surface.
+            if engine is not None and _stop_requested(engine):
+                raise _LoadStopped() from None
+            if isinstance(error, HomeworkListError) and error.code == 'verification_required':
                 state['cookies'] = _cookie_identity(session)
                 state['blocked'] = time.monotonic() + _COOLDOWN
             raise
+
+
+def _stop_requested(engine):
+    return (getattr(_CONTEXT, 'engine', None) is engine and
+            (bool(getattr(engine, '_stop_requested', False)) or
+             _CONTEXT.epoch != engine._fusion_homework_epoch or _superseded()))
+
+
+@contextmanager
+def _catalogue_item(engine, item):
+    # The upstream loader mutates its argument even on failure. Stage only
+    # catalogue fields so an older response cannot overwrite a newer load
+    # or change the chapter status of a mixed queue item.
+    only = item.mode == 'homework'
+    with _engine_gate(engine):
+        generation = getattr(item, '_fusion_homework_generation', 0) + 1
+        item._fusion_homework_generation = generation
+        item._fusion_homework_loading = True
+        item._fusion_homework_loaded = item._fusion_homework_stopped = False
+        if only:
+            item.status, item.error, item.empty_reason = 'loading', '', ''
+            item.tasks = []
+        staged = copy(item)
+        staged._fusion_homework_pending = None
+        staged.tasks, staged.homeworks = [], []
+    previous = getattr(_CONTEXT, 'catalogue', None)
+    _CONTEXT.catalogue = item, generation
+    try:
+        _publish_item(engine, item)
+        yield staged
+    finally:
+        with _engine_gate(engine):
+            current = not _superseded()
+            _CONTEXT.catalogue = previous
+            if current:
+                if only:
+                    item.status, item.error = staged.status, staged.error
+                    item.empty_reason, item.tasks = staged.empty_reason, staged.tasks
+                else:
+                    item.homeworks = staged.homeworks
+                    item._fusion_homework_pending = staged._fusion_homework_pending
+                item._fusion_homework_loaded = staged._fusion_homework_loaded
+                item._fusion_homework_stopped = staged._fusion_homework_stopped
+                item._fusion_homework_loading = False
+        if current:
+            _publish_item(engine, item)
+
+
+def _publish_item(engine, item):
+    # A removed slot may be retained while a run is active. A newly appended
+    # course with equal fields is a different request and must not receive it.
+    if not getattr(item, '_fusion_pending_removal', False):
+        for index, current in enumerate(engine.queue):
+            if current is item:
+                engine._emit_fn({'type': 'queue.item', 'payload': {
+                    'index': index, 'item': engine.item_payload(item)}})
+                break
 
 
 def install():
@@ -269,6 +350,7 @@ def install():
                 # the same item. Its eventual callback adopts the latest
                 # explicit request; an already active callback retains its epoch.
                 item._fusion_homework_request_epoch = engine._fusion_homework_epoch
+                item._fusion_homework_stopped = False
             if released:
                 engine.emit({'type': 'run.state', 'payload': engine.snapshot()['run']})
         return original_request_load(engine, item, force=force)
@@ -277,10 +359,34 @@ def install():
     AppEngine.request_load = request_load
     original_homework_load = AppEngine._load_homework_into
 
+    def read_catalogue(engine, item):
+        item._fusion_homework_stopped = False
+        try:
+            return original_homework_load(engine, item)
+        except _LoadStopped:
+            item._fusion_homework_stopped = True
+            if item.mode == 'homework':
+                # Keep the scheduler non-runnable. The integration exposes
+                # stopped, not failed or a successful empty catalogue.
+                item.status, item.error = 'failed', ''
+                item.tasks = []
+            else:
+                item.homeworks = []
+
     @wraps(original_homework_load)
-    def load_homework(engine, *args, **kwargs):
+    def load_homework(engine, item):
         with _acquiring(engine):
-            return original_homework_load(engine, *args, **kwargs)
+            if getattr(item, 'mode', 'task') != 'both':
+                return read_catalogue(engine, item)
+            with _catalogue_item(engine, item) as staged:
+                previous = getattr(_CONTEXT, 'mixed_item', None)
+                _CONTEXT.mixed_item = staged
+                try:
+                    result = read_catalogue(engine, staged)
+                    staged._fusion_homework_loaded = staged._fusion_homework_pending == len(staged.homeworks or [])
+                    return result
+                finally:
+                    _CONTEXT.mixed_item = previous
 
     AppEngine._load_homework_into = load_homework
     original_load = AppEngine._load_item
@@ -289,33 +395,25 @@ def install():
     def load_item(engine, item, *, force=False):
         if getattr(item, 'mode', 'task') != 'homework':
             return original_load(engine, item, force=force)
+        if getattr(item, '_fusion_pending_removal', False) or not any(row is item for row in engine.queue):
+            return
         # The upstream route first loads chapter attachments even in homework
         # mode. A course with no chapters then carries a failed status into an
         # otherwise successful homework load. Use its existing homework loader
         # directly; retain its task conversion, completed-work filter and runner.
-        item.status, item.error, item.empty_reason = 'loading', '', ''
-        item._fusion_homework_loaded = False
-        item.tasks = []
-        def publish():
-            if item in engine.queue:
-                engine._emit_fn({'type': 'queue.item', 'payload': {
-                    'index': engine.queue.index(item), 'item': engine.item_payload(item)}})
         with _engine_gate(engine):
             request_epoch = getattr(item, '_fusion_homework_request_epoch', None)
             if hasattr(item, '_fusion_homework_request_epoch'):
                 del item._fusion_homework_request_epoch
         # The pending request token is single-use. A later original runner load
         # belongs to its current generation, not a previously consumed callback.
-        with _acquiring(engine, request_epoch):
-            publish()
+        with _acquiring(engine, request_epoch), _catalogue_item(engine, item) as staged:
             try:
-                result = engine._load_homework_into(item)
-                item._fusion_homework_loaded = item.status in ('ready', 'done') and not item.error
+                result = engine._load_homework_into(staged)
+                staged._fusion_homework_loaded = staged.status in ('ready', 'done') and not staged.error
                 return result
             except Exception as error:
-                item.status, item.error = 'failed', str(error)
+                staged.status, staged.error = 'failed', str(error)
                 raise
-            finally:
-                publish()
 
     AppEngine._load_item = load_item

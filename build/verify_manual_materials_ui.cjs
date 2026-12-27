@@ -9,7 +9,8 @@ const {chromium}=require(path.join(runtime,'ocs-lab/resources/app/node_modules/p
 const result={checks:[],errors:[],network:[],passed:false,record};
 (async()=>{let browser,page;try{
  browser=await chromium.launch({executablePath:path.join(runtime,'ocs-lab/resources/bin/chrome/chrome/chrome.exe'),headless:true});
- for(const version of ['5.4.0','5.4.2','5.6.5','5.6.8']){
+ const baseline=require('../assets/defaults/ocs-script.json').upstreamVersion;
+ for(const version of ['5.4.0','5.4.2','5.6.5','5.6.8','5.9.0',baseline]){
   page=await browser.newPage();page.setDefaultTimeout(10000);page.on('pageerror',error=>result.errors.push({version,error:error.message}));
   await page.route('**/*',route=>{result.network.push(route.request().url());return new URL(route.request().url()).hostname==='xbt-fixture.test'?route.fulfill({contentType:'text/html',body:'<!doctype html><html><meta charset="utf-8"><body><h1>Manual material fixture</h1><p>Offline synthetic course</p></body></html>'}):route.abort();});
   await page.addInitScript(version=>{
@@ -21,7 +22,7 @@ const result={checks:[],errors:[],network:[],passed:false,record};
    globalThis.fetch=window.fetch.bind(window);
   },version);
   await page.goto('http://xbt-fixture.test/');
-  let code=adapter.compose(fs.readFileSync(path.join(__dirname,'fixtures/ocs-'+version+'.upstream.user.js')),{root,enhanced:true}).code;
+  let code=adapter.compose(fs.readFileSync(version===baseline?path.join(root,'assets/defaults/ocs.upstream.user.js'):path.join(__dirname,'fixtures/ocs-'+version+'.upstream.user.js')),{root,enhanced:true}).code;
   const anchor='  exports2.OCSWorker = OCSWorker;';assert.equal(code.split(anchor).length,2);
   code=code.replace(anchor,anchor+'\n  globalThis.__qaOcs = {createCommonAnswerer,JobRunner,CORSUtils,workOrExam:workOrExam$1,message:lib.$message};');
   await page.addScriptTag({content:'(function(){\n'+code+'\n})();'});

@@ -42,6 +42,7 @@ const path_1 = __importStar(require("path"));
 const fs_1 = __importDefault(require("fs"));
 const playwright_core_1 = require("playwright-core");
 const networkPolicy = require('../network-policy');
+const {runStage, loadNavigation, openExtensionDeveloperMode} = require('../browser-startup');
 networkPolicy.installNodeDirect(require('axios'));
 const index_1 = require("../scripts/index");
 const get_1 = __importDefault(require("lodash/get"));
@@ -124,8 +125,8 @@ class ScriptWorker {
             }
             /** 启动浏览器 */
             try {
-                options.userDataDir=require(path_1.default.join(this.fusionRoot,'src/browser-profile-isolation.cjs')).prepareBrowserProfile({uid:this.uid,cacheRoot:this.store?.paths?.userDataDirsFolder,profilePath:options.userDataDir,userDataRoot:this.store?.paths?.['user-data-path']});
-                yield launchBrowser(Object.assign({ onCreated: browser => {
+                options.userDataDir=yield runStage('检查账号浏览器目录',()=>require(path_1.default.join(this.fusionRoot,'src/browser-profile-isolation.cjs')).prepareBrowserProfile({uid:this.uid,cacheRoot:this.store?.paths?.userDataDirsFolder,profilePath:options.userDataDir,userDataRoot:this.store?.paths?.['user-data-path']}));
+                yield launchBrowser(Object.assign({ isCancelled: () => this.closing, onCreated: browser => {
                     this.browser=browser;if(this.closing){void browser.close();throw Error("浏览器启动已取消");}
                     browser.__fusionSessionGuard=require(path_1.default.join(this.fusionRoot,'src/session-guard-browser.cjs')).observe(browser,{onDisplaced:signal=>{
                         try{send('session-displaced',signal);}catch{}this.closing=true;
@@ -164,6 +165,11 @@ class ScriptWorker {
                     ], authToken: ((_c = this.store) === null || _c === void 0 ? void 0 : _c.server.authToken) || '', browserInfo: this.browserInfo, uid: this.uid, config: this.config }, options));
             }
             catch (err) {
+                if (!this.closing && err?.code === 'BROWSER_EXTENSION_MODE') {
+                    console.log('[浏览器启动] ' + err.message);
+                    send('startup-failed', {code:err.code, message:err.message});
+                    return yield this.close();
+                }
                 // 浏览器异常关闭
                 if (err instanceof Error) {
                     if (err.message.includes('browser has been closed') ||
@@ -200,7 +206,7 @@ class ScriptWorker {
             const deadline=setTimeout(()=>process.exit(1),8000);
             const browser=this.browser;
             try {
-                for(const helper of [browser?.__fusionSessionGuard,browser?.__fusionSoutijiang,browser?.__fusionWindowSize,browser?.__fusionLocalPort,browser?.__fusionWindowGuard]){
+                for(const helper of [browser?.__fusionSessionGuard,browser?.__fusionSoutijiangHomework,browser?.__fusionSoutijiang,browser?.__fusionWindowSize,browser?.__fusionLocalPort,browser?.__fusionWindowGuard]){
                     try{await helper?.dispose();}catch(error){console.warn('浏览器辅助组件关闭未完成。');}
                 }
                 await browser?.close();
@@ -286,11 +292,17 @@ ScriptWorker.lang = (key, def, replace) => {
     const result = (0, get_1.default)(ScriptWorker.langs, key, def);
     return (replace ? result === null || result === void 0 ? void 0 : result.replace(/\{\{(\w+)\}\}/g, (_, k) => replace[k] || '') : result);
 };
-ScriptWorker.getTransformedErrorMessage = (error, extra_placeholder) => {
-    if (error.match(/Timeout .+ exceeded/)) {
-        return ScriptWorker.lang('error_when_playwright_selector_timeout', '页面元素查找超时，请检查元素是否存在/可见或选择器是否正确。', Object.assign({ error: error }, extra_placeholder));
+ScriptWorker.getTransformedErrorMessage = (error, context = {}) => {
+    const message = String(error?.message ?? error ?? '');
+    if (!/Timeout .+ exceeded/i.test(message)) return message;
+    // The old HTML template included empty fields and could echo form values.
+    const details = [];
+    if (context.property) details.push('操作 ' + context.property);
+    if (context.url) {
+        try { const host = new URL(context.url).hostname; if (host) details.push('页面 ' + host); } catch {}
     }
-    return error;
+    const action = details.length ? '（' + details.join('，') + '）' : '';
+    return '页面响应超时' + action + '，请检查网络或在浏览器中手动处理。';
 };
 /** 格式化浏览器拓展启动参数 */
 function formatExtensionArguments(extensionPaths) {
@@ -303,13 +315,16 @@ function loggerPrefix() {
 /**
  * 运行脚本
  */
-function launchBrowser({ executablePath, headless, args, userDataDir, userscripts, playwrightScripts, closeableExtensionHomepages, bookmarksPageUrl, serverPort, authToken, browserInfo, uid, config, ocsAccountRuntime, onLaunch, onCreated }) {
+function launchBrowser({ executablePath, headless, args, userDataDir, userscripts, playwrightScripts, closeableExtensionHomepages, bookmarksPageUrl, serverPort, authToken, browserInfo, uid, config, ocsAccountRuntime, onLaunch, onCreated, isCancelled }) {
     return __awaiter(this, void 0, void 0, function* () {
         if(config?.browserScript==='soutijiang'&&!ocsAccountRuntime?.soutijiangShare)throw Error('搜题酱登录共享配置缺失，请重新启动该账号浏览器；仍未恢复时请检查程序文件是否完整。');
+        // This dedicated account worker uses a Playwright build that otherwise
+        // omits requests from the official MV3 extension's service worker.
+        if(config?.browserScript==='soutijiang')process.env.PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS='1';
         return new Promise((resolve, reject) => {
-            playwright_core_1.chromium
-                .launchPersistentContext(userDataDir, {
+            runStage('启动浏览器进程',()=>playwright_core_1.chromium.launchPersistentContext(userDataDir, {
                 headless,
+                timeout:30000,
                 viewport: null,
                 executablePath,
                 ignoreHTTPSErrors: true,
@@ -318,12 +333,13 @@ function launchBrowser({ executablePath, headless, args, userDataDir, userscript
                 // Keep GPU decoding; avoid the Windows video-overlay plane that
                 // can flicker while a page is composed/captured in the monitor.
                 args: networkPolicy.directBrowserArguments(['--window-position=0,0', '--no-first-run', '--no-default-browser-check', ...args,...(process.platform==='win32'?['--disable_direct_composition_video_overlays=1','--disable_direct_composition_sw_video_overlays=1']:[])])
-            })
+            }),35000)
                 .then((browser) => __awaiter(this, void 0, void 0, function* () {
                 onCreated?.(browser);
-                if(!headless){browser.__fusionWindowGuard=yield require('../browser-window-guard').attachWindowGuard(browser,{executablePath});browser.__fusionWindowSize=yield require(path_1.default.join(config.fusionRoot,'src/window-sizes.cjs')).attachBrowser(browser,{root:config.fusionRoot,uid});}
-                browser.__fusionPlayback=yield require('../browser-playback').installPlayback(browser,config?.playbackSpeed);
-                yield require('../browser-page-behavior').install(browser,{root:config.fusionRoot,uid});
+                yield Promise.all([
+                    headless?Promise.resolve():runStage('恢复浏览器窗口',async()=>{browser.__fusionWindowGuard=await require('../browser-window-guard').attachWindowGuard(browser,{executablePath,isCancelled});browser.__fusionWindowSize=await require(path_1.default.join(config.fusionRoot,'src/window-sizes.cjs')).attachBrowser(browser,{root:config.fusionRoot,uid});}),
+                    runStage('应用账号浏览器设置',async()=>{const results=await Promise.all([require('../browser-playback').installPlayback(browser,config?.playbackSpeed),require('../browser-page-behavior').install(browser,{root:config.fusionRoot,uid})]);browser.__fusionPlayback=results[0];})
+                ]);
                 // 处理浏览器初始
                 handleBrowserInit(browser, { enable_dialog: config === null || config === void 0 ? void 0 : config.enable_dialog, userDataDir });
                 try {
@@ -334,7 +350,7 @@ function launchBrowser({ executablePath, headless, args, userDataDir, userscript
                         const { loading = true, warn = false } = opts || {};
                         console.log('[学不通] '+(Array.isArray(tips)?tips.join('；'):tips));
                         if(blankPage.isClosed())return;
-                        yield blankPage.evaluate((state) => {
+                        let timer;try{yield Promise.race([blankPage.evaluate((state) => {
                             // @ts-ignore OCS官方导航页自带的方法
                             const setState = window.setBookmarkLoadingState;
                             if (setState) {
@@ -343,34 +359,34 @@ function launchBrowser({ executablePath, headless, args, userDataDir, userscript
                             else {
                                 window.document.body.textContent = state.tips.join('\n');
                             }
-                        }, { tips: Array.isArray(tips) ? tips : [tips], loading, warn });
+                        }, { tips: Array.isArray(tips) ? tips : [tips], loading, warn }),new Promise(resolve=>{timer=setTimeout(resolve,1000);})]);}catch{}finally{clearTimeout(timer);}
                     });
-                    const [blankPage] = browser.pages();
+                    const blankPage = browser.pages()[0] || (yield browser.newPage());
                     // 加载浏览器数据
-                    blankPage.on('load', (page) => __awaiter(this, void 0, void 0, function* () {
+                    blankPage.on('domcontentloaded', () => {void (async()=>{
                         if (bookmarksPageUrl && blankPage.url().includes(bookmarksPageUrl)) {
-                            yield blankPage.evaluate((info) => {
+                            await blankPage.evaluate((info) => {
                                 const slot = document.querySelector('#data-slot');
                                 if (slot) {
                                     slot.textContent = JSON.stringify(info);
                                 }
                             }, Object.assign(browserInfo || {}, { uid: uid }));
                         }
-                    }));
+                    })().catch(()=>{});});
                     // 加载本地导航页
-                    yield blankPage.goto(bookmarksPageUrl || 'about:blank');
+                    yield runStage('加载导航页',()=>loadNavigation(blankPage,bookmarksPageUrl));
                     // 打开开发者模式
                     yield step('正在初始化脚本管理器…');
-                    yield openExtensionDeveloperMode(browser, executablePath.includes('edge'));
-                    const extensionState=yield require('../extension-runtime').applyInitial(browser,{root:config.fusionRoot,paths:config.allExtensionPaths||[],deferSoutijiang:true});
+                    yield runStage('启用脚本管理器开发者模式',()=>openExtensionDeveloperMode(browser, executablePath.includes('edge')));
+                    const extensionState=yield runStage('应用扩展开关',()=>require('../extension-runtime').applyInitial(browser,{root:config.fusionRoot,paths:config.allExtensionPaths||[],deferSoutijiang:true}));
                     if(config.browserScript==='soutijiang'&&!extensionState.applied)throw Error('脚本管理器状态未确认，已停止启动，避免 OCS 与搜题酱同时运行');
                     if(extensionState.results.some(item=>item.id==='daxuesoutijiang'&&!item.applied))throw Error('搜题酱暂停状态未确认，已停止启动，避免脚本同时运行');
-                    yield require('../ocs-script-switch').apply(browser,{managers:extensionState.results,enabled:config.browserScript!=='soutijiang',receiptFile:path_1.default.join(userDataDir,'xuebutong-script-selection.json')});
-                    const registration=config.browserScript==='soutijiang'?{checked:false}:yield require('../extension-runtime').ensureScriptCatRegistration(browser,extensionState.results);
+                    yield runStage('核验账号脚本选择',()=>require('../ocs-script-switch').apply(browser,{managers:extensionState.results,enabled:config.browserScript!=='soutijiang',receiptFile:path_1.default.join(userDataDir,'xuebutong-script-selection.json')}),45000);
+                    const registration=config.browserScript==='soutijiang'?{checked:false}:yield runStage('核验脚本注册',()=>require('../extension-runtime').ensureScriptCatRegistration(browser,extensionState.results));
                     if(registration.recovered)console.log('已恢复脚本猫中保存的 OCS 脚本运行状态。');
                     else if(registration.checked&&!registration.ready)console.warn('脚本猫运行状态尚未就绪，将继续检查安装；如仍未运行，请重启该账号浏览器。');
                     const managedRuntime=require('../local-userscripts').bundledUpdate({root:config.fusionRoot,userDataDir,userscripts,serverPort,authToken,uid,accountRuntime:ocsAccountRuntime});
-                    browser.__fusionLocalPort=yield require('../fusion-local-port').attach(browser,{serverPort,managers:extensionState.results||[],accountUid:uid,authToken,enhanced:ocsAccountRuntime?.enhanced??managedRuntime?.enhanced!==false});
+                    browser.__fusionLocalPort=yield runStage('连接账号本地服务',()=>require('../fusion-local-port').attach(browser,{serverPort,managers:extensionState.results||[],accountUid:uid,authToken,enhanced:ocsAccountRuntime?.enhanced??managedRuntime?.enhanced!==false}));
                     if(managedRuntime?.enhanced&&managedRuntime.upstreamSha256){
                         const report=()=>send('ocs-plugin-conflict',{upstreamSha256:managedRuntime.upstreamSha256,reason:'浏览器中 OCS 公共接口已变化'});
                         yield browser.exposeBinding('__xuebutongOcsContractFailure',report);
@@ -385,16 +401,17 @@ function launchBrowser({ executablePath, headless, args, userDataDir, userscript
                     const scriptConfig = { ...config, scriptManagers: (extensionState.results || []).filter((item) => item.applied && item.requestedEnabled && item.enabled === true).map((item) => ({ id: item.id, chromeId: item.chromeId })) };
                     const installURLs=userscripts.map(url=>require('../local-userscripts').installationURL(url,{serverPort,authToken}));
                     scriptConfig.bundledUpdate=managedRuntime;
-                    const warn = yield setupUserScripts({ browser, userscripts:installURLs, step, config: scriptConfig });
+                    const warn = yield runStage('检查或更新用户脚本',()=>setupUserScripts({ browser, userscripts:installURLs, step, config: scriptConfig }),65000);
                     if(config.browserScript==='soutijiang'){
                         // Recheck after installing other user scripts, then enable the
                         // unmodified official extension. Its question-bank session is separate.
-                        yield require('../ocs-script-switch').apply(browser,{managers:extensionState.results,enabled:false,receiptFile:path_1.default.join(userDataDir,'xuebutong-script-selection.json')});
+                        yield runStage('确认 OCS 已暂停',()=>require('../ocs-script-switch').apply(browser,{managers:extensionState.results,enabled:false,receiptFile:path_1.default.join(userDataDir,'xuebutong-script-selection.json')}),45000);
                         const extensionPrefs=require('../extension-runtime').preferences(config.fusionRoot);
-                        if(extensionPrefs['extensions:daxuesoutijiang']!==false){const result=yield require('../extension-runtime').setEnabled(browser,{root:config.fusionRoot,id:'daxuesoutijiang',enabled:true,selectedScript:'soutijiang'});if(!result.applied)throw Error('大学搜题酱未能启用，请重启该账号浏览器');}
+                        if(extensionPrefs['extensions:daxuesoutijiang']!==false){const result=yield runStage('启用搜题酱',()=>require('../extension-runtime').setEnabled(browser,{root:config.fusionRoot,id:'daxuesoutijiang',enabled:true,selectedScript:'soutijiang'}));if(!result.applied)throw Error('大学搜题酱未能启用，请重启该账号浏览器');}
                     }
                     if(config.browserScript==='soutijiang'){
-                        browser.__fusionSoutijiang=yield require(path_1.default.join(config.fusionRoot,'src/soutijiang-browser.cjs')).attach(browser,{port:serverPort,token:ocsAccountRuntime.soutijiangShare.token,onError:message=>console.warn(message)});
+                        browser.__fusionSoutijiangHomework=yield runStage('连接搜题酱作业适配',()=>require(path_1.default.join(config.fusionRoot,'src/soutijiang-homework.cjs')).attach(browser,{root:config.fusionRoot,onError:message=>console.warn(message)}));
+                        browser.__fusionSoutijiang=yield runStage('同步搜题酱登录',()=>require(path_1.default.join(config.fusionRoot,'src/soutijiang-browser.cjs')).attach(browser,{port:serverPort,token:ocsAccountRuntime.soutijiangShare.token,onError:message=>console.warn(message)}));
                         console.log('搜题酱登录共享已连接，后续登录变更将自动同步。');
                     }
                     // 监听网络请求
@@ -483,11 +500,21 @@ async function initScripts(urls, browser, config = {}, options = {}) {
         if (!matched) return 'waiting';
         const message = (selector) => [...document.querySelectorAll(selector)].map((node) => node.textContent || '').join(' ');
         const failure = message('.arco-message-error, .arco-alert-error');
-        if (/安装失败|更新失败|信息加载失败|install(?:ation)? failed|update failed|script info.*failed/i.test(failure)) {
+        if (/安装失败|更新失败|信息加载失败|install(?:ation)? failed|update failed|script info.*failed|failed to load script info/i.test(failure)) {
             return 'error:' + failure.replace(/https?:\/\/[^\s]+/g, '[地址已省略]').replace(/(?:token|password|secret|key)\s*[:=]\s*[^\s,]+/gi, '[密钥已省略]').slice(0, 240);
         }
         if (action === 'status') return /安装成功|更新成功|installed successfully|updated successfully/i.test(message('.arco-message-success, .arco-alert-success')) ? 'success' : 'waiting';
         const container = spec.kind === 'scriptcat' ? document.querySelector('#install-app-container') : document;
+        if (spec.kind === 'scriptcat') {
+            // ScriptCat 1.1.2 enables Install while its own getInstallInfo is
+            // still pending. The worker's independent reply isn't UI readiness.
+            // Check the rendered source and version again at the point of click.
+            const rendered = container && [...container.querySelectorAll('.arco-typography')].some((node) => {
+                const value = node.textContent.trim().match(/^[^:：\r\n]+[:：]\s*(.+)$/)?.[1];
+                return value && normalize(value) === normalize(url);
+            });
+            if (!rendered || version && ![...container.querySelectorAll('.arco-tag')].some(node => node.textContent.trim() === version)) return 'loading';
+        }
         if (!container) return 'waiting';
         const text = (node) => (node.textContent || node.value || node.getAttribute('value') || '').replace(/\s+/g, '').toLowerCase();
         const button = [...container.querySelectorAll('button, input[type="button"], input[type="submit"]')].find((node) => !node.disabled && node.getAttribute('aria-disabled') !== 'true' && /^(?:安装(?:脚本)?|更新(?:脚本)?|重新安装(?:脚本)?|重装(?:脚本)?|添加(?:脚本)?|降级(?:脚本)?|install(?:script)?|update(?:script)?|reinstall(?:script)?|add(?:script)?|downgrade(?:script)?)$/i.test(text(node)));
@@ -529,6 +556,7 @@ async function initScripts(urls, browser, config = {}, options = {}) {
                     const state = await probe(page, spec, url, clicked === page ? 'status' : 'inspect');
                     if (state === stopped) break;
                     if (typeof state === 'string' && state.startsWith('error:')) { error = true; failureDetail = state.slice(6); matchedPage = page; break; }
+                    if (state === 'loading' && !clicked) { found = true; matchedPage = page; continue; }
                     if (state === 'success') { if (scriptcat && !await verified()) continue; complete = true; await guard(() => page.close(), 1000); break; }
                     if (state === 'unchanged') { complete = true; console.log('用户脚本已是当前版本，已保留现有安装。'); await guard(() => page.close()); break; }
                     if (state === 'ready' && !clicked) {
@@ -536,7 +564,7 @@ async function initScripts(urls, browser, config = {}, options = {}) {
                         if (await probe(page, spec, url, 'click') === 'clicked') clicked = page;
                     } else if (clicked === page) found = true;
                 }
-                if (!complete && !error && !clicked && !found && !fallbackUsed && Date.now() - began >= fallbackMs && managers.some((item) => official[item.chromeId].kind === 'scriptcat')) {
+                if (!complete && !error && !clicked && !matchedPage && !found && !fallbackUsed && Date.now() - began >= fallbackMs && managers.some((item) => official[item.chromeId].kind === 'scriptcat')) {
                     fallbackUsed = true;
                     try { const publicUrl = new URL(url); if (['https:', 'http:'].includes(publicUrl.protocol) && !publicUrl.username && !publicUrl.password && !publicUrl.search && !publicUrl.hash) navigate('https://docs.scriptcat.org/docs/script_installation/#url=' + publicUrl.href); } catch {}
                 }
@@ -544,7 +572,8 @@ async function initScripts(urls, browser, config = {}, options = {}) {
             }
             if (!complete && !ended && (retries.get(url) || 0) < 1 && expires - Date.now() > 2000) {
                 retries.set(url, 1);
-                console.warn('用户脚本安装暂未完成，正在重试一次' + (failureDetail ? '：' + failureDetail : '。'));
+                const phase = clicked ? '确认安装结果' : matchedPage ? '加载脚本信息' : '打开安装页';
+                console.warn('用户脚本安装暂未完成，正在重试一次（' + phase + '，' + (Date.now() - began) + ' 毫秒）' + (failureDetail ? '：' + failureDetail : '。'));
                 if (matchedPage && !matchedPage.isClosed()) await guard(() => matchedPage.close());
                 await guard(() => trigger.close(), 1000); if (trigger.isClosed()) owned.delete(trigger);
                 await pause(); index--; continue;
@@ -626,6 +655,22 @@ function runPlaywrightScripts(opts) {
             // 执行自动化脚本
             for (const savedScript of playwrightScripts) {
                 const ps=index_1.normalizeScript(savedScript);
+                const manual = index_1.manualLoginTarget(ps);
+                if (manual) {
+                    yield step(ps.name + '的登录信息不完整。如尚未登录，请在浏览器中手动登录。');
+                    try {
+                        const page = yield browser.newPage();
+                        yield page.goto(manual.url, { waitUntil: manual.institution ? 'domcontentloaded' : 'commit', timeout: 20000 });
+                        if (manual.institution && new URL(page.url()).hostname === 'passport2.chaoxing.com') {
+                            // Only switch to the institution tab. An empty school name never has suggestions.
+                            const tab = page.locator('#otherlogin');
+                            if (yield tab.isVisible()) yield tab.click({ timeout: 1200 }).catch(() => {});
+                        }
+                    } catch {
+                        warnings.push(ps.name + '的登录页面未能打开，请检查网络后重试。');
+                    }
+                    continue;
+                }
                 yield step(`正在执行自动化脚本 - ${ps.name} ...`);
                 const configs = transformScriptConfigToRaw(ps.configs);
                 for (const script of index_1.scripts) {
@@ -636,15 +681,16 @@ function runPlaywrightScripts(opts) {
                         try {
                             const loginPage=yield browser.newPage();
                             yield loginPage.setContent('<!doctype html><meta charset="utf-8"><title>学不通 · 正在登录</title><body style="font:18px system-ui;padding:48px;color:#27344b;background:#f5f7fb"><h2>正在打开登录页面…</h2><p>请稍候，网络响应较慢时会显示超时提示。</p></body>');
-                            yield script.run(loginPage, configs, {
+                            yield runStage('自动化脚本：'+ps.name,()=>script.run(loginPage, configs, {
                                 ocrApiUrl: `http://localhost:${serverPort}/ocr`,
                                 ocrApiImageKey: 'image',
                                 detBackgroundKey: 'det_bg',
                                 detTargetKey: 'det_target'
-                            });
+                            }),90000);
                         }
                         catch (err) {
                             errorListener(err instanceof Error?err.message:String(err));
+                            if(err?.code==='BROWSER_STAGE_TIMEOUT')throw err;
                         }finally{script.removeListener('script-data',dataListener);script.removeListener('script-error',errorListener);}
                         break;
                     }
@@ -806,8 +852,7 @@ function browserNetworkRoute(authToken, browser, { accountUid = '' } = {}) {
             yield route.continue();
             console.error('脚本软件辅助失败：', ScriptWorker.getTransformedErrorMessage(err instanceof Error ? err.message : String(err), {
                 url: targetPageUrl,
-                property: property === 'click' ? '点击' : property === 'fill' ? '填写' : property === 'check' ? '选中' : property,
-                args: JSON.stringify(args)
+                property: property === 'click' ? '点击' : property === 'fill' ? '填写' : property === 'check' ? '选中' : property
             }));
         }
     }));
@@ -867,49 +912,6 @@ function openUrl(url) {
         cmd = 'xdg-open';
     }
     child_process_1.default.exec(`${cmd} ${url}`);
-}
-/**
- * 打开浏览器拓展开发者模式（由于 MV3 的限制，运行脚本需要打开开发者模式）
- */
-function openExtensionDeveloperMode(browser, edge = false) {
-    var _a;
-    return __awaiter(this, void 0, void 0, function* () {
-        const page = yield browser.newPage();
-        yield page.goto('chrome://extensions/');
-        try {
-            yield page.bringToFront();
-            yield page.waitForTimeout(200);
-            if (edge) {
-                const els = yield page.$$('[aria-label="扩展 菜单"]');
-                yield ((_a = els[1]) === null || _a === void 0 ? void 0 : _a.click());
-                const element = yield page.waitForSelector('#developer-mode', {
-                    timeout: 1000
-                });
-                if (yield element.evaluate((el) => el.checked === false)) {
-                    yield element.click();
-                }
-            }
-            else {
-                const element = yield page.waitForSelector('#devMode', {
-                    timeout: 1000
-                });
-                // 如果没有开启开发者模式
-                if (yield element.evaluate((el) => { var _a; return ((_a = el.getAttribute('aria-pressed')) === null || _a === void 0 ? void 0 : _a.toString()) === 'false'; })) {
-                    yield element.click();
-                    // 重新加载拓展，否则需要重启浏览器才能使用
-                    const extensions = yield page.$$('[id="dev-reload-button"]');
-                    for (const ext of extensions) {
-                        yield ext.click();
-                        yield page.waitForTimeout(200);
-                    }
-                }
-            }
-        }
-        catch (_b) { }
-        yield page.waitForTimeout(500);
-        console.log('开发者模式已打开');
-        yield page.close();
-    });
 }
 function getExtensionName(filepath) {
     return filepath.toLocaleLowerCase().includes('tampermonkey')

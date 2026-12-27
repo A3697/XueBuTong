@@ -40,11 +40,11 @@ def homework_summary(rows):
     return {'known': True, 'total': len(rows), 'done': done, 'complete': done == len(rows)}
 
 
-def read_completion(engine, course_id, clazz_id, include_homework):
+def read_completion(engine, course_id, clazz_id, include_homework, *, use_list_progress=True):
     course = engine.find_course(course_id, clazz_id)
     if course is None:
         raise KeyError('course_unavailable')
-    progress = engine.course_progress(refresh=False) or {}
+    progress = (engine.course_progress(refresh=False) or {}) if use_list_progress else {}
     result = {'task': task_summary(course, progress.get(str(clazz_id), {}))}
     # The list totals can lag behind the actual chapter catalogue. Use the same
     # catalogue as the task queue, without adding a queue item or fetching videos.

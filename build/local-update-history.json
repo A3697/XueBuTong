@@ -1,29 +1,180 @@
 {
-  "version": "2.6.2",
+  "version": "2.6.3",
   "updates": [
     {
       "revision": 1,
-      "build": "20261204-local-r13"
+      "build": "20261206-media-resume-r1"
     },
     {
       "revision": 2,
-      "build": "20261204-monitor-r14"
+      "build": "20261208-resource-adapters-r2"
     },
     {
       "revision": 3,
-      "build": "20261204-login-channel-r15"
+      "build": "20261208-queue-removal-r3"
     },
     {
       "revision": 4,
-      "build": "20261204-browser-share-r16"
+      "build": "20261208-browser-startup-r4"
     },
     {
       "revision": 5,
-      "build": "20261204-mode-config-r17"
+      "build": "20261210-batch-courses-r5"
     },
     {
       "revision": 6,
-      "build": "20261204-souti-live-r18"
+      "build": "20261211-startup-souti-r6"
+    },
+    {
+      "revision": 7,
+      "build": "20261212-souti-ui-r7"
+    },
+    {
+      "revision": 8,
+      "build": "20261212-souti-matching-r8"
+    },
+    {
+      "revision": 9,
+      "build": "20261212-souti-passage-r9"
+    },
+    {
+      "revision": 10,
+      "build": "20261212-souti-quota-r10"
+    },
+    {
+      "revision": 11,
+      "build": "20261212-souti-resume-r11"
+    },
+    {
+      "revision": 12,
+      "build": "20261212-star-quiz-r12"
+    },
+    {
+      "revision": 13,
+      "build": "20261212-ocs581-selfcheck-r13"
+    },
+    {
+      "revision": 14,
+      "build": "20261212-queue-homework-r14"
+    },
+    {
+      "revision": 15,
+      "build": "20261219-startup-monitor-r15"
+    },
+    {
+      "revision": 16,
+      "build": "20261219-greasyfork-retry-r16"
+    },
+    {
+      "revision": 17,
+      "build": "20261219-active-monitor-r17"
+    },
+    {
+      "revision": 18,
+      "build": "20261219-task-handoff-r18"
+    },
+    {
+      "revision": 19,
+      "build": "20261219-chapter-handoff-r19"
+    },
+    {
+      "revision": 20,
+      "build": "20261219-monitor-recovery-r20"
+    },
+    {
+      "revision": 21,
+      "build": "20261219-chapter-detail-r21"
+    },
+    {
+      "revision": 22,
+      "build": "20261219-desktop-fixes-r22"
+    },
+    {
+      "revision": 23,
+      "build": "20261219-progress-recheck-r23"
+    },
+    {
+      "revision": 24,
+      "build": "20261219-playback-queue-r24"
+    },
+    {
+      "revision": 25,
+      "build": "20261219-terminal-resume-r25"
+    },
+    {
+      "revision": 26,
+      "build": "20261219-monitor-handoff-r26"
+    },
+    {
+      "revision": 27,
+      "build": "20261222-report-fixes-r27"
+    },
+    {
+      "revision": 28,
+      "build": "20261222-dual-retest-r28"
+    },
+    {
+      "revision": 29,
+      "build": "20261222-chapter-stop-r29"
+    },
+    {
+      "revision": 30,
+      "build": "20261222-regression-r30"
+    },
+    {
+      "revision": 31,
+      "build": "20261222-report-fixes-r31"
+    },
+    {
+      "revision": 32,
+      "build": "20261222-control-revisit-r32"
+    },
+    {
+      "revision": 33,
+      "build": "20261227-startup-r33"
+    },
+    {
+      "revision": 34,
+      "build": "20261227-retest-r34"
+    },
+    {
+      "revision": 35,
+      "build": "20261227-persistence-r35"
+    },
+    {
+      "revision": 36,
+      "build": "20261227-reliable-r36"
+    }
+  ],
+  "previousVersions": [
+    {
+      "version": "2.6.2",
+      "updates": [
+        {
+          "revision": 1,
+          "build": "20261204-local-r13"
+        },
+        {
+          "revision": 2,
+          "build": "20261204-monitor-r14"
+        },
+        {
+          "revision": 3,
+          "build": "20261204-login-channel-r15"
+        },
+        {
+          "revision": 4,
+          "build": "20261204-browser-share-r16"
+        },
+        {
+          "revision": 5,
+          "build": "20261204-mode-config-r17"
+        },
+        {
+          "revision": 6,
+          "build": "20261204-souti-live-r18"
+        }
+      ]
     }
   ]
 }

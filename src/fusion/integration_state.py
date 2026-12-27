@@ -6,7 +6,7 @@ Saved summaries contain completion evidence but no executable task payloads.
 Confirmed chapters can be excluded before fetching; the original engine still
 fetches payloads for chapters that need work when the user starts a run.
 """
-from dataclasses import fields, is_dataclass
+from dataclasses import fields, is_dataclass, replace
 from copy import copy
 from functools import wraps
 import importlib
@@ -17,21 +17,23 @@ import math
 import re
 import threading
 import time
-from urllib.parse import parse_qs, urlsplit
+from media_progress import MediaCheckpoint, accepted_report
 
 QUEUE_KEY = 'integration.queue'
+_INTERRUPTED = '执行意外中断，请检查运行日志后重试'
 QUEUE_SCHEMA = 1
 MAX_QUEUE_BYTES = 2 * 1024 * 1024
 MAX_QUEUE_ITEMS = 1000
 MAX_ROWS = 50000
 _QUIZ = frozenset(('work', 'workid', 'quiz', 'homework'))
-_VERIFIED_TASKS = _QUIZ | frozenset(('discussion', 'survey'))
+_VERIFIED_TASKS = _QUIZ | frozenset(('discussion', 'survey', 'image', 'attachment'))
+_RESOURCES = frozenset(('image_resource', 'attachment_resource'))
 _INCOMPLETE = frozenset(('running', 'failed', 'partial', 'stopped', 'cancelled',
                          'waiting_face', 'face_required', 'unsupported', 'course_ended', 'unverified', 'manual'))
 _STATES = frozenset(('pending', 'ready', 'loading', 'running', 'done', 'ok',
                      'server_done', 'skipped', 'failed', 'partial', 'stopped',
                      'cancelled', 'waiting_face', 'face_required', 'unsupported',
-                     'course_ended', 'local_done', 'unverified', 'manual'))
+                     'course_ended', 'local_done', 'unverified', 'manual', 'resource'))
 _PRIVATE = frozenset(('password', 'passwd', 'cookies', 'cookie', 'authorization',
                       'api_key', 'apikey', 'access_token', 'refresh_token', 'token',
                       'secret', 'headers', 'dtoken'))
@@ -114,11 +116,22 @@ def _task_identity(task):
     return hashlib.sha256(json.dumps(value, sort_keys=True, ensure_ascii=False).encode('utf-8')).hexdigest()
 
 
+def _card_passed(kind, flags, finished):
+    # An outstanding media job can carry a stale isPassed flag. The parser
+    # still schedules it. A new execution receipt is handled separately.
+    if kind in ('audio', 'video') and flags.get('is_job') is True and finished is False:
+        return False
+    return flags.get('isPassed') is True
+
+
 def _task_row(task, index=None):
     extra = getattr(task, 'extra', {}) or {}
-    finished = bool(getattr(task, 'finished', False) or extra.get('isPassed'))
-    if getattr(task, 'task_type', '') in _VERIFIED_TASKS and extra.get('is_job') is False and not extra.get('isPassed'):
+    passed = _card_passed(getattr(task, 'task_type', ''), extra, getattr(task, 'finished', None))
+    finished = getattr(task, 'finished', False) is True or passed
+    if getattr(task, 'task_type', '') in _VERIFIED_TASKS and extra.get('is_job') is False and not passed:
         finished = False  # Optional parser defaults mean skip, not confirmed completion.
+    if getattr(task, 'task_type', '') in _RESOURCES:
+        finished = False
     return {'chapter_id': _text(getattr(task, 'chapter_id', '')),
             'name': _text(getattr(task, 'name', '')),
             'task_type': _text(getattr(task, 'task_type', '')),
@@ -127,26 +140,29 @@ def _task_row(task, index=None):
             'index': _count(getattr(task, 'index', 0) if index is None else index),
             'task_id': _task_identity(task),
             'finished': finished,
-            'server_done': bool(getattr(task, 'server_done', False) or extra.get('isPassed') or
+            'server_done': bool(getattr(task, 'server_done', False) is True or passed or
                                 finished and extra.get('is_job') is not False),
-            'local_done': bool(getattr(task, 'local_done', False)),
+            'local_done': getattr(task, 'local_done', False) is True,
             'completion_verified': extra.get('completion_verified') is True or
                                    getattr(task, 'completion_verified', False) is True}
 
 
 def _row_complete(row, status=None, *, fresh=False):
+    if row.get('task_type', row.get('type')) in _RESOURCES:
+        return True  # Neutral for chapter readiness; excluded from task progress below.
     # A more recent unsuccessful task event overrides older catalogue/cache flags.
     if status in _INCOMPLETE:
         return False
     quiz = row.get('task_type', row.get('type')) in _VERIFIED_TASKS
     if status == 'server_done' or status == 'ok' and (fresh or not quiz):
         return True
-    if row.get('finished') or row.get('server_done') or row.get('isPassed') or row.get('completion_verified') is True:
+    if (any(row.get(k) is True for k in ('finished', 'server_done', 'completion_verified'))
+            or _card_passed(row.get('task_type', row.get('type')), row, row.get('finished'))):
         return True
     # Old quiz done/skipped/ok strings predate submission readback. Video and
     # other non-quiz local completion remain valid; this does not clear history.
-    return not quiz and bool(row.get('done') or row.get('local_done') or
-                             status in ('done', 'skipped', 'local_done'))
+    return not quiz and (row.get('done') is True or row.get('local_done') is True or
+                         status in ('done', 'skipped', 'local_done'))
 
 
 def _homework_row(task, index):
@@ -169,14 +185,15 @@ def _summary_rows(rows):
     for index, row in enumerate(rows):
         if not isinstance(row, dict) or type(row.get('index', 0)) is not int:
             raise ValueError('queue_task_summary_invalid')
+        passed = _card_passed(row.get('task_type', row.get('type')), row, row.get('finished'))
         result.append({'chapter_id': _text(row.get('chapter_id', '')),
                        'name': _text(row.get('name', '')),
                        'task_type': _text(row.get('task_type', '')),
                        'index': index,
                        'task_id': _text(row.get('task_id', ''), 64),
-                       'finished': bool(row.get('finished', False) or row.get('isPassed')),
-                       'server_done': bool(row.get('server_done', False) or row.get('isPassed')),
-                       'local_done': bool(row.get('local_done', False)),
+                       'finished': row.get('finished') is True or passed,
+                       'server_done': row.get('server_done') is True or passed,
+                       'local_done': row.get('local_done') is True,
                        'completion_verified': row.get('completion_verified') is True})
     return result
 
@@ -189,6 +206,8 @@ class IntegrationState:
         self.lock = threading.RLock()
         self.revision = 0
         self.persistence_error = ''
+        self._queue_write_blocked = False
+        self._queue_save_failed = False
         self.restored_count = 0
         self._restoring = False
         self._needs_load = []
@@ -198,10 +217,11 @@ class IntegrationState:
         self._runner_observation = None
         self._homework_loads = set()
         self._scan_context = threading.local()
+        self._media_checkpoint = None
         self._video = {'active': False, 'queue_index': -1, 'chapter_id': '',
                        'task_index': -1, 'name': '', 'current_seconds': None,
-                       'duration_seconds': None, 'percent': None, 'source': None,
-                       'updated_at': None, 'beisu': None, 'auto_enabled': None,
+                       'furthest_seconds': None, 'duration_seconds': None, 'percent': None, 'source': None,
+                       'updated_at': None, 'beisu': None, 'auto_enabled': None, 'completed': False,
                        'decision': 'unknown', 'decision_reason': 'not_started', 'policy_source': None}
         if model_types is None:
             models = importlib.import_module('core.models')
@@ -219,6 +239,19 @@ class IntegrationState:
                 self.persistence_error = type(exc).__name__
             return self._original_emit(event)
         engine._emit_fn = emit
+        # Both engine snapshots and queue.item / queue.changed use this projection.
+        original_payload = getattr(engine, 'item_payload', None)
+        if callable(original_payload):
+            @wraps(original_payload)
+            def item_payload(item):
+                payload = original_payload(item)
+                if getattr(item, 'mode', 'task') in ('homework', 'both'):
+                    payload['homework_state'] = self._homework_state(item)
+                    if item.mode == 'homework' and payload['homework_state'] == 'stopped':
+                        payload.update(status='stopped', error='')
+                return payload
+            engine.item_payload = item_payload
+        engine._fusion_retry_progress = self._retry_progress
         self._wrap_make_runner()
         self._wrap_chapter_cache()
         self._wrap_chapter_scan()
@@ -233,16 +266,52 @@ class IntegrationState:
         self._wrap_retry_items()
 
     def playback(self):
-        value = self.store.get('config.beisu', 1)
+        from contextlib import nullcontext
+        from integration_controls import playback_revision
+        with getattr(self.store, '_lock', nullcontext()):
+            value = self.store.get('config.beisu')
+            configured = value is not None
+            revision = playback_revision(self.store)
         value = value if _number(value) is not None and 1 <= value <= 1000 else 1
-        return {'beisu': value, 'applies': 'next_video'}
+        return {'beisu': value, 'applies': 'next_video', 'configured': configured, 'revision': revision}
 
-    def set_playback(self, value):
+    def set_playback(self, value, *, expected_revision=None, initialize=False):
         if _number(value) is None or not 1 <= value <= 1000:
             raise ValueError('playback_invalid')
-        self.store.set('config.beisu', value)
+        from integration_controls import save_run_options
+        revision = save_run_options(self.store, value, expected_revision=expected_revision, initialize=initialize)
         self._changed()
-        return self.playback()
+        return {'beisu': value, 'applies': 'next_video', 'configured': True, 'revision': revision}
+
+    def _retry_progress(self):
+        # KeyValueStore atomically writes the entire account on each set().
+        # Rebuild the queue under its usual lock, never replay an older value
+        # or re-enter a task. This also flushes media, task and chapter writes.
+        with self.lock:
+            if self._queue_write_blocked:
+                self.save_queue()
+            return not (self._queue_write_blocked or self._queue_save_failed)
+
+    def _guard_task_progress(self, runner):
+        save = getattr(runner, '_save_progress', None)
+        if not callable(save) or getattr(runner, 'store', None) is not self.store:
+            return
+
+        @wraps(save)
+        def save_progress(progress):
+            try:
+                return save(progress)
+            except PermissionError as exc:
+                # Only the Windows rename failure *after* the native store
+                # accepted this update may be deferred. Preserve other errors.
+                if (getattr(exc, 'winerror', None) not in (5, 32, 33)
+                        or self.store.get(runner.state_key) != progress):
+                    raise
+                with self.lock:
+                    self.persistence_error = type(exc).__name__
+                    self._queue_write_blocked = True
+
+        runner._save_progress = save_progress
 
     def _wrap_make_runner(self):
         original = getattr(self.engine, '_make_runner', None)
@@ -275,6 +344,7 @@ class IntegrationState:
                     else:
                         args = (*args[:2], prepared, *args[3:])
             runner = original(*args, **kwargs)
+            self._guard_task_progress(runner)
             if points:
                 original_run = runner.run
                 @wraps(original_run)
@@ -437,8 +507,12 @@ class IntegrationState:
             cid = _text(chapter.chapter_id)
             rows = groups.get(cid, [])
             if ((getattr(item, 'chapter_state', {}) or {}).get(cid) != 'done' or not rows or
-                    scans.get(cid) != _chapter_scan_key(chapter) or len(rows) < _count(chapter.jobcount) or
+                    scans.get(cid) != _chapter_scan_key(chapter) or
                     any(status in _INCOMPLETE for task_key, status in states.items() if task_key.startswith(cid + ':'))):
+                continue
+            # Pure resources occupy row positions but cannot cover a missing catalogue job.
+            jobs = sum(row.get('task_type', row.get('type')) not in _RESOURCES for row in rows)
+            if jobs < _count(chapter.jobcount):
                 continue
             # Legacy quiz 'finished' flags may only mean that the parser skipped
             # an optional card. Require actual platform/submission confirmation.
@@ -489,6 +563,9 @@ class IntegrationState:
             self.engine.request_load = request_load
 
     def _reconcile_completion(self, item):
+        # A retry supersedes our synthetic worker-exit diagnostic only.
+        if item.status in ('running', 'done') and getattr(item, 'error', '') == _INTERRUPTED:
+            item.error = ''
         retry = self._retry_chapters(item)
         chapter_states = getattr(item, 'chapter_state', {}) or {}
         for cid, status in retry.items():
@@ -568,7 +645,8 @@ class IntegrationState:
             extra = getattr(task, 'extra', {}) or {}
             if states.get(str(cid) + ':' + str(index)) in _INCOMPLETE:
                 continue
-            if extra.get('is_job') is True and not (getattr(task, 'finished', False) or extra.get('isPassed')):
+            if (extra.get('is_job') is True and getattr(task, 'finished', False) is not True
+                    and not _card_passed(getattr(task, 'task_type', ''), extra, getattr(task, 'finished', None))):
                 continue  # A fresh negative platform task-point result wins.
             if _task_identity(task) in confirmed:
                 task.extra = dict(extra, completion_verified=True)
@@ -588,37 +666,82 @@ class IntegrationState:
         with self.lock:
             item = self.engine.queue[index]
             key = _item_key(item)
+            if key[3] == 'homework':
+                payload['homework_state'] = self._homework_state(item)
+                if payload['homework_state'] != 'ready':
+                    payload['tasks'] = []
+                if payload['homework_state'] == 'stopped':
+                    payload['error'] = ''
+                elif payload['homework_state'] == 'failed':
+                    payload['error'] = _text(getattr(item, 'error', ''))
             cached = self.store.get('engine.chapter_cache.' + key[0] + '.' + key[1], {})
             summaries = self._summaries.get(key, {}).get('chapter_points', {})
             live = getattr(item, 'chapter_points', {}) or {}
             states = self._task_states.get(key, {})
-            def enrich(cid, rows, points=None):
+            def enrich(cid, rows, points=None, *, flat=False, chapter_list=False):
                 proof = ([_task_row(t, i) for i, t in enumerate(points)] if points is not None else
                          cached.get(cid, summaries.get(cid, [])) if isinstance(cached, dict) else summaries.get(cid, []))
-                for i, row in enumerate(rows if isinstance(rows, list) else []):
+                rows = rows if isinstance(rows, list) else []
+                partial = chapter_list and 0 < len(rows) < len(proof)
+                if partial:
+                    # Points may be refreshed between the native GET and this
+                    # overlay. Only repair a conflicting offset for a unique row.
+                    def label(r):
+                        return (r.get('name'), r.get('type', r.get('task_type')))
+                    positions = {}
+                    for j, point in enumerate(proof):
+                        signature = label(point)
+                        positions[signature] = j if all(signature) and signature not in positions else None
+                for i, row in enumerate(rows):
                     if not isinstance(row, dict):
                         continue
-                    row['index'] = i
-                    candidate = proof[i] if i < len(proof) else {}
+                    if partial:
+                        offset = row.get('index', i)
+                        if type(offset) is int and 0 <= offset < len(proof) and label(proof[offset]) == label(row):
+                            i = offset
+                        else:
+                            row.setdefault('index', i)
+                            i = positions.get(label(row))
+                    if i is not None:
+                        row['index'] = i
+                    candidate = proof[i] if i is not None and i < len(proof) else {}
+                    status_cid = cid
                     if (candidate.get('name') == row.get('name') and
                             candidate.get('task_type', candidate.get('type')) == row.get('type', row.get('task_type'))):
                         row.update(completion_verified=candidate.get('completion_verified') is True,
                                    server_done=candidate.get('server_done') is True)
-                    status = states.get(cid + ':' + str(i))
+                        # A flat runner uses global positions but emits the real
+                        # chapter ID even when the HTTP row omits it.
+                        if flat:
+                            status_cid = _text(candidate.get('chapter_id')) or cid
+                    status = states.get(status_cid + ':' + str(i)) if i is not None else None
                     if status:
                         row['status'] = status
+                    if row.get('task_type', row.get('type')) in _RESOURCES:
+                        row.update(status='resource',done=False,finished=False,server_done=False,completion_verified=False)
             for chapter in payload.get('chapters', []):
                 if isinstance(chapter, dict):
                     cid = str(chapter.get('id', chapter.get('chapter_id', '')))
-                    enrich(cid, chapter.get('tasks'), live.get(cid))
+                    enrich(cid, chapter.get('tasks'), live.get(cid), chapter_list=item.lazy and key[3] != 'homework')
             if isinstance(payload.get('tasks'), list):
                 points = getattr(item, 'tasks', []) or []
-                cid = 'homework' if key[3] == 'homework' else _text(getattr(points[0], 'chapter_id', key[2])) if points else key[2]
-                enrich(cid, payload['tasks'], points if points else None)
+                if key[3] == 'homework':
+                    enrich('homework', payload['tasks'], points or None)
+                elif item.lazy:
+                    # /tasks contains every loaded chapter. Only item.tasks
+                    # switches to the current chapter when the runner advances.
+                    chapters = {}
+                    for row in payload['tasks']:
+                        if isinstance(row, dict) and (cid := _text(row.get('chapter_id'))):
+                            chapters.setdefault(cid, []).append(row)
+                    for cid, rows in chapters.items():
+                        enrich(cid, rows, live.get(cid), chapter_list=True)
+                else:
+                    enrich(key[2], payload['tasks'], points or None, flat=True)
         return payload
 
     def _after_login(self):
-        if not bool(getattr(self.engine, 'logged_in', False)):
+        if not bool(getattr(self.engine, 'logged_in', False)) or getattr(self.engine, '_fusion_catalog_only', False):
             return
         pending, self._needs_load = self._needs_load, []
         for item in pending:
@@ -681,8 +804,12 @@ class IntegrationState:
                 if len(encoded) > MAX_QUEUE_BYTES:
                     raise ValueError('queue_byte_limit')
                 self.store.set(QUEUE_KEY, payload)
+                self._queue_save_failed = False
+                self._queue_write_blocked = False
                 self.persistence_error = ''
             except Exception as exc:
+                self._queue_save_failed = True
+                self._queue_write_blocked = isinstance(exc, OSError)
                 self.persistence_error = str(exc) if isinstance(exc, ValueError) else type(exc).__name__
 
     def restore_queue(self):
@@ -767,7 +894,9 @@ class IntegrationState:
                     # skip the course, then finish with pending items left.
                     # Keep populated catalogues to avoid rescanning completed
                     # chapters; only acquire missing catalogues after login.
-                    if key[3] != 'task' or item.status != 'done' and (not item.lazy or not item.chapters):
+                    # An ended course needs an explicit reload before it can run again.
+                    if (not getattr(item, 'course_ended', False) and item.status != 'course_ended' and
+                            (key[3] != 'task' or item.status != 'done' and (not item.lazy or not item.chapters))):
                         self._needs_load.append(item)
                 self.persistence_error = ''
             except Exception as exc:
@@ -783,6 +912,15 @@ class IntegrationState:
         if kind in ('queue.changed', 'queue.item', 'run.done'):
             self._wrap_retry_items()
         if kind == 'task.event':
+            index, task_index = payload.get('queue_index'), payload.get('index')
+            if type(index) is int and 0 <= index < len(self.engine.queue) and type(task_index) is int:
+                item = self.engine.queue[index]
+                points = (getattr(item, 'chapter_points', {}) or {}).get(str(payload.get('chapter_id', '')))
+                if points is None:
+                    points = getattr(item, 'tasks', []) or []
+                if 0 <= task_index < len(points) and getattr(points[task_index], 'task_type', '') in _RESOURCES:
+                    payload = dict(payload,status='resource',message='课程资料，无需作为任务点执行')
+                    event = dict(event,payload=payload)
             if str(payload.get('message', '')).startswith('待人工处理：'):
                 payload = dict(payload, status='manual')
                 event = dict(event, payload=payload)
@@ -816,7 +954,7 @@ class IntegrationState:
             if type(index) is int and 0 <= index < len(self.engine.queue):
                 item = self.engine.queue[index]
                 key = _item_key(item)
-                if key[3] != 'task' and item.status == 'loading':
+                if key[3] != 'task' and self._homework_state(item) == 'loading':
                     self._homework_loads.add(key)
                 elif key in self._homework_loads:
                     self._homework_loads.discard(key)
@@ -828,37 +966,74 @@ class IntegrationState:
                     for task_key in list(states):
                         if task_key.startswith('homework:'):
                             del states[task_key]
+                            self._fresh_task_states.discard((key, task_key))
                 self._reconcile_completion(item)
+                status = 'stopped' if (item.mode == 'homework' and self._homework_state(item) == 'stopped') else item.status
+                if not getattr(item, 'error', '') and payload.get('error') == _INTERRUPTED:
+                    payload = dict(payload, error='')
                 if isinstance(payload.get('item'), dict):
-                    event = dict(event, payload=dict(payload, item=dict(payload['item'], status=item.status)))
+                    row = dict(payload['item'], status=status)
+                    if not getattr(item, 'error', '') and row.get('error') == _INTERRUPTED:
+                        row['error'] = ''
+                    event = dict(event, payload=dict(payload, item=row))
                 elif 'status' in payload:
-                    event = dict(event, payload=dict(payload, status=item.status))
+                    event = dict(event, payload=dict(payload, status=status))
         if kind in ('queue.changed', 'run.done'):
             for item in self.engine.queue:
+                if kind == 'run.done' and item.status == 'running':
+                    # An unhandled executor/storage error can exit the native
+                    # loop without its usual item transition. Keep it retryable.
+                    item.status = 'failed'
+                    item.error = item.error or _INTERRUPTED
+                    with self.lock:
+                        for rows in (item.chapter_state, self._task_states.get(_item_key(item), {})):
+                            for key, status in rows.items():
+                                if status == 'running':
+                                    rows[key] = 'failed'
+                    self.engine._emit_item(item)
                 self._reconcile_completion(item)
+        # The watch loop retries suspension after a storage lock. Refresh only
+        # a queue whose own write failed, always from the current engine.
+        if kind == 'integration.course-watch' and self._queue_write_blocked:
+            self.save_queue()
         if kind in ('queue.changed', 'queue.item', 'task.event', 'run.done'):
             self.save_queue()
             with self.lock:
                 self.revision += 1
         return event
 
+    def _homework_state(self, item):
+        # The upstream 'loading' status also means queued behind an active run.
+        # Only the catalogue loader knows when the read actually starts.
+        if getattr(item, '_fusion_homework_loading', False):
+            return 'loading'
+        if getattr(item, '_fusion_homework_stopped', False):
+            return 'stopped'
+        only = item.mode == 'homework'
+        if only and (item.status == 'loading' or
+                     (hasattr(item, '_fusion_homework_request_epoch') and
+                      id(item) in getattr(self.engine, '_load_pending', {}))):
+            return 'waiting'
+        loaded = getattr(item, '_fusion_homework_loaded', None)
+        if loaded is False and (not only or item.status == 'failed'):
+            return 'failed'
+        if loaded is not False and getattr(item, 'tasks' if only else 'homeworks', None):
+            return 'ready'
+        if loaded:
+            return 'empty'
+        return 'failed' if only and item.status == 'failed' else 'waiting'
+
     def _homework_rows(self, item, key):
         field = 'tasks' if key[3] == 'homework' else 'homeworks'
-        tasks = [_homework_row(task, i) for i, task in enumerate(getattr(item, field, []) or [])]
-        if key[3] == 'homework' and hasattr(item, '_fusion_homework_loaded'):
-            return tasks
-        return tasks or self._summaries.get(key, {}).get(field, [])
+        return [_homework_row(task, i) for i, task in enumerate(getattr(item, field, []) or [])]
 
     def _homework_counts(self, item, key):
-        if key[3] == 'homework' and getattr(item, '_fusion_homework_loaded', None) is False:
+        state = self._homework_state(item)
+        if state == 'empty':
+            return 0, 0
+        if state != 'ready':
             return None
         rows = self._homework_rows(item, key)
-        if not rows:
-            if key[3] == 'homework' and getattr(item, '_fusion_homework_loaded', False):
-                return 0, 0
-            # An empty list also occurs before load or after a swallowed upstream
-            # load failure; it does not establish that the course has no homework.
-            return None
         states = self._task_states.get(key, {})
         return len(rows), sum(_row_complete(row, states.get('homework:' + str(i)),
                                            fresh=(key, 'homework:' + str(i)) in self._fresh_task_states)
@@ -872,7 +1047,8 @@ class IntegrationState:
             key = _item_key(item)
             if key[3] != 'both':
                 return {'mode': key[3], 'tasks': []}
-            tasks = self._homework_rows(item, key)
+            state = self._homework_state(item)
+            tasks = self._homework_rows(item, key) if state == 'ready' else []
             states = self._task_states.get(key, {})
             rows = []
             for i, task in enumerate(tasks):
@@ -882,10 +1058,13 @@ class IntegrationState:
                              'server_done': bool(task.get('server_done')),
                              'completion_verified': task.get('completion_verified') is True,
                              'status': 'pending' if status in ('ready', 'loading') else _state(status)})
-            return {'mode': key[3], 'tasks': rows}
+            result = {'mode': key[3], 'tasks': rows, 'homework_state': state}
+            if state == 'failed':
+                result['error'] = '作业列表读取失败，请重新加载。'
+            return result
 
     def _queue_progress(self):
-        total, done, complete, courses, courses_done = 0, 0, True, 0, 0
+        total, done, unknown_courses, courses, courses_done = 0, 0, 0, 0, 0
         for item in list(self.engine.queue):
             if getattr(item, '_fusion_pending_removal', False):continue
             courses += 1
@@ -911,15 +1090,18 @@ class IntegrationState:
                     rows = (getattr(item, 'chapter_points', {}) or {}).get(cid)
                     if rows is None:
                         rows = self._summaries.get(key, {}).get('chapter_points', {}).get(cid)
-                    observed = {}
+                    observed, resources = {}, set()
                     if rows is not None:
                         for i, task in enumerate(rows):
                             row = dict(task, index=i) if isinstance(task, dict) else _task_row(task, i)
                             task_key = cid + ':' + str(row.get('index', i))
+                            if row.get('task_type', row.get('type')) in _RESOURCES:
+                                resources.add(task_key)
+                                continue
                             observed[task_key] = _row_complete(row, states.get(task_key),
                                                                fresh=(key, task_key) in self._fresh_task_states)
                     for task_key, status in states.items():
-                        if task_key.startswith(cid + ':') and task_key not in observed:
+                        if task_key.startswith(cid + ':') and task_key not in observed and task_key not in resources and status != 'resource':
                             observed[task_key] = status == 'server_done' or status == 'ok' and (key, task_key) in self._fresh_task_states
                     known = sum(observed.values())
                     # Optional/forced attachments can outnumber catalogue jobs.
@@ -933,9 +1115,11 @@ class IntegrationState:
                     item_done += finished
             elif not item.lazy and getattr(item, 'tasks', None):
                 tasks = item.tasks
-                item_total += len(tasks)
                 for i, task in enumerate(tasks):
                     row = _task_row(task, i)
+                    if row['task_type'] in _RESOURCES:
+                        continue
+                    item_total += 1
                     task_key = row['chapter_id'] + ':' + str(row.get('index', i))
                     item_done += _row_complete(row, states.get(task_key), fresh=(key, task_key) in self._fresh_task_states)
             else:
@@ -949,16 +1133,19 @@ class IntegrationState:
                     item_done += counts[1]
             total += item_total
             done += item_done
-            complete = complete and item_known
+            if not item_known:
+                unknown_courses += 1
             if item_known and item_total == item_done:
                 courses_done += 1
-        course_counts_complete = complete
-        ready = not self._needs_load and not any(item.status == 'loading' for item in self.engine.queue)
+        course_counts_complete = complete = unknown_courses == 0
+        ready = not self._needs_load and not any(
+            item.status == 'loading' for item in self.engine.queue if not getattr(item, '_fusion_pending_removal', False))
         return {'course_total': courses, 'course_done': courses_done if course_counts_complete else None,
                 'course_counts_complete': course_counts_complete,
                 'course_percent': (round(courses_done * 100 / courses, 2) if courses else 0)
                                   if course_counts_complete else None,
                 'task_total': total if complete else None, 'task_done': done,
+                'known_task_total': total, 'unknown_course_count': unknown_courses,
                 'task_percent': round(done * 100 / total, 2) if complete and total else None,
                 'task_counts_complete': complete, 'task_progress_source': 'chapter_catalog_and_homework_events',
                 'restore_ready': ready, 'restored_count': self.restored_count,
@@ -989,22 +1176,27 @@ class IntegrationState:
         self._changed()
 
     def _report(self, request, response):
-        status = _number(getattr(response, 'status_code', None))
-        if status is None or not 200 <= status < 300:
+        checkpoint = self._media_checkpoint
+        position = accepted_report(request, response, checkpoint=checkpoint)
+        if position is None or checkpoint is None or not checkpoint.matches_report(position):
             return
-        try:
-            query = parse_qs(urlsplit(request.url).query)
-            if not all(k in query for k in ('playingTime', 'duration', 'objectId', 'jobid')):
-                return
-            seconds, duration = float(query['playingTime'][0]), float(query['duration'][0])
-            if not math.isfinite(seconds) or not math.isfinite(duration) or seconds < 0 or duration <= 0:
-                return
-        except (AttributeError, TypeError, ValueError, IndexError):
-            return
+        seconds, duration = position['current_seconds'], position['duration_seconds']
         with self.lock:
-            self._video.update(current_seconds=seconds, duration_seconds=duration,
-                               percent=round(min(100, seconds * 100 / duration), 2),
+            if checkpoint is not self._media_checkpoint or self._video['duration_seconds'] not in (None, duration):
+                return
+            completed = checkpoint.passed_this_run or position['completed']
+            checkpoint.passed_this_run = completed
+            self._video.update(current_seconds=seconds, furthest_seconds=seconds, duration_seconds=duration,
+                               percent=100 if completed else round(min(100, seconds * 100 / duration), 2),
+                               completed=completed,
                                source='video_report_response', updated_at=int(time.time() * 1000))
+            try:
+                if checkpoint.key:
+                    self._video['furthest_seconds'] = checkpoint.save(dict(position, completed=completed))
+            except Exception as exc:
+                if isinstance(exc, PermissionError) and getattr(exc, 'winerror', None) in (5, 32, 33):
+                    self._queue_write_blocked = True
+                self.persistence_error = type(exc).__name__
         self._changed()
 
     @staticmethod
@@ -1033,23 +1225,59 @@ class IntegrationState:
                         logger.info(message)
                     except Exception:
                         pass
+                media = (getattr(task, 'extra', {}) or {}).get('_fusion_video_permission') or {}
+                selection.setdefault('media_kind', media.get('media_kind', 'audio' if getattr(task, 'task_type', '') == 'audio' else 'video'))
                 beisu = selection['beisu']
                 runner.context['beisu'] = beisu
                 previous = getattr(_LOCAL, 'video', None)
+                checkpoint = MediaCheckpoint(adapter.store, task, runner.context,
+                    ignore_progress=bool(getattr(adapter._scan_context, 'ignore_progress',
+                                                 adapter.store.get('config.ignore_progress', False))))
+                # The native executor requires the nested ID. Keep the original
+                # parser result, cached task and speed permission metadata intact.
+                if checkpoint.key and not (task.extra.get('property') or {}).get('objectid'):
+                    task = copy(task)
+                    task.extra = {**task.extra, 'property': {**(task.extra.get('property') or {}),
+                                                            'objectid': checkpoint.object_id}}
+                adapter._media_checkpoint = checkpoint
                 _LOCAL.video = adapter
                 with adapter.lock:
                     adapter._video.update(active=True, queue_index=getattr(adapter.engine, '_active_index', -1),
                                           chapter_id=_text(getattr(task, 'chapter_id', '') or getattr(adapter.engine, '_active_chapter', '')),
                                           task_index=getattr(runner, 'current_index', getattr(task, 'index', -1)),
                                           name=_text(getattr(task, 'name', '')), current_seconds=None,
-                                          duration_seconds=None, percent=None, source=None,
+                                          furthest_seconds=None, duration_seconds=None, percent=None, source=None,
+                                          completed=False, resumed_from_seconds=None,
                                           updated_at=int(time.time() * 1000), **selection)
                 adapter._changed()
                 try:
-                    return _execute(executor, task, runner)
+                    try:
+                        result = _execute(executor, task, runner)
+                    except AttributeError as error:
+                        # 1.3.1 calls .get on the decoded report. Preserve other
+                        # exceptions, including unrelated parser/program errors.
+                        if error.name != 'get' or type(error.obj) is not checkpoint.invalid_body_type:
+                            raise
+                        from core.scheduler import TaskResult
+                        return TaskResult(success=False, finished=False,
+                                          message='媒体进度回执格式异常，未确认完成，请稍后重试')
+                    # A decoded JSON null yields a failed result with an
+                    # empty reason after native retries. Keep their count and
+                    # never replace a more specific transport or server error.
+                    if not result.success and checkpoint.invalid_body_type is type(None):
+                        message = (result.message or '').rstrip()
+                        if message.startswith('进度上报失败') and message.endswith((':', '：')):
+                            return replace(result, message=message + ' 媒体进度回执为空，未确认完成，请稍后重试')
+                    # The native executor also treats nonempty strings as passes.
+                    # Reject its unconfirmed result before the scheduler records it.
+                    if result.success and result.finished and not checkpoint.passed_this_run:
+                        return replace(result, success=False, finished=False,
+                                       message='未收到有效的媒体完成回执，任务仍待确认')
+                    return result
                 finally:
                     with adapter.lock:
                         adapter._video['active'] = False
+                        adapter._media_checkpoint = None
                     _LOCAL.video = previous
                     adapter._changed()
             execute._integration_observer = True
@@ -1064,6 +1292,18 @@ class IntegrationState:
                 if adapter is not None:
                     try:
                         adapter._duration(getattr(result, 'duration', None) if _name == 'get_video_info' else kwargs.get('duration'))
+                        if _name == 'build_progress_urls' and adapter._media_checkpoint is not None:
+                            result, resumed = adapter._media_checkpoint.resume_urls(result, kwargs.get('duration'))
+                            if resumed is not None:
+                                with adapter.lock:
+                                    # The executor periodically renews its URL list. Only the
+                                    # initial selection is a resume, never a later renewal.
+                                    if adapter._video['current_seconds'] is not None:
+                                        return result
+                                    duration = adapter._video['duration_seconds']
+                                    adapter._video.update(current_seconds=resumed, resumed_from_seconds=resumed,
+                                                          percent=round(resumed * 100 / duration, 2), source='saved_media_report')
+                                adapter._changed()
                     except Exception:
                         pass
                 return result

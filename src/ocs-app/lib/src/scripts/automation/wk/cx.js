@@ -32,11 +32,11 @@ exports.CXUnitLoginScript = new script_1.PlaywrightScript({
             try {
                 if (yield isNotLogin(page)) {
                     /** 其他登录 */
-                    yield Promise.all([page.waitForLoadState('networkidle'), page.click('#otherlogin')]);
-                    yield page.waitForTimeout(3000);
+                    yield page.click('#otherlogin');
+                    yield page.locator('#inputunitname').waitFor({state:'visible',timeout:10000});
                     /** 输入机构名, 并等待搜索结果 */
                     yield (0, utils_1.slowType)(page, '#inputunitname', configs.unit);
-                    yield page.waitForTimeout(2000);
+                    yield page.locator('.filter-list > ul > li').first().waitFor({state:'visible',timeout:10000});
                     /** 点击第一个结果 */
                     yield page.click('.filter-list > ul > li');
                     yield page.fill('#uname', configs.id);
@@ -191,8 +191,23 @@ function login(page, opts) {
 function isNotLogin(page) {
     return __awaiter(this, void 0, void 0, function* () {
         // 不能使用 https ，这里如果使用 https 在登录后会导致某些同学的课程无法访问
-        yield page.goto('http://i.chaoxing.com/');
-        yield page.waitForTimeout(2000);
-        return page.url().includes('passport2.chaoxing.com');
+        let stage = '打开超星入口';
+        try {
+            yield page.goto('http://i.chaoxing.com/',{waitUntil:'domcontentloaded',timeout:20000});
+            stage = '等待超星登录页面就绪';
+            // A background tab can stop painting while the form still loads.
+            // Poll the same readiness signal without waiting for an animation frame.
+            yield page.waitForFunction(()=>/\/(?:base|space\/index)(?:\/|$)/.test(location.pathname)||!!document.querySelector('#phone,#inputunitname'),{},{polling:100,timeout:10000});
+        } catch (error) {
+            if (error?.name !== 'TimeoutError' && !/Timeout .+ exceeded/i.test(String(error?.message || ''))) throw error;
+            throw new Error(stage + '超时，请在浏览器中检查页面。');
+        }
+        const address = page.url();
+        if (/^https:\/\/passport2\.chaoxing\.com(?::443)?\//i.test(address)) return true;
+        const portal = new URL(address);
+        if (['http:', 'https:'].includes(portal.protocol) && /(^|\.)chaoxing\.com$/i.test(portal.hostname) &&
+            !portal.username && !portal.password && !portal.port && !portal.hostname.startsWith('passport') &&
+            /\/(?:base|space\/index)(?:\/|$)/.test(portal.pathname)) return false;
+        throw new Error('超星登录页面地址未确认，请在浏览器中检查页面。');
     });
 }

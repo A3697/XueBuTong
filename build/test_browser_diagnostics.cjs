@@ -14,6 +14,10 @@ test('Chromium path-style pipe-ended diagnostic is classified independently of l
 test('mixed real failures are not swallowed by a neighboring Crashpad line',()=>{
  const f=fixture();f.report.write(recorded+'\n浏览器操作未完成： executable does not exist\n');f.report.end();assert.deepEqual(f.diagnostic,[recorded]);assert.deepEqual(f.error,['浏览器操作未完成： executable does not exist']);
 });
+test('split Playwright colour and control sequences are absent from the error toast',()=>{
+ const f=fixture();f.report.write('\x1b[2');f.report.write('m启动失败\x1b[22m\x07\r\n');f.report.end();
+ assert.deepEqual(f.error,['启动失败']);
+});
 test('unknown source, access denial and fatal crash-handler messages still trigger errors',()=>{
  const lines=['TransactNamedPipe: pipe failure (0xE9)',recorded.replace('registration_protocol_win.cc','other.cc'),recorded.replace('0xE9','0x5'),'[1128/131218.543:ERROR:crashpad_client_win.cc(130)] crash server failed to launch, self-terminating'];
  for(const line of lines){const f=fixture();f.report.write(line+'\n');assert.deepEqual(f.error,[line]);assert.deepEqual(f.diagnostic,[]);}

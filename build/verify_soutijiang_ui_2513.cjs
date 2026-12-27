@@ -11,7 +11,7 @@ const auth=new Map(),profiles={A:{soutijiangEnabled:false,soutijiangAccounts:{it
 let failSave=false,searches=0,browser,page;
 const pool=createPool({root,controller,minimumIntervalMs:0,sessionFactory:async input=>{let closed=false;const file=input.profile;return{closed:()=>closed,close:async()=>{closed=true;},readAuth:async()=>structuredClone(auth.get(file)||{schema:1,storage:{},cookies:[]}),applyAuth:async value=>auth.set(file,Auth.normalize(value)),user:async()=>Auth.user(auth.get(file)),message:async type=>{if(type==='updateUserInfo')return{};searches++;throw Error('Provider request forbidden in UI fixture');}};}});
 pool.engine.extension=()=>({installed:true,compatible:true,version:'1.17.6'});
-const report={passed:false,checks:[],layouts:[],errors:[]},check=(name,value)=>{assert(value,name);report.checks.push(name);};
+const report={passed:false,checks:[],layouts:[],errors:[]},stateReads=[],check=(name,value)=>{assert(value,name);report.checks.push(name);};
 const seed=async(uid,id,name)=>{const file=pool.profile(uid,id);fs.mkdirSync(file,{recursive:true});auth.set(file,login(name));await pool.state(uid,{slotId:id,connect:true});};
 const dialog=()=>page.getByRole('dialog').last(),cards=()=>page.locator('.fusion-souti-account'),selector=()=>page.getByRole('combobox',{name:'搜题酱插件登录账号',exact:true});
 const openProviders=async()=>{await page.evaluate(()=>{window.providerPromise=FusionProviderConfig.open({uid:'A',snapshot:fixtureSnapshot,bridge:fixtureBridge,initialTab:'soutijiang',save:value=>fixtureCall('save',value)});});await cards().first().waitFor();};
@@ -19,7 +19,7 @@ const closeProviders=async(name='取消')=>{await dialog().locator(':scope > .fu
 (async()=>{try{
  await seed('A','default','甲');await pool.change('A',{action:'rename',id:'default',remark:'日常账号'});const second=(await pool.change('A',{action:'add',remark:'备用账号'})).selectedId;await seed('A',second,'乙');const third=(await pool.change('A',{action:'add',remark:'待登录账号'})).selectedId;await seed('B','default','另一个学不通账号');
  browser=await chromium.launch({executablePath:path.join(runtime,'ocs-lab/resources/bin/chrome/chrome/chrome.exe'),headless:true});const context=await browser.newContext({viewport:{width:1200,height:900}});await context.route('**/*',route=>route.abort());page=await context.newPage();page.on('pageerror',error=>report.errors.push(error.message));
- await page.exposeFunction('fixtureCall',async(method,input)=>{if(method==='state')return pool.state(input.uid,input);if(method==='change')return pool.change(input.uid,input);if(method==='save'){profiles.A.soutijiangEnabled=input.soutijiangEnabled;return{};}throw Error('Unexpected fixture call '+method);});
+ await page.exposeFunction('fixtureCall',async(method,input)=>{if(method==='state'){stateReads.push(input);return pool.state(input.uid,input);}if(method==='change')return pool.change(input.uid,input);if(method==='save'){profiles.A.soutijiangEnabled=input.soutijiangEnabled;return{};}throw Error('Unexpected fixture call '+method);});
  await page.setContent('<!doctype html><html><body><main><h2>脚本选择</h2><div id="selector" class="fusion-souti-selector"></div></main></body></html>');
  await page.addStyleTag({content:'body{margin:0;background:#f2f4f8;color:#202633;font:14px/1.6 "Segoe UI","Microsoft YaHei",sans-serif}main{margin:24px auto;padding:24px;max-width:680px;border-radius:12px;background:var(--color-bg-2,#fff)}body[arco-theme=dark]{--color-bg-2:#292929;--color-fill-2:#373739;--color-border:#4a4a4a;--color-text-1:#eee;--color-text-2:#bbb;background:#1c1c1c;color:#eee}'});
  for(const file of ['ocs-ui/renderer.css','dialogs.css'])await page.addStyleTag({path:path.join(source,'src/fusion',file)});
@@ -29,6 +29,28 @@ const closeProviders=async(name='取消')=>{await dialog().locator(':scope > .fu
  const options=await selector().locator('option').allTextContents();check('selector includes the same ordered remarks and official names',options.length===3&&options[1].includes('日常账号')&&options[1].includes('合成用户 甲')&&options[2].includes('备用账号'));check('unlogged records are absent from the plugin account list',!options.some(name=>name.includes('待登录账号')));
  await selector().selectOption(second);await page.waitForFunction(id=>document.querySelector('#selector select').value===id&&!document.querySelector('#selector select').disabled,second);check('actual pool persists plugin selection without reordering bank accounts',pool.definition('A').selectedId===second&&pool.definition('A').items[0].id==='default');
  await openProviders();
+ // Observe real summary polls with the dialog left open and one switch focused.
+ // Only the fixture's calendar and local quota flags change during these checks.
+ const clock=pool.engine.clock,midnight=Date.parse('2020-01-02T00:00:00+08:00');
+ pool.engine.clock=()=>midnight-1;
+ await page.evaluate(()=>{window.focusedSwitch=document.querySelector('[aria-label="截图搜题 备用账号"]');focusedSwitch.focus();});
+ stateReads.length=0;
+ const waitQuota=async(first,second)=>page.waitForFunction(([a,b])=>{
+  const options=document.querySelectorAll('#selector option'),cards=document.querySelectorAll('.fusion-souti-account');
+  const matches=(node,text)=>text?node.textContent.includes(text):!node.textContent.includes('额度已耗尽');
+  const status=document.querySelector('.fusion-souti-selector-status');
+  return [a,b].every((text,i)=>matches(cards[i],text)&&matches(options[i+1],text))&&status.textContent.includes('备用账号')&&matches(status,b);
+ },[first,second],{timeout:15000});
+ pool.engine.markIdentityQuota('甲','screenshot');pool.engine.markIdentityQuota('乙','solve');
+ await waitQuota('今日截图搜题额度已耗尽','今日自动答题额度已耗尽');
+ check('each card and option reports its own limit and current login refers to the selected account',await selector().inputValue()===second&&!(await cards().first().innerText()).includes('自动答题额度已耗尽')&&!(await cards().nth(1).innerText()).includes('截图搜题额度已耗尽'));
+ pool.engine.markIdentityQuota('乙','screenshot');
+ await waitQuota('今日截图搜题额度已耗尽','今日截图搜题和自动答题额度已耗尽');
+ check('both confirmed limits leave the account selection usable',!await selector().locator('option').nth(2).isDisabled());
+ pool.engine.clock=()=>midnight;
+ await waitQuota('','');
+ check('China midnight clears expired flags without opening a session or moving focus',stateReads.length>0&&stateReads.every(x=>x.summaryOnly&&!x.connect&&!x.refresh)&&await page.evaluate(()=>document.activeElement===focusedSwitch));
+ pool.engine.clock=clock;
  await cards().nth(1).getByRole('switch',{name:'截图搜题 备用账号',exact:true}).uncheck();
  await page.waitForFunction(()=>!document.querySelector('[aria-label="截图搜题 备用账号"]').checked&&!document.querySelector('[aria-label="自动答题 备用账号"]').disabled);
  check('per-login method switch immediately reaches the pool without changing another login',pool.methods('A',second).screenshot===false&&pool.methods('A','default').screenshot===true&&pool.methods('B','default').screenshot===true);

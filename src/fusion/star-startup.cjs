@@ -18,8 +18,17 @@ function applyStarStartup({uid,controller,starMonitor,preferences,getPreferences
   while(current()){
    try{
     const prefs=getPreferences();
-    if(!speedApplied&&runtime.enhanced!==false&&prefs.speeds?.[uid]!==undefined)
-     await controller.request(runtime,'PUT','/api/integration/playback',{beisu:prefs.speeds[uid]});
+    if(!speedApplied&&runtime.enhanced!==false&&prefs.speeds?.[uid]!==undefined){
+     const route='/api/integration/playback';
+     const saved=await controller.request(runtime,'GET',route);
+     if(!current())return;
+     const pending=prefs.pendingSpeeds?.[uid];
+     const explicit=pending?.revision===saved.revision&&pending?.speed===prefs.speeds[uid];
+     // Import legacy preferences only into unconfigured accounts. Pending
+     // offline edits expire as soon as any newer speed has been committed.
+     if(Number.isSafeInteger(saved.revision)&&(explicit||!pending&&saved.configured===false))
+      await controller.request(runtime,'PUT',route,{beisu:prefs.speeds[uid],expected_revision:saved.revision,initialize:!explicit});
+    }
     speedApplied=true;
     if(!current())return;
     if(runtime.enhanced===false){

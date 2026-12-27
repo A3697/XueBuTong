@@ -2,6 +2,7 @@
 import copy
 import hmac
 import json
+import logging
 import re
 import threading
 import time
@@ -122,6 +123,7 @@ class CourseWatch:
         self.next_scan, self.last_scan = 0, None
         self.message, self.status = '', 'disabled'
         self.suspended = bool(store.get(SUSPENDED))
+        self._suspension_pending = False
         try:
             self.config = normalize(store.get(CONFIG) or {})
         except (ValueError, TypeError):
@@ -133,22 +135,61 @@ class CourseWatch:
     def snapshot(self):
         with self.gate:
             status = 'disabled' if not self.config['enabled'] else 'suspended' if self.suspended else self.status
+            message = self.message
+            if self._suspension_pending:
+                message += ('。' if message else '') + '监控状态尚未保存，正在重试'
             return {'config': copy.deepcopy(self.config), 'state': {'status': status, 'suspended': self.suspended,
-                'message': self.message, 'last_scan_at': self.last_scan, 'next_scan_at': self.next_scan or None}}
+                'message': message, 'save_pending': self._suspension_pending, 'last_scan_at': self.last_scan, 'next_scan_at': self.next_scan or None}}
 
     def emit(self):
         self.engine.emit({'type': 'integration.course-watch', 'payload': self.snapshot()})
 
+    def _save_watch_value(self, key, value):
+        try:
+            self.store.set(key, value)
+        except PermissionError as exc:
+            # Only defer after the native store accepted this exact update.
+            # Saving the latest suspended flag flushes the full account,
+            # without replaying a priority switch or an earlier configuration.
+            if (getattr(exc, 'winerror', None) not in (5, 32, 33)
+                    or self.store.get(key) != value):
+                raise
+            self._suspension_pending = True
+            logging.getLogger(__name__).warning('监控状态尚未保存，将重试写入（%s）', type(exc).__name__)
+
+    @contextmanager
+    def _watch_update(self, *keys):
+        # KeyValueStore mutates _data before replacing state.json. Hold its
+        # reentrant lock through rollback, including keys not previously set.
+        lock = getattr(self.store, '_lock', self.gate)
+        with lock:
+            data = getattr(self.store, '_data', self.store)
+            before = {k: data[k] for k in keys if isinstance(data, dict) and k in data}
+            pending = self._suspension_pending
+            try:
+                yield data
+            except Exception:
+                self._suspension_pending = pending
+                if isinstance(data, dict):
+                    for k in keys:
+                        data.pop(k, None)
+                    data.update(before)
+                raise
+
     def configure(self, value):
         config = normalize(value)
         with self.gate:
-            self.store.set(CONFIG, config)
-            self.config = config
-            self.generation += 1
-            self.next_scan = 0
-            self.message = ''
-            self.suspended = False
-            self.store.set(SUSPENDED, False)
+            with self._watch_update(CONFIG, SUSPENDED) as data:
+                if hasattr(self.store, '_data') and isinstance(data, dict):
+                    # Commit the new configuration and its resume flag together.
+                    data[SUSPENDED] = False
+                    self._suspension_pending = False
+                    self._save_watch_value(CONFIG, config)
+                    self._resumed()
+                else:
+                    self._save_watch_value(CONFIG, config)
+                    self._resume_locked()
+                self.config = config
         self.wake.set()
         self.emit()
         return self.snapshot()
@@ -158,17 +199,62 @@ class CourseWatch:
             self.suspended = True
             self.generation += 1
             self.message = message
-            self.store.set(SUSPENDED, True)
+            try:
+                self._save_suspension(True)
+                self._suspension_pending = False
+            except OSError as exc:
+                self._suspension_pending = True
+                logging.getLogger(__name__).warning('监控暂停状态尚未保存，将重试写入（%s）', type(exc).__name__)
         self.wake.set()
         self.emit()
 
+    def _retry_suspension(self):
+        # Called under the same gate as resume/configure. The watch loop can
+        # retry the flag even when scanning is disabled. Never replay a command.
+        if not self._suspension_pending:
+            return
+        try:
+            self.store.set(SUSPENDED, self.suspended)
+        except OSError:
+            return
+        self._suspension_pending = False
+        if not self.closed.is_set():
+            self.emit()
+
+    def _save_suspension(self, value):
+        # On Windows even a short-lived reader can block the atomic rename.
+        # Only repeat this idempotent flag write, never the engine command.
+        delays = (0.01, 0.03, 0.06)
+        for attempt in range(len(delays) + 1):
+            try:
+                self.store.set(SUSPENDED, value)
+                return
+            except PermissionError as exc:
+                if getattr(exc, 'winerror', None) not in (5, 32, 33) or attempt == len(delays):
+                    raise
+                time.sleep(delays[attempt])
+
+    def _resume_locked(self):
+        try:
+            self._save_suspension(False)
+            self._suspension_pending = False
+        except PermissionError as exc:
+            if getattr(exc, 'winerror', None) not in (5, 32, 33):
+                raise
+            # Retry only the latest flag, including any intervening pause/stop.
+            self._suspension_pending = True
+            logging.getLogger(__name__).warning('监控恢复状态尚未保存，将重试写入（%s）', type(exc).__name__)
+        self._resumed()
+
+    def _resumed(self):
+        self.suspended = False
+        self.generation += 1
+        self.next_scan = 0
+        self.message = ''
+
     def resume(self):
-        with self.gate:
-            self.suspended = False
-            self.generation += 1
-            self.next_scan = 0
-            self.message = ''
-            self.store.set(SUSPENDED, False)
+        with self.gate, self._watch_update(SUSPENDED):
+            self._resume_locked()
         self.wake.set()
         self.emit()
         return self.snapshot()
@@ -195,7 +281,14 @@ class CourseWatch:
                         if operation.startswith('queue_') and self.transition and not internal and threading.current_thread() is not getattr(self.engine, '_run_worker', None):
                             self.suspend('队列已手动更改，自动切换已取消；确认队列后可恢复监控')
                         if operation in ('pause', 'stop') and not internal and not self.closed.is_set():
-                            self.suspend()
+                            # Deliver the command before touching storage. A reader
+                            # may hold state.json longer than the retry window.
+                            generation = self.generation
+                            try:
+                                return method(*args, **kwargs)
+                            finally:
+                                if self.generation == generation:
+                                    self.suspend()
                         result = method(*args, **kwargs)
                         if operation in ('start_run', 'resume') and not internal:
                             self.resume()
@@ -205,6 +298,7 @@ class CourseWatch:
 
     def valid(self, generation):
         return (not self.closed.is_set() and self.config['enabled'] and not self.suspended
+                and not getattr(self.engine, '_fusion_catalog_only', False)
                 and self.generation == generation and bool(self.engine.logged_in))
 
     def selected(self, config):
@@ -221,8 +315,8 @@ class CourseWatch:
         key = course_key(course) + ':' + chapter_id
         if self.seen.get(key) is True or self.seen.get(key) is available:
             return
+        self._save_watch_value(SEEN, {**self.seen, key: available})
         self.seen[key] = available
-        self.store.set(SEEN, dict(self.seen))
 
     def _queue_covers(self, course, chapter_id):
         """Do not split work already owned by a queued/active course item."""
@@ -281,9 +375,20 @@ class CourseWatch:
         finally:
             self.scan_gate.release()
 
+    def _retry_progress(self):
+        # Even when course scanning is disabled, the account has one watch
+        # loop. A storage lock at run end may leave no further engine events.
+        retry = getattr(self.engine, '_fusion_retry_progress', None)
+        if retry is not None:
+            return retry()
+
     def _tick(self):
+        self._retry_progress()
         with self.gate:
-            if not self.config['enabled'] or self.suspended or self.closed.is_set():
+            if self.closed.is_set():
+                return
+            self._retry_suspension()
+            if not self.config['enabled'] or self.suspended or getattr(self.engine, '_fusion_catalog_only', False):
                 return
             if not self.engine.logged_in:
                 self.status = 'waiting_login'
@@ -436,12 +541,53 @@ class CourseWatch:
         self.thread = threading.Thread(target=loop, name='course-opening-watch', daemon=True)
         self.thread.start()
 
-    def close(self):
+    def _saved_on_disk(self):
+        # Check the local account file, never reload it over newer memory.
+        # Anonymous test stores do not necessarily have a backing file.
+        path = getattr(self.store, 'path', None)
+        if path is None:
+            return True
+        keys = {CONFIG, SEEN, SUSPENDED, 'integration.queue',
+                'integration.pending_queue_removals', 'integration.media_progress'}
+        keys.update(k for k in self.store.keys() if k.startswith('task.progress.'))
+        expected = {k: self.store.get(k) for k in keys if self.store.contains(k)}
+        if not expected and not path.exists():
+            return True
+        disk = json.loads(path.read_bytes())
+        # Queue identifiers can be numeric before the JSON round trip.
+        return (isinstance(disk, dict) and
+                {k: disk[k] for k in keys if k in disk} == json.loads(json.dumps(expected, allow_nan=False)))
+
+    def flush_pending(self, *, timeout=5.0):
+        """Drain accepted writes without reissuing commands or running a scan."""
+        deadline = time.monotonic() + timeout
+        delay = 0.05
+        while True:
+            try:
+                with self.gate:
+                    self._retry_suspension()
+                    pending = self._suspension_pending
+                if self._retry_progress() is not False and not pending and self._saved_on_disk():
+                    return True
+            except (OSError, ValueError, TypeError):
+                # A transient reader can also block verification itself.
+                pass
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                logging.getLogger(__name__).error('退出时未能确认队列、进度或监控状态已保存')
+                return False
+            time.sleep(min(delay, remaining))
+            delay = min(delay * 2, 0.25)
+
+    def close(self, *, flush=True):
         self.closed.set()
         self.wake.set()
         if self.thread and self.thread is not threading.current_thread():
             self.thread.join(timeout=25)
-        return not self.thread or not self.thread.is_alive()
+        if self.thread and self.thread.is_alive():
+            return False
+        # The integrated host also has a worker to join before the final save.
+        return self.flush_pending() if flush else True
 
     def install_routes(self, application, *, token, host, port):
         from starlette.requests import Request
@@ -467,6 +613,9 @@ class CourseWatch:
                 return JSONResponse(result, headers={'Cache-Control': 'no-store'})
             except (ValueError, TypeError, UnicodeError):
                 return JSONResponse({'error': 'course_watch_config_invalid'}, status_code=400)
+            except OSError:
+                return JSONResponse({'error': 'course_watch_save_failed',
+                    'detail': '监控设置未保存，已保留原设置。请检查可用空间和文件占用。'}, status_code=503)
         for path, methods in (('/api/integration/course-watch', ['GET', 'PUT']), ('/api/integration/course-watch/resume', ['POST'])):
             application.add_api_route(path, handle, methods=methods, include_in_schema=False)
             application.router.routes.insert(0, application.router.routes.pop())

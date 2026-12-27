@@ -5,7 +5,7 @@ const code=source.slice(source.indexOf('class Process extends '),source.indexOf(
 const deferred=()=>{let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b});return {resolve,reject,promise};};
 function fixture(prepare=async()=>{}){
  const shells=[],sent=[],messages=[],released=[],processes=[],killed=[];
- const context={events:{exports:EventEmitter},__publicField:(o,k,v)=>o[k]=v,processes,process:{env:{}},console,AbortController,setTimeout,clearTimeout,
+ const context={events:{exports:EventEmitter},__publicField:(o,k,v)=>o[k]=v,processes,process:{env:{}},console,AbortController,setTimeout,clearTimeout,URL,
   child_process:{fork(){const s=new EventEmitter();s.connected=true;s.pid=999999;shells.push(s);return s;},execFile(...args){killed.push(args.slice(0,2));shells[0].emit('exit',0);args.at(-1)(null);}},
   createRemoteScriptWorker:s=>(event,args)=>{sent.push(event);messages.push({event,args});if(event==='close')queueMicrotask(()=>s.emit('message',{event:'browser-closed',args:[]}));},
   remote:{path:{call:async()=> 'fixture'},app:{call:async()=> 'root'},fs:{call:async()=>true}},
@@ -20,6 +20,51 @@ test('browser launch uses only this account runtime, never the global plugin row
   f.context.store.render.scripts=[{enable:true,url:'global-enhanced.user.js'}];f.p.launchOptions.withoutAutomation=withoutAutomation;await f.p.init();const start=f.p.launch();await new Promise(r=>setImmediate(r));const launch=f.messages.find(item=>item.event==='launch').args;
   assert.equal(requestedUid,'fixture');assert.deepEqual(Array.from(launch.userscripts),withoutAutomation?[]:['file://account-official.user.js']);assert.equal(launch.ocsAccountRuntime.uid,'fixture');assert.equal(launch.ocsAccountRuntime.enhanced,false);assert.equal(launch.ocsAccountRuntime.runtime,withoutAutomation?null:runtime);assert.equal(f.context.store.render.scripts[0].url,'global-enhanced.user.js');
   f.shells[0].emit('message',{event:'launched',args:[]});await start;await f.p.close();
+ }
+});
+test('launch skips stale ScriptCat rows and keeps valid pinned links for the selected account',async()=>{
+ const cat=id=>'https://scriptcat.org/scripts/code/'+id+'/example.user.js';
+ const fork='https://update.greasyfork.org/scripts/367/other.user.js';
+ const pinned='https://greasyfork.org/scripts/367-other/code/other.user.js?version=2018872';
+ const legacy='https://update.greasyfork.org/scripts/368/old%20name.user.js';
+ const scripts=[
+  {enable:true,url:cat(undefined),info:{url:'https://scriptcat.org/script-show-page/undefined',code_url:cat(undefined)}},
+  {enable:true,id:367,url:cat(367),info:{id:367,code_url:cat(368)}},
+  {enable:true,id:367,url:cat(367),info:{id:367,code_url:fork}},
+  {enable:true,id:'367',url:cat(367),info:{id:367,code_url:cat(367)+'?version=1.2%2B3'}},
+  {enable:true,id:367,url:fork,info:{id:367,code_url:fork}},
+  {enable:true,id:367,url:fork,info:{id:367,code_url:pinned}},
+  {enable:true,id:368,url:legacy,info:{id:368,code_url:legacy+'?version=1000'}},
+  {enable:true,id:369,url:'https://scriptcat.org/',info:{id:369,code_url:'https://scriptcat.org/'}},
+  {enable:true,id:367,url:cat(367),info:{id:367,code_url:'https://scriptcat.org/script-show-page/367'}},
+  {enable:true,id:367,url:fork,info:{id:367,code_url:'https://greasyfork.org/scripts/367-other/feedback'}},
+  {enable:true,id:368,url:legacy+'?version=1001',info:{id:368}},
+  {enable:true,id:367,url:fork+'?version=2018872',isInternetLinkScript:true},
+  {enable:true,id:987654,isInternetLinkScript:true,url:cat(123)},
+  {enable:true,id:987655,isLocalScript:true,url:'local.user.js'},
+  {enable:true,id:367,info:{id:367,code_url:'https://scriptcat.org/script-show-page/367'}},
+  {enable:true,id:367,info:{id:367,code_url:cat(368)}},
+  {enable:true,id:367,info:{id:367,code_url:cat(367)+'?version=test'}},
+  {enable:false,url:cat(undefined)}
+ ];
+ const original=structuredClone(scripts);
+ for(const withoutAutomation of [false,true]){
+  const f=fixture(async uid=>({uid,enhanced:false,runtime:null,scripts})),warnings=[];
+  f.context.notify=(...args)=>warnings.push(args);
+  f.context.store.render.scripts=[{enable:true,id:123,url:cat(123)}];
+  f.p.launchOptions.withoutAutomation=withoutAutomation;
+  await f.p.init();const start=f.p.launch();start.catch(()=>{});
+  try{
+   await new Promise(resolve=>setImmediate(resolve));
+   const launch=f.messages.find(item=>item.event==='launch').args;
+   f.shells[0].emit('message',{event:'launched',args:[]});await start;
+   assert.deepEqual(Array.from(launch.userscripts),withoutAutomation?[]:[cat(367)+'?version=1.2%2B3',fork,pinned,
+    'https://update.greasyfork.org/scripts/368/1000/old%20name.user.js',
+    'https://update.greasyfork.org/scripts/368/1001/old%20name.user.js',fork+'?version=2018872',cat(123),'file://local.user.js',cat(367)+'?version=test']);
+   assert.equal(warnings.length,withoutAutomation?0:1);
+   if(!withoutAutomation)assert.match(warnings[0][0],/跳过.*8/);
+   assert.deepEqual(scripts,original);
+  }finally{await f.p.close();}
  }
 });
 test('another account runtime is rejected before a browser can launch',async()=>{

@@ -7,6 +7,7 @@ from datetime import datetime, date, timezone, timedelta
 from functools import wraps
 from copy import copy
 import logging
+import threading
 
 CARD_STATUS_KEY = '_fusion_course_status'
 
@@ -46,20 +47,111 @@ def install_execution_guard(engine):
     if getattr(engine, '_fusion_course_guard', False):
         return
     original_run, original_runner = engine._run_one, engine._make_runner
+    # A stop can arrive while a lazy chapter is loading, before the
+    # scheduler has a TaskRunner to cancel. Unwind only this worker.
+    class ChapterStopped(Exception):
+        pass
+
+    active = threading.local()
+
+    def check_stop(item, cid):
+        if getattr(active, 'item', None) is item and getattr(engine, '_stop_requested', False):
+            raise ChapterStopped(cid)
+
+    acquire = getattr(engine, 'ensure_chapter_points', None)
+    if callable(acquire):
+        @wraps(acquire)
+        def ensure_chapter_points(item, chapter):
+            cid = str(chapter.chapter_id)
+            check_stop(item, cid)
+            try:
+                points = acquire(item, chapter)
+            except Exception:
+                check_stop(item, cid)
+                raise
+            check_stop(item, cid)
+            return points
+        engine.ensure_chapter_points = ensure_chapter_points
+
+    original_indexes = getattr(engine, 'runnable_indexes', None)
+    if callable(original_indexes):
+        # An ended course can retain unfinished chapter counts. The native
+        # loader clears its marker when an explicit reload reopens the course.
+        @wraps(original_indexes)
+        def runnable_indexes():
+            return [i for i in original_indexes() if not engine.queue[i].course_ended
+                    and engine.queue[i].status != 'course_ended']
+        engine.runnable_indexes = runnable_indexes
 
     @wraps(original_runner)
     def make_runner(item, index, points, *args, **kwargs):
+        if points:
+            check_stop(item, str(getattr(points[0], 'chapter_id', '')))
         for point in points:
             status = (getattr(point, 'extra', {}) or {}).get(CARD_STATUS_KEY, {})
             if (isinstance(status, dict) and status.get('reason') and status.get('course_id') == str(item.course.course_id)
                     and status.get('clazz_id') == str(item.course.clazz_id)):
                 raise CourseUnavailable(status['reason'], points)
-        return original_runner(item, index, points, *args, **kwargs)
+        runner = original_runner(item, index, points, *args, **kwargs)
+        if points and getattr(active, 'item', None) is item:
+            # Stop can arrive after construction but before the engine assigns
+            # _runner. Recheck at entry, once native cancellation can reach it.
+            run = runner.run
+            cid = str(getattr(points[0], 'chapter_id', ''))
+
+            @wraps(run)
+            def guarded_run(*run_args, **run_kwargs):
+                check_stop(item, cid)
+                report = run(*run_args, **run_kwargs)
+                # A stop before the first task or between tasks returns a
+                # partial report with no cancellation. Do not let _run_lazy
+                # commit it as done. A trailing, already finished resource
+                # needs no event, and the runner may have adjusted the tasks.
+                if (getattr(engine, '_stop_requested', False) and item.lazy
+                        and not (report.cancelled or report.failed or report.face_required
+                                 or report.blocked or report.course_ended)):
+                    visited = {detail[0] for detail in report.details}
+                    if any(i not in visited and not task.finished for i, task in enumerate(runner.tasks)):
+                        logging.getLogger('执行').info('章节已中断，仍有待执行任务：成功 %s / 跳过 %s',
+                                                     report.succeeded, report.skipped)
+                        raise ChapterStopped(cid)
+                return report
+
+            runner.run = guarded_run
+        return runner
+
+    # Native lazy runs emit the same completion summary after a cancellation.
+    # Change only this worker's summary, preserving counts and completed chapters.
+    def chapter_summary(record):
+        item = getattr(active, 'item', None)
+        if (item is not None and record.funcName == '_run_lazy'
+                and isinstance(record.msg, str) and record.msg.startswith('章节「')
+                and getattr(item, 'chapter_state', {}).get(getattr(item, 'current_chapter_id', None)) == 'stopped'):
+            title, marker, counts = record.msg.rpartition('」完成：成功 ')
+            if marker:
+                record.msg = title + '」已中断，本轮成功 ' + counts
+        return True
 
     @wraps(original_run)
     def run_one(item, index, args):
+        active.item = item
+        logger = logging.getLogger('执行')
+        logger.addFilter(chapter_summary)
         try:
             return original_run(item, index, args)
+        except ChapterStopped as cancelled:
+            # Session displacement also requests a stop. Keep the platform
+            # failure visible and never let an outstanding task run.
+            session = getattr(engine, '_session_payload', lambda: None)()
+            displaced = isinstance(session, dict) and session.get('session_guard')
+            cid = cancelled.args[0]
+            if item.chapter_state.get(cid) in ('running', 'failed'):
+                item.chapter_state[cid] = 'failed' if displaced else 'pending'
+            if displaced:
+                item.status = 'failed'
+            else:
+                item.status, item.error = 'stopped', ''
+            engine._emit_item(item)
         except CourseUnavailable as unavailable:
             item.course_ended = True
             item.status = 'course_ended'
@@ -74,6 +166,9 @@ def install_execution_guard(engine):
                         'name': point.name, 'status': 'course_ended', 'message': item.course_note}})
             logging.getLogger(__name__).warning('「%s」%s', item.label, item.course_note)
             engine._emit_item(item)
+        finally:
+            logger.removeFilter(chapter_summary)
+            active.item = None
     engine._make_runner = make_runner
     engine._run_one = run_one
     engine._fusion_course_guard = True

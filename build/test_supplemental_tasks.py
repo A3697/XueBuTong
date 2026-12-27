@@ -217,6 +217,74 @@ class AIPromptTests(unittest.TestCase):
             AI.answer=answer
             self.assertEqual(service.query('ai',payload),{'kind':'miss','explicitMiss':True})
 
+class ResourceTests(unittest.TestCase):
+    def setUp(self):
+        extra.install(Store())
+
+    def resource(self,module='insertimage',**fields):
+        return {**fields,'property':{'module':module,'objectid':'resource-id','_jobid':'resource-id-not-a-job'}}
+
+    def parse(self,*attachments):
+        return taskpoint.parse_task_points({'attachments':list(attachments)},'300')
+
+    def test_illustrations_and_downloads_with_ids_are_resources_without_warnings(self):
+        for module,kind in [('insertimage','image'),('downloadfile','attachment')]:
+            with self.subTest(module=module),patch.object(taskpoint.log,'warning') as warning:
+                points=self.parse(self.resource(module));self.assertEqual(len(points),1)
+                self.assertEqual(points[0].task_type,kind+'_resource')
+                self.assertFalse(points[0].extra['is_job']);self.assertFalse(points[0].extra['completion_verified'])
+                warning.assert_not_called()
+
+    def test_resource_positions_do_not_shift_other_tasks_or_mutate_the_response(self):
+        data={'attachments':[self.resource(),{'job':True,'type':'video','jobid':'video-1','property':{'name':'same video'}},self.resource('downloadfile')]}
+        before=copy.deepcopy(data);points=taskpoint.parse_task_points(data,'300')
+        self.assertEqual(data,before);self.assertEqual([p.index for p in points],[0,1,2])
+        self.assertEqual(points[1].task_type,'video');self.assertEqual(points[1].extra['job_id'],'video-1')
+        from core.scheduler import TaskRunner,TaskResult
+        calls=[];events=[]
+        class Video:
+            def execute(_,task,runner):calls.append(task.name);return TaskResult(success=True,finished=True)
+        report=TaskRunner(points,{'video':Video()},store=Store(),on_task_event=events.append).run()
+        self.assertEqual(calls,['same video']);self.assertEqual(report.failed,0)
+        self.assertEqual([e['index'] for e in events if e['status']=='running'],[1])
+
+    def test_explicit_required_resources_remain_manual_and_do_not_write_progress(self):
+        from core.scheduler import TaskRunner
+        from answer_confirmation import install_local_progress_guard
+        for module in ('insertimage','downloadfile'):
+            for flags in ({'job':True},{'job':'true'},{'job':False,'isPassed':False}):
+                with self.subTest(module=module,flags=flags):
+                    task=self.parse(self.resource(module,**flags))[0]
+                    self.assertFalse(task.finished);self.assertFalse(task.task_type.endswith('_resource'))
+                    store=Store();install_local_progress_guard(store);events=[]
+                    runner=TaskRunner([task],{task.task_type:extra.ResourceExecutor()},store=store,on_task_event=events.append)
+                    self.assertFalse(runner._is_done({'0':{'state':'done','name':task.name}},'0',task))
+                    report=runner.run();self.assertEqual(report.failed,0);self.assertFalse(task.finished)
+                    self.assertTrue(task.extra['manual_required']);self.assertNotIn('task.progress',store.values)
+                    self.assertTrue(events[-1]['message'].startswith('待人工处理：'))
+
+    def test_only_explicit_platform_pass_confirms_a_resource_task(self):
+        task=self.parse(self.resource(isPassed=True))[0]
+        self.assertEqual(task.task_type,'image');self.assertTrue(task.finished)
+        self.assertTrue(task.extra['completion_verified'])
+        result=extra.ResourceExecutor().execute(task,NS(wait_if_paused=lambda:True))
+        self.assertTrue(result.finished)
+
+    def test_unknown_modules_still_warn_and_are_not_silently_reclassified(self):
+        with patch.object(taskpoint.log,'warning') as warning:
+            task=self.parse(self.resource('new-future-module',job=True))[0]
+        self.assertEqual(task.task_type,'unknown');warning.assert_called_once()
+
+    def test_resource_executor_honors_stop_and_factory_registers_it(self):
+        from core import pipeline
+        task=self.parse(self.resource(job=True))[0]
+        executors=pipeline.default_executors(Session())
+        self.assertIsInstance(executors['image'],extra.ResourceExecutor)
+        self.assertIsInstance(executors['attachment'],extra.ResourceExecutor)
+        result=executors['image'].execute(task,NS(wait_if_paused=lambda:False))
+        self.assertTrue(result.cancelled);self.assertFalse(result.finished)
+
+
 class ReadingContractTests(unittest.TestCase):
     def test_original_reader_matches_the_official_readv2_request_and_requires_success(self):
         from core.other_tasks import ReadExecutor

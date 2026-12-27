@@ -54,6 +54,34 @@ class GuardTests(unittest.TestCase):
         self.assertIs(Session.send, before)
         self.assertEqual(engine._session_payload(), {"logged_in": True})
 
+    def test_displacement_stops_active_queue_before_event_even_when_host_disconnected(self):
+        for stop_raises in (False, True):
+            with self.subTest(stop_raises=stop_raises):
+                calls = []
+                class Session:
+                    def send(self, request, **kwargs):
+                        raise AssertionError("Unexpected network")
+                def stop():
+                    calls.append("stop")
+                    if stop_raises:
+                        raise RuntimeError("worker already stopped")
+                def emit(event):
+                    calls.append(event["type"])
+                    raise RuntimeError("desktop disconnected")
+                engine = SimpleNamespace(is_running=True, stop=stop, _session_payload=lambda: {"logged_in": True})
+                guard = install(emit, session_class=Session, engine=engine)
+                try:
+                    guard.inspect_response(self.response({"success": False, "msg": "登录已过期"}, status=401))
+                    self.assertEqual(calls, [])
+                    reply = self.response({"success": False, "msg": CASES["accepted"][0]})
+                    with self.assertRaises(SessionDisplacedError):
+                        guard.inspect_response(reply)
+                    guard.inspect_response(reply)
+                    self.assertEqual(calls, ["stop", "integration.session-displaced"])
+                    self.assertEqual(guard.snapshot()["reason"], "concurrent-login")
+                finally:
+                    guard.dispose()
+
     def test_souti_network_expiry_and_stream_not_displacement(self):
         data = [self.response({"success": False, "msg": CASES["accepted"][0]}, "https://daxuesoutijiang.com/api")]
         class Session:

@@ -19,7 +19,7 @@ async function attach(context,{port,token,onError=()=>{}}={}){
    // A scan/logout may finish while the local broker is responding.
    const current=await Auth.read(context);if(stopped)return;
    identity=Auth.identity(current);
-   if(Auth.loginDigest(current)===Auth.loginDigest(snapshot)){await Auth.apply(context,result.snapshot);identity=Auth.identity(result.snapshot);}
+   if(Auth.loginDigest(current)===Auth.loginDigest(snapshot)){await Auth.apply(context,result.snapshot,{current,resumeSolve:result.resumeSolve===true});identity=Auth.identity(result.snapshot);}
   }
   revision=result.revision;warned=false;
  };

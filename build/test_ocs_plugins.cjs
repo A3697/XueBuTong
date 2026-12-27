@@ -5,6 +5,10 @@ const source=path.resolve(__dirname,'..'),sourceBaseline=fs.readFileSync(path.jo
 const candidate=(version,conflict=false)=>Buffer.from(original.toString().replace(/^\/\/\s*@version\s+\d+\.\d+\.\d+\s*$/m,'// @version '+version).replace(conflict?'headers: Object.keys(headers).length ? headers : void 0,':'__nonexistent__',conflict?'headers: headers,':'__nonexistent__'));
 const official565=fs.readFileSync(path.join(__dirname,'fixtures/ocs-5.6.5.upstream.user.js'));
 const official568=fs.readFileSync(path.join(__dirname,'fixtures/ocs-5.6.8.upstream.user.js'));
+const official580=fs.readFileSync(path.join(__dirname,'fixtures/ocs-5.8.0.upstream.user.js'));
+const official581=fs.readFileSync(path.join(__dirname,'fixtures/ocs-5.8.1.upstream.user.js'));
+const official590=fs.readFileSync(path.join(__dirname,'fixtures/ocs-5.9.0.upstream.user.js'));
+const baselineVersion=Adapter.metadata(sourceBaseline).version;
 function fixture(t,fetchBytes,baseline=original){
  const root=fs.mkdtempSync(path.join(__dirname,'.ocs-plugins-'));t.after(()=>{assert(path.resolve(root).startsWith(__dirname+path.sep));fs.rmSync(root,{recursive:true,force:true});});
  fs.mkdirSync(path.join(root,'assets/defaults'),{recursive:true});for(const file of ['ocs.upstream.user.js','ocs-script.json','ocs-adapter.json'])fs.copyFileSync(path.join(source,'assets/defaults',file),path.join(root,'assets/defaults',file));
@@ -13,7 +17,7 @@ function fixture(t,fetchBytes,baseline=original){
  const manager=new OcsPluginManager(root,{fetchBytes,now:()=>1890000000000});manager.reconcile(render);return {root,render,manager};
 }
 
-for(const [version,official] of [['5.6.5',official565],['5.6.8',official568],['5.8.0',sourceBaseline]]) {
+for(const [version,official] of [['5.6.5',official565],['5.6.8',official568],['5.8.0',official580],['5.8.1',official581],['5.9.0',official590],['5.10.7',sourceBaseline]]) {
 test('verified '+version+' adapter preserves upstream bytes and rejects changed contracts',()=>{
  const expected=JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures/ocs-'+version+'.upstream.json')));
  assert.equal(Adapter.hash(official),expected.sha256);
@@ -45,28 +49,123 @@ test('verified offline baseline upgrades locked installations without resuming a
  const previousPreferences=structuredClone(render.setting.fusionOcsPlugins);
  for(const file of ['ocs.upstream.user.js','ocs-script.json'])fs.copyFileSync(path.join(source,'assets/defaults',file),path.join(root,'assets/defaults',file));
  const upgraded=new OcsPluginManager(root);upgraded.reconcile(render);const state=upgraded.status(render);
- assert.equal(state.compatible.version,'5.8.0');assert.equal(state.latest.version,'5.8.0');assert.equal(state.previous.version,'5.4.2');assert.equal(state.locked,true);
+ assert.equal(state.compatible.version,baselineVersion);assert.equal(state.latest.version,baselineVersion);assert.equal(state.previous.version,'5.4.2');assert.equal(state.locked,true);
  assert.deepEqual(state.preferences,previousPreferences);
- assert.equal(upgraded.forAccount(render,{uid:'enhanced',enhanced:true}).runtime.version,'5.8.0');
- assert.equal(upgraded.forAccount(render,{uid:'official',enhanced:false}).runtime.version,'5.8.0');
+ assert.equal(upgraded.forAccount(render,{uid:'enhanced',enhanced:true}).runtime.version,baselineVersion);
+ assert.equal(upgraded.forAccount(render,{uid:'official',enhanced:false}).runtime.version,baselineVersion);
  assert.equal(upgraded.forAccount(render,{uid:'official',enhanced:false}).runtime.enhanced,false);
  assert.equal(Adapter.hash(upgraded.raw(state.previous)),Adapter.hash(original));
  upgraded.reportConflict(render,{upstreamSha256:state.compatible.sha256,reason:'synthetic missing browser contract after baseline upgrade'});
  const restarted=new OcsPluginManager(root);restarted.reconcile(render);const recovered=restarted.status(render);
- assert.equal(recovered.compatible.version,'5.4.2');assert.equal(recovered.latest.version,'5.8.0');assert.equal(recovered.locked,true);
+ assert.equal(recovered.compatible.version,'5.4.2');assert.equal(recovered.latest.version,baselineVersion);assert.equal(recovered.locked,true);
  assert.equal(recovered.bundledBaselineSha256,Adapter.hash(sourceBaseline));assert.deepEqual(recovered.preferences,previousPreferences);
  assert.equal(restarted.forAccount(render,{uid:'enhanced',enhanced:true}).runtime.version,'5.4.2');
 });
 test('a repaired bundled baseline resumes checks only when the user already enabled automatic updates',t=>{
- const {root,render,manager}=fixture(t);manager.data.locked=true;manager.data.lockReason='old adapter conflict';manager.save();
+ const {root,render,manager}=fixture(t);manager.data.locked=true;manager.data.lockReason='增强插件与 OCS 5.8.1 不兼容（compat-02）';manager.save();
  assert.equal(render.setting.fusionOcsPlugins.autoUpdate,true);
  for(const file of ['ocs.upstream.user.js','ocs-script.json'])fs.copyFileSync(path.join(source,'assets/defaults',file),path.join(root,'assets/defaults',file));
  const upgraded=new OcsPluginManager(root);upgraded.reconcile(render);
- assert.equal(upgraded.status(render).locked,false);assert.equal(upgraded.status(render).compatible.version,'5.8.0');
+ assert.equal(upgraded.status(render).locked,false);assert.equal(upgraded.status(render).compatible.version,baselineVersion);
  upgraded.reportConflict(render,{upstreamSha256:Adapter.hash(sourceBaseline),reason:'real new failure'});
  const restarted=new OcsPluginManager(root);restarted.reconcile(render);assert.equal(restarted.status(render).locked,true);assert.equal(restarted.status(render).compatible.version,'5.4.2');
 });
 
+test('5.8.1 keeps upstream menu, media/PDF and settings changes in both modes and rejects ambiguous anchors',()=>{
+ const raw=official581.toString().replace(/\r\n/g,'\n');
+ const adapter=JSON.parse(fs.readFileSync(path.join(source,'assets/defaults/ocs-adapter.json'),'utf8'));
+ const patches=adapter.versions[adapter.versionAliases['5.8.1']];
+ assert.equal(patches.length,31);
+ for(const enhanced of [true,false]){
+  const {code}=Adapter.compose(official581,{root:source,enhanced});
+  assert.match(code,/name: "📁 菜单管理"[\s\S]{0,140}async onactive\(\)/);
+  assert(code.includes('hikev2_polymas_type'));
+  assert(code.includes('label: "提交方式（提交率）"'));
+ }
+ const sync=patches.find(p=>p.id==='compat-02');
+ assert.throws(()=>Adapter.compose(Buffer.from(raw+'\n/*'+sync.before+'*/'),{root:source}),e=>e.code==='OCS_ADAPTER_CONFLICT'&&e.patch===sync.id);
+});
+test('current release restores a cached compat-02 conflict offline, but retains opt-out and runtime rollback',async t=>{
+ for(const cause of ['conflict','opt-out','runtime-conflict','unknown']){
+  const {root,render,manager}=fixture(t,async()=>sourceBaseline,official580);
+  const latest=Adapter.metadata(sourceBaseline);
+  manager.saveRaw(sourceBaseline,latest);manager.data.latest=latest;
+  if(cause==='runtime-conflict'){
+   await manager.check(render);
+   manager.reportConflict(render,{upstreamSha256:latest.sha256,reason:'synthetic missing API'});
+   await manager.check(render);
+  }else{
+   manager.data.locked=true;
+   manager.data.lockReason=cause==='unknown'?'保留手动暂停':'增强插件与 OCS 5.8.1 不兼容（compat-02）';
+   manager.save();
+   if(cause==='opt-out')manager.change(render,{autoUpdate:false});
+  }
+  for(const name of ['ocs.upstream.user.js','ocs-script.json'])fs.copyFileSync(path.join(source,'assets/defaults',name),path.join(root,'assets/defaults',name));
+  for(let restart=0;restart<2;restart++){
+   const next=new OcsPluginManager(root,{fetchBytes:()=>assert.fail('no network during repair')});
+   const state=next.reconcile(render);
+   assert.equal(state.latest.version,baselineVersion);
+   assert.equal(state.locked,cause!=='conflict',cause);
+   assert.equal(state.preferences.autoUpdate,cause!=='opt-out');
+   assert.equal(next.forAccount(render,{uid:'enhanced',enhanced:true}).runtime.version,cause==='runtime-conflict'?'5.8.0':baselineVersion);
+   assert.equal(state.history.filter(item=>item.kind==='repaired').length,cause==='conflict'?1:0);
+   if(cause==='conflict')assert.equal(state.lockReason,undefined);
+  }
+ }
+});
+test('enhancements reject an unreviewed version even when all older anchors still match',()=>{
+ assert.throws(()=>Adapter.compose(candidate('9.9.9'),{root:source}),e=>e.code==='OCS_ADAPTER_CONFLICT'&&e.patch==='version');
+});
+for(const [version,bytes] of [['5.9.0',official590],['5.10.7',sourceBaseline]]){
+ test(version+' rejects ambiguous settings and submission guards independently',()=>{
+  const patches=Adapter.patchesFor(require('../assets/defaults/ocs-adapter.json'),version);
+  assert.equal(patches.length,version==='5.9.0'?32:31);
+  for(const id of ['compat-08','compat-09','supplemental-task-no-miss-submit']){
+   const patch=patches.find(item=>item.id===id);
+   const duplicate=Buffer.from(bytes.toString()+'\n/*'+patch.before+'*/');
+   assert.throws(()=>Adapter.compose(duplicate,{root:source}),e=>e.code==='OCS_ADAPTER_CONFLICT'&&e.patch===id);
+  }
+ });
+}
+test('offline repair of a cached 5.9.0 conflict preserves the last working 5.8.1 for rollback',t=>{
+ const {root,render,manager}=fixture(t,undefined,official581);
+ const latest=Adapter.metadata(official590);
+ manager.saveRaw(official590,latest);
+ Object.assign(manager.data,{latest,locked:true,lockReason:'增强插件与 OCS 5.9.0 不兼容（compat-08）'});
+ manager.save();
+ for(const name of ['ocs.upstream.user.js','ocs-script.json'])fs.copyFileSync(path.join(source,'assets/defaults',name),path.join(root,'assets/defaults',name));
+ const next=new OcsPluginManager(root,{fetchBytes:()=>assert.fail('offline upgrade')});
+ const state=next.reconcile(render);
+ assert.equal(state.latest.version,baselineVersion);assert.equal(state.compatible.version,baselineVersion);
+ assert.equal(state.previous.version,'5.8.1');assert.equal(state.locked,false);
+ assert.equal(state.lastCheck,0);assert.equal(next.forAccount(render,{uid:'enhanced',enhanced:true}).runtime.version,baselineVersion);
+});
+test('a reused official runtime still checks both stored digests and repairs only the generated copy',t=>{
+ const {render,manager}=fixture(t,undefined,sourceBaseline);
+ const state=manager.status(render),runtime=state.runtime;
+ fs.writeFileSync(runtime.file,'tampered');
+ manager.reconcile(render);
+ assert.equal(Adapter.hash(fs.readFileSync(runtime.file)),runtime.hash);
+ fs.writeFileSync(path.join(manager.dir,state.latest.sha256+'.upstream.user.js'),'tampered');
+ assert.throws(()=>manager.reconcile(render),/校验/);
+});
+test('an incomplete adapter upgrade retains 5.8.0 until the bundled source passes all checks',t=>{
+ const {root,render}=fixture(t,undefined,official580);
+ const defaults=path.join(root,'assets/defaults');
+ for(const name of ['ocs.upstream.user.js','ocs-script.json'])fs.copyFileSync(path.join(source,'assets/defaults',name),path.join(defaults,name));
+ const file=path.join(defaults,'ocs-adapter.json'),adapter=JSON.parse(fs.readFileSync(file,'utf8'));
+ delete adapter.versionAliases[baselineVersion];
+ fs.writeFileSync(file,JSON.stringify(adapter));
+ const incomplete=new OcsPluginManager(root);
+ const state=incomplete.reconcile(render);
+ assert.equal(state.locked,true);assert.match(state.lockReason,/5\.10\.7 不兼容（未适配版本）/);
+ assert.equal(state.latest.version,baselineVersion);assert.equal(state.compatible.version,'5.8.0');
+ assert.equal(incomplete.forAccount(render,{uid:'safe',enhanced:true}).runtime.version,'5.8.0');
+ fs.copyFileSync(path.join(source,'assets/defaults/ocs-adapter.json'),file);
+ const repaired=new OcsPluginManager(root).reconcile(render);
+ assert.equal(repaired.locked,false);assert.equal(repaired.compatible.version,baselineVersion);
+ assert.equal(repaired.previous.version,'5.8.0');
+});
 test('official bytes stay intact and independently controlled runtime preserves every adaptation',t=>{
  const {root,render,manager}=fixture(t);const originalHash=Adapter.hash(original);assert.equal(originalHash,'f710b9b090a7be815570cae04f3309cc9c7f2ce736e2acf4e936ce54d9f4da2e');assert.equal(Adapter.metadata(original).version,'5.4.2');assert.equal(Adapter.hash(legacy),'3aa9cf73a557647302ba04ac4715969c464cba83d9f85294e1e1421e6bcbf810');
  const selected=manager.forAccount(render,{uid:'enhanced_a',enhanced:true});const enhanced=fs.readFileSync(selected.runtime.file,'utf8');assert(enhanced.includes('fusionExplicitMiss'));assert(enhanced.includes('fusionOptions'));assert(enhanced.includes('fusion-managed-note'));assert(enhanced.includes('withHeaders'));assert(enhanced.includes('fusion.chapterDefaultApplied'));

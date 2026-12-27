@@ -8,7 +8,14 @@ const watchStart=appSource.indexOf('let courseWatchRevision='),eventStart=appSou
 const eventEnd=appSource.indexOf('\n}\n',eventStart)+3;
 assert(watchStart>=0&&eventStart>watchStart&&eventEnd>eventStart);
 const watchHandlers=appSource.slice(watchStart,eventStart)+appSource.slice(eventStart,eventEnd);
-const runHandlers=['setStatus','renderStatus','renderRunState','acceptRunState','renderRun'].map(name=>{const start=appSource.indexOf('function '+name+'('),end=appSource.indexOf('\n}\n',start)+3;assert(start>=0&&end>start);return appSource.slice(start,end);}).join('\n');
+const runHandlers=['setStatus','renderStatus','renderRunState','acceptRunState','clearProgressChecks','courseIdentity','queueIdentity','chapterLabel','reloadLocked','headerTask','renderRun'].map(name=>{
+  const declaration=appSource.indexOf('function '+name+'(');
+  const start=declaration>=0?declaration:appSource.indexOf('const '+name+'=');
+  const newline=declaration>=0?'\n}\n':'\n';
+  const end=appSource.indexOf(newline,start);
+  assert(start>=0&&end>start,'Missing run-state dependency: '+name);
+  return appSource.slice(start,end+newline.length);
+}).join('\n');
 const courses = [{ course_id:'11', clazz_id:'12', name:'合成课程甲' },
   { course_id:'21', clazz_id:'22', name:'合成黑名单课程' },
   { course_id:'31', clazz_id:'32', name:'名字很长的合成课程：用于检查窄窗口中的课程标题、开关和按钮是否完整显示' },
@@ -36,10 +43,13 @@ const server = http.createServer(async(req,res)=>{
   }
   if (u.pathname === '/') {
     res.setHeader('Content-Type','text/html; charset=utf-8');
-    res.end(`<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><link rel="stylesheet" href="/styles.css"></head><body><button id="open">监控课程</button><button id="btnCourseWatch">监控</button><div id="runFixture"><button id="btnRunStart">开始刷课</button><button id="btnRunPause">暂停</button><button id="btnRunStop">停止</button><span id="statusCat"></span><span id="statusText"></span><span id="runState"></span><span id="runInfo"></span><svg><circle id="ringBar"></circle></svg></div><script src="/course-watch.js"></script><script>
+    res.end(`<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><link rel="stylesheet" href="/styles.css"></head><body><button id="open">监控课程</button><button id="btnCourseWatch">监控</button><div id="queueList"><button class="act-reload">重新加载</button></div><div id="runFixture"><button id="btnRunStart">开始刷课</button><button id="btnRunPause">暂停</button><button id="btnRunStop">停止</button><span id="statusCat"></span><span id="statusText"></span><span id="runState"></span><span id="runInfo"></span><svg><circle id="ringBar"></circle></svg></div><script src="/course-watch.js"></script><script>
 window.changes=[];window.fixture=${JSON.stringify(courses)};
 const $=id=>document.getElementById(id);
-const S={run:{},stopRequested:false,status:{}},chapterLabel=()=>'';
+const S={run:{},queue:[fixture[0]],stopRequested:false,status:{}};
+const progressChecks=new Map();
+let progressTimer=null,queuePaints=0;
+function renderQueue(){queuePaints++;}
 ${runHandlers}
 window.applyRun=(value,pending=false)=>{S.stopRequested=pending;acceptRunState(value);renderRun();return {run:S.run,stopRequested:S.stopRequested,input:value};};
 const api=async(method,url,body)=>{const response=await fetch(url,{method,headers:{"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined});const value=await response.json();if(!response.ok)throw Error(value.error);return value;};
@@ -102,9 +112,12 @@ document.querySelector('#open').onclick=()=>FusionCourseWatch.open({courses:fixt
   result.checks.push('Live runtime status remains separate from validation/save errors and failed drafts');
   await page.evaluate(()=>window.closedWatch=document.querySelector('dialog'));const closedStatus=await page.getByRole('status').textContent();await cancel().click();await page.locator('dialog').waitFor({state:'detached'});
   await emit({config:saved.config,state:{status:'scanning',suspended:false,message:'关闭后更新'}});assert.equal(await page.evaluate(()=>window.closedWatch.querySelector('[role="status"]').textContent),closedStatus);assert.equal(await page.locator('dialog').count(),0);
-  await open();assert.equal(await interval().inputValue(),String(saved.config.interval_seconds/60));assert.equal(await page.getByRole('alert').count(),0);await cancel().click();result.checks.push('Close detaches the updater; later events do not mutate removed dialogs and reopen loads saved settings');
+  await open();assert.equal(await interval().inputValue(),String(saved.config.interval_seconds/60));assert.equal(await page.getByRole('alert').count(),0);result.checks.push('Close detaches the updater; later events do not mutate removed dialogs and reopen loads saved settings');
   readDelay=250;saved.state={status:'waiting',suspended:false};let priorReads=reads;
-  await page.evaluate(()=>document.querySelector('#open').click());await waitRead(priorReads+1);
+  // close fires asynchronously. Reopen in the same browser turn, before
+  // the previous dialog is detached, to ensure a fresh read really starts.
+  await cancel().evaluate(button=>{button.click();document.querySelector('#open').click();});
+  await waitRead(priorReads+1);result.checks.push('immediate reopen after cancel refreshes the monitor');
   const newer={config:saved.config,state:{status:'suspended',suspended:true,message:'较新的暂停事件'}};await emit(newer);await page.locator('dialog[open]').waitFor();assert.match(await page.getByRole('status').textContent(),/较新的暂停事件/);
   priorReads=reads;await page.evaluate(()=>{window.pendingWatchRefresh=window.refreshWatch();});await waitRead(priorReads+1);await emit({...newer,state:{status:'error',suspended:false,message:'较新的错误事件'}});await page.evaluate(()=>window.pendingWatchRefresh);
   assert.match(await page.getByRole('status').textContent(),/较新的错误事件/);assert.match(await page.locator('#btnCourseWatch').getAttribute('title'),/较新的错误事件/);readDelay=0;await cancel().click();
@@ -113,8 +126,15 @@ document.querySelector('#open').onclick=()=>FusionCourseWatch.open({courses:fixt
   await page.getByRole('button',{name:'恢复监控',exact:true}).click();const resumeDeadline=Date.now()+3000;while(writes.length===beforeResume&&Date.now()<resumeDeadline)await new Promise(resolve=>setTimeout(resolve,10));assert.equal(writes.length,beforeResume+1);
   await emit({config:saved.config,state:{status:'suspended',suspended:true,message:'恢复请求后的新暂停'}});assert(await interval().isDisabled());await page.waitForFunction(()=>!document.querySelector('input[type="number"]').disabled);assert.match(await page.getByRole('status').textContent(),/恢复请求后的新暂停/);assert.equal(await interval().inputValue(),'13');assert(await page.getByRole('button',{name:'恢复监控',exact:true}).isEnabled());responseDelay=0;await cancel().click();
   result.checks.push('A late resume response cannot overwrite newer paused status or unlock pending controls early, and the draft remains intact');
-  await page.evaluate(()=>window.applyRun({running:true,paused:false,stopping:true}));assert.match(await page.locator('#runState').textContent(),/正在停止/);assert(!(await page.locator('#btnRunStart').isVisible()));assert(await page.locator('#btnRunStop').isDisabled());
-  const normalized=await page.evaluate(()=>window.applyRun({running:false,paused:true,stopping:true},true));assert.deepEqual(normalized.run,{running:false,paused:false,stopping:false});assert.equal(normalized.stopRequested,false);assert.deepEqual(normalized.input,{running:false,paused:true,stopping:true});assert.equal(await page.locator('#runState').textContent(),'空闲');assert.equal(await page.locator('#runInfo').textContent(),'未在执行');assert(await page.locator('#btnRunStart').isVisible());assert(!(await page.locator('#btnRunStop').isVisible()));
+  const stopping=await page.evaluate(()=>{
+    progressChecks.set(queueIdentity(S.queue[0]),{retry:true});
+    progressTimer=setTimeout(()=>{throw Error('unexpected deferred read');},60000);
+    window.applyRun({running:true,active_index:0,paused:false,stopping:true});
+    return [progressChecks.size,progressTimer,queuePaints];
+  });
+  assert.deepEqual(stopping,[0,null,1]);
+  assert.match(await page.locator('#runState').textContent(),/正在停止/);assert(!(await page.locator('#btnRunStart').isVisible()));assert(await page.locator('#btnRunStop').isDisabled());assert(await page.locator('.act-reload').isDisabled());
+  const normalized=await page.evaluate(()=>window.applyRun({running:false,paused:true,stopping:true},true));assert.deepEqual(normalized.run,{running:false,paused:false,stopping:false});assert.equal(normalized.stopRequested,false);assert.deepEqual(normalized.input,{running:false,paused:true,stopping:true});assert.equal(await page.locator('#runState').textContent(),'空闲');assert.equal(await page.locator('#runInfo').textContent(),'未在执行');assert(await page.locator('#btnRunStart').isVisible());assert(!(await page.locator('#btnRunStop').isVisible()));assert(await page.locator('.act-reload').isEnabled());
   await page.evaluate(()=>window.applyRun({running:true,paused:true,stopping:false}));assert.equal(await page.locator('#runState').textContent(),'已暂停');assert.equal(await page.locator('#btnRunPause').textContent(),'继续');
   await page.evaluate(()=>window.applyRun({stopping:true}));assert.match(await page.locator('#runState').textContent(),/正在停止/);
   await page.evaluate(()=>window.applyRun({running:false,stopping:true}));assert.equal(await page.locator('#runState').textContent(),'空闲');

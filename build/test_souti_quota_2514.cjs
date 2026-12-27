@@ -14,6 +14,11 @@ test('official labelled judgment uses truth text, independent of option order',(
 });
 test('only explicit official quota results qualify for browser rotation',()=>{
  assert.equal(quotaResult('solve','{"errNo":4002}').method,'solve');
+ for(const errstr of ['今日VIP所享答题次数已达上限。','已达今日答题上限，请开通会员']){
+  const event=quotaResult('solve',JSON.stringify({errNo:4002,errstr}),true);
+  assert.equal(require('../src/fusion/soutijiang.cjs').classifyError(event),'quota');
+  assert.equal(quotaResult('screenshot',JSON.stringify({errNo:4002,errstr})),null);
+ }
  assert.equal(quotaResult('sse','event: error\ndata: {"errNo":500,"errstr":"今日搜题次数已耗尽"}\n\n').method,'screenshot');
  for(const body of [{errNo:0},{errNo:303},{errNo:410004},{errNo:15,errstr:'请求频繁，请验证'},{errNo:500,errstr:'请求失败'},{errNo:500,errstr:'会员权益不足'}])assert.equal(quotaResult('sse','data: '+JSON.stringify(body)+'\n\n'),null);
  assert.equal(quotaResult('screenshot','{"errNo":4002}'),null);

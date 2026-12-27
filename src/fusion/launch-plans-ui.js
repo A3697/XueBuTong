@@ -38,8 +38,9 @@
  }
  function mount(host){
   const bar=el('div','fusion-bulk-launch-row'),label=el('strong','','一键启动'),buttons=el('div','fusion-bulk-launch-buttons');
+  const batch=el('button','fusion-more-button fusion-batch-entry','批量添加课程');batch.type='button';batch.title='星蝉批量添加课程';batch.onclick=()=>window.FusionStarCourseBatch.open();
   const make=(text,mode)=>{const button=el('button','fusion-launch-button',text);button.type='button';button.onclick=async()=>{button.disabled=true;try{await launch(mode);}catch(error){workspace().notifyError(error);}finally{button.disabled=false;}};return button;};
-  buttons.append(make('启动浏览器','browser'),make('启动星蝉','xingchan'));const guide=el('button','fusion-more-button fusion-guide-button','使用引导');guide.type='button';guide.onclick=()=>window.FusionGettingStarted?.open();const setup=el('button','fusion-more-button','设置');setup.type='button';setup.onclick=settings;const aux=el('div','fusion-bulk-launch-aux');aux.append(guide,setup);bar.append(label,buttons,aux);host.append(bar);const welcome=window.FusionGettingStarted?.mount(host);return{dispose(){welcome?.dispose();bar.remove();}};
+  buttons.append(make('启动浏览器','browser'),make('启动星蝉','xingchan'));const guide=el('button','fusion-more-button fusion-guide-button','使用引导');guide.type='button';guide.onclick=()=>window.FusionGettingStarted?.open();const setup=el('button','fusion-more-button','设置');setup.type='button';setup.onclick=settings;const aux=el('div','fusion-bulk-launch-aux');aux.append(guide,setup);bar.append(label,batch,buttons,aux);host.append(bar);const welcome=window.FusionGettingStarted?.mount(host);return{dispose(){welcome?.dispose();bar.remove();}};
  }
  async function autoStart(){
   const state=workspace().state,plan=await state.bridge.takeStartupLaunchPlan();

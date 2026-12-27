@@ -7,7 +7,12 @@ function normalize(value={}){
  const number=(n,min,max,fallback)=>typeof n==='number'&&Number.isFinite(n)?Math.min(max,Math.max(min,n)):fallback;
  const launchPlans={};for(const [uid,plan]of Object.entries(value.launchPlans||{}))if(valid(uid)&&plan&&typeof plan==='object')launchPlans[uid]={bulkBrowser:plan.bulkBrowser===true,bulkStar:plan.bulkStar===true,autoMode:['browser','xingchan'].includes(plan.autoMode)?plan.autoMode:'off',autoRunStar:plan.autoRunStar===true};
  const speeds={};for(const [uid,speed]of Object.entries(value.speeds||{}))if(valid(uid)&&typeof speed==='number'&&Number.isFinite(speed)&&speed>=1&&speed<=1000)speeds[uid]=speed;
- return {cardOrder,columns,rememberWindowSizes:value.rememberWindowSizes===true,closeBehavior:value.closeBehavior==='exit'?'exit':'tray',autoVideo2x:value.autoVideo2x!==false,previewEnabled:value.previewEnabled!==false,onlyFailed:value.onlyFailed===true,guideDismissed:value.guideDismissed===true,trayNoticeAccepted:value.trayNoticeAccepted===true,
+ const pendingSpeeds={};
+ for(const [uid,pending]of Object.entries(value.pendingSpeeds||{})){
+  if(valid(uid)&&Object.hasOwn(speeds,uid)&&pending?.speed===speeds[uid]&&Number.isSafeInteger(pending.revision)&&pending.revision>=0)
+   pendingSpeeds[uid]={speed:pending.speed,revision:pending.revision};
+ }
+ return {cardOrder,columns,...(Object.keys(pendingSpeeds).length?{pendingSpeeds}:{}),rememberWindowSizes:value.rememberWindowSizes===true,closeBehavior:value.closeBehavior==='exit'?'exit':'tray',autoVideo2x:value.autoVideo2x!==false,previewEnabled:value.previewEnabled!==false,onlyFailed:value.onlyFailed===true,guideDismissed:value.guideDismissed===true,trayNoticeAccepted:value.trayNoticeAccepted===true,
   starCardHeight:number(value.starCardHeight,360,1800,760),starTaskRatio:number(value.starTaskRatio,.2,.8,.6),starColumnRatio:number(value.starColumnRatio,.25,.75,.58),browserLogHeight:number(value.browserLogHeight,80,720,180),launchPlans,speeds};
 }
 class WorkspacePreferences {

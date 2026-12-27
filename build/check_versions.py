@@ -70,8 +70,8 @@ def check_versions(root, *, candidate=None):
         document = read_json(root / name)
         for key in ('version', 'build'):
             equal(f'{name}:{key}', document.get(key), metadata[key])
+        equal(f'{name}:updateRevision', document.get('updateRevision', 0), metadata.get('updateRevision', 0))
         if name == 'build/release-input-manifest.json':
-            equal(f'{name}:updateRevision', document.get('updateRevision', 0), metadata.get('updateRevision', 0))
             equal(f'{name}:userscriptVersion', document.get('userscriptVersion'), components['ocsScript'])
         checked.append(name)
     package = read_json(root / 'src/ocs-app/package.json')
@@ -95,7 +95,7 @@ def check_versions(root, *, candidate=None):
         equal('candidate/fusion-install.json:updateRevision', payload.get('updateRevision', 0), metadata.get('updateRevision', 0))
         checked.append('candidate/fusion-install.json')
     return dict(version=metadata['version'], displayVersion=version, build=metadata['build'],
-                ocsScript=components['ocsScript'], checked=checked)
+                updateRevision=metadata.get('updateRevision', 0), ocsScript=components['ocsScript'], checked=checked)
 
 
 def main():

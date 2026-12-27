@@ -6,11 +6,18 @@ const managers=new Map();
 const copy=value=>JSON.parse(JSON.stringify(value));
 function prefs(value={}){return {enhanced:value.enhanced!==false,selected:value.selected==='latest'?'latest':'compatible',autoUpdate:value.autoUpdate!==false};}
 function accountEnhancement(profile,legacy){return typeof profile?.ocsEnhancementsEnabled==='boolean'?profile.ocsEnhancementsEnabled:prefs(legacy).enhanced;}
+function lockType(data){
+ if(!data.locked)return '';
+ if(data.lockReason==='浏览器增强接口验证失败')return 'runtime-conflict';
+ if(/^增强插件与 OCS \d+\.\d+\.\d+ 不兼容（[^）]+）$/.test(data.lockReason||''))return 'conflict';
+ // Earlier releases replaced the reason on a successful manual recheck.
+ return data.history?.find(item=>['conflict','runtime-conflict','resume','repaired'].includes(item.kind))?.kind||'unknown';
+}
 function compare(a,b){const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++)if(x[i]!==y[i])return x[i]-y[i];return 0;}
 function atomic(file,value){fs.mkdirSync(path.dirname(file),{recursive:true});fs.writeFileSync(file+'.tmp',typeof value==='string'||Buffer.isBuffer(value)?value:JSON.stringify(value,null,2));fs.renameSync(file+'.tmp',file);}
 function download(url=SOURCE+'?t='+Date.now(),redirects=0){return new Promise((resolve,reject)=>{
  const address=new URL(url);if(address.protocol!=='https:'||!['cdn.ocsjs.com','ocsjs.com'].includes(address.hostname))return reject(Error('更新源不是 OCS 官方地址'));
- const request=https.get(address,{headers:{'User-Agent':'XueBuTong/2.6.2','Cache-Control':'no-cache'}},response=>{
+ const request=https.get(address,{headers:{'User-Agent':'XueBuTong/2.6.3','Cache-Control':'no-cache'}},response=>{
   if(response.statusCode>=300&&response.statusCode<400){response.resume();if(redirects>=3)return reject(Error('更新重定向次数过多'));return download(new URL(response.headers.location,address).href,redirects+1).then(resolve,reject);}
   if(response.statusCode!==200){response.resume();return reject(Error('官方更新服务返回 HTTP '+response.statusCode));}
   const chunks=[];let size=0;response.on('data',chunk=>{size+=chunk.length;if(size>8*1024*1024)request.destroy(Error('官方脚本超过大小限制'));else chunks.push(chunk);});response.on('end',()=>resolve(Buffer.concat(chunks)));response.on('error',reject);
@@ -25,25 +32,64 @@ class OcsPluginManager{
   this.saveRaw(bytes,base);
   let data;try{data=JSON.parse(fs.readFileSync(this.file,'utf8'));}catch(error){if(error.code!=='ENOENT')throw Error('OCS 插件版本记录无法读取，请从备份恢复');}
   this.data=data?.schema===1?data:{schema:1,latest:base,compatible:base,previous:null,locked:false,lastCheck:0,history:[]};
-  for(const field of ['latest','compatible','previous'])if(this.data[field])this.raw(this.data[field]);
+  // saveRaw has already verified (or written) the baseline. Shared version
+  // slots reference a single immutable file, so check each other digest once.
+  const verified=new Set([base.sha256]);
+  for(const field of ['latest','compatible','previous']){
+   const info=this.data[field];
+   if(info&&!verified.has(info.sha256)){this.raw(info);verified.add(info.sha256);}
+  }
   // Adopt each verified offline baseline once. A later runtime failure may
   // deliberately roll compatible back; restarting must keep that rollback.
-  if(this.data.bundledBaselineSha256!==base.sha256){
-   if(compare(base.version,this.data.compatible.version)>0){
-    this.adoptedBaseline=base;
-    this.data.previous=this.data.compatible;this.data.compatible=base;if(compare(base.version,this.data.latest.version)>0)this.data.latest=base;
-    if(this.data.locked)this.data.lockReason='内置 OCS '+base.version+' 已通过增强兼容检查；自动更新仍保持暂停。';
-    this.record('bundled-updated','采用已验证的内置官方脚本；保留自动更新设置和暂停状态',base.version);
+  const lock=lockType(this.data);
+  const retryStatic=lock==='conflict'&&this.data.latest.sha256===base.sha256&&compare(base.version,this.data.compatible.version)>0;
+  if(this.data.bundledBaselineSha256!==base.sha256||retryStatic){
+   if(compare(base.version,this.data.latest.version)>0)this.data.latest=base;
+   if(compare(base.version,this.data.compatible.version)>0&&lock!=='runtime-conflict'){
+    // Rebuild against the new adapters before replacing a known-good runtime.
+    try{this.runtime(base,true);}
+    catch(error){
+     if(error.code!=='OCS_ADAPTER_CONFLICT')throw error;
+     // A partial update can pair the new source with an old adapter. Keep
+     // the validated fallback and retry adoption after the adapter is fixed.
+     if(!this.data.locked||lock==='conflict'&&this.data.lockReason!==error.message){
+      this.data.locked=true;this.data.lockReason=error.message;this.record('conflict',error.message,base.version);
+     }
+     return this.data;
+    }
+    if(lock==='conflict'&&this.data.latest.sha256===base.sha256){
+     this.adoptedBaseline=base;
+     this.data.lockReason='内置 OCS '+base.version+' 已通过增强兼容检查，自动更新仍保持暂停。';
+    }
+    this.data.previous=this.data.compatible;this.data.compatible=base;
+    this.record('bundled-updated','采用已验证的内置官方脚本，保留自动更新设置和暂停状态',base.version);
    }
    this.data.bundledBaselineSha256=base.sha256;
   }
   return this.data;
  }
- save(){atomic(this.file,this.data);}
+ save(){
+  const text=JSON.stringify(this.data,null,2);
+  if(this.saved===text&&fs.existsSync(this.file)&&fs.readFileSync(this.file,'utf8')===text)return;
+  atomic(this.file,text);this.saved=text;
+ }
  raw(info){if(!/^[a-f0-9]{64}$/.test(info?.sha256||''))throw Error('OCS 版本记录无效');const bytes=fs.readFileSync(path.join(this.dir,info.sha256+'.upstream.user.js'));if(Adapter.hash(bytes)!==info.sha256)throw Error('OCS 版本文件校验失败');return bytes;}
  saveRaw(bytes,info){const file=path.join(this.dir,info.sha256+'.upstream.user.js');if(!fs.existsSync(file)||Adapter.hash(fs.readFileSync(file))!==info.sha256)atomic(file,bytes);}
  record(kind,message,version){this.data.history=[{time:new Date(this.now()).toISOString(),kind,message,version},...(this.data.history||[])].slice(0,80);}
- runtime(info,enhanced){const result=Adapter.compose(this.raw(info),{root:this.root,enhanced});const file=path.join(this.dir,result.runtimeSha256+'.user.js');if(!fs.existsSync(file)||Adapter.hash(fs.readFileSync(file))!==result.runtimeSha256)atomic(file,result.code);return {file,hash:result.runtimeSha256,version:info.version,enhanced,upstreamSha256:info.sha256};}
+ runtime(info,enhanced){
+  const bytes=this.raw(info),cached=this.plainRuntime;
+  // Several startup IPC calls reconcile the same official script. Keep only
+  // its verified receipt in memory, and still check both files on every use.
+  // Enhanced runtimes always pass through the active compatibility rules.
+  if(!enhanced&&cached?.upstreamSha256===info.sha256&&cached.version===info.version&&
+     fs.existsSync(cached.file)&&Adapter.hash(fs.readFileSync(cached.file))===cached.hash)return {...cached};
+  const result=Adapter.compose(bytes,{root:this.root,enhanced});
+  const file=path.join(this.dir,result.runtimeSha256+'.user.js');
+  if(!fs.existsSync(file)||Adapter.hash(fs.readFileSync(file))!==result.runtimeSha256)atomic(file,result.code);
+  const receipt={file,hash:result.runtimeSha256,version:info.version,enhanced,upstreamSha256:info.sha256};
+  if(!enhanced)this.plainRuntime={...receipt};
+  return receipt;
+ }
  reconcile(render){
   if(!this.data)this.load();render.setting??={};const p=prefs(render.setting.fusionOcsPlugins);render.setting.fusionOcsPlugins=p;
   // A new validated baseline resolves an older compatibility lock. Preserve
@@ -51,7 +97,7 @@ class OcsPluginManager{
   if(this.adoptedBaseline){
    const base=this.adoptedBaseline;this.adoptedBaseline=null;
    if(this.data.locked&&p.autoUpdate&&this.data.compatible.sha256===base.sha256&&this.data.latest.sha256===base.sha256){
-    this.runtime(base,true);this.data.locked=false;delete this.data.lockReason;
+    this.data.locked=false;delete this.data.lockReason;
     this.record('repaired','内置新版已修复兼容性冲突，按原设置恢复自动检查',base.version);
    }
   }
@@ -104,12 +150,13 @@ class OcsPluginManager{
     this.saveRaw(bytes,latest);this.data.latest=latest;
     try{
      this.runtime(latest,true);
-     if(this.data.locked)this.data.lockReason='OCS '+latest.version+' 已通过增强兼容检查；自动更新仍保持暂停，可重新允许自动更新。';
+     if(this.data.locked&&lockType(this.data)!=='runtime-conflict')this.data.lockReason='OCS '+latest.version+' 已通过增强兼容检查，自动更新仍保持暂停，可重新允许自动更新。';
      if(!this.data.locked&&latest.sha256!==this.data.compatible.sha256){this.data.previous=this.data.compatible;this.data.compatible=latest;this.record('updated','官方脚本更新通过增强模块校验；下次启动浏览器时应用',latest.version);}
      else this.record('checked',this.data.locked?'已保留官方版本；自动更新仍暂停':'已是官方最新可兼容版本',latest.version);
     }catch(error){
      if(error.code!=='OCS_ADAPTER_CONFLICT')throw error;
-     this.data.locked=true;this.data.lockReason=error.message;this.record('conflict','保留官方新版并回退到兼容版本；已停止自动更新。'+error.message,latest.version);
+     if(lockType(this.data)!=='runtime-conflict')this.data.lockReason=error.message;
+     this.data.locked=true;this.record('conflict','保留官方新版并回退到兼容版本，已停止自动更新。'+error.message,latest.version);
     }
    }catch(error){this.data.lastCheck=this.now();this.record('network',String(error.message).slice(0,240),this.data.latest.version);}
    finally{this.save();}

@@ -17,13 +17,13 @@ class ModeCoordinator {
   releaseBrowser({uid,id}){uidOf(uid);const lease=this.leases.get(uid);if(lease?.mode==='browser'&&lease.id===id){this.leases.delete(uid);return true;}return false;}
   claimVerification({uid,login}){uidOf(uid);const mode=this.current(uid);if(mode)throw this.conflict(mode);const identity=this.identity(uid,undefined,login);this.checkIdentity(uid,'verification',identity);const lease={uid,mode:'verification',id:randomUUID(),identity};this.leases.set(uid,lease);return {...lease};}
   releaseVerification({uid,id}){uidOf(uid);const lease=this.leases.get(uid);if(lease?.mode==='verification'&&lease.id===id){this.leases.delete(uid);return true;}return false;}
-  async start({uid}){
+  async start({uid,catalogOnly=false}){
     uidOf(uid);const mode=this.current(uid);if(mode&&mode!=='xingchan')throw this.conflict(mode);
     if(this.pending.has(uid))return this.pending.get(uid);
     const identity=this.identity(uid);this.checkIdentity(uid,'xingchan',identity);
     const lease=this.leases.get(uid)?.mode==='xingchan'?this.leases.get(uid):{uid,mode:'xingchan',id:randomUUID(),identity};
     lease.pendingIdentity=identity;lease.cancelled=false;this.leases.set(uid,lease);
-    const pending=Promise.resolve().then(()=>{if(lease.cancelled)throw Error('星蝉启动已取消');return this.controller.start({uid});}).then(result=>{
+    const pending=Promise.resolve().then(()=>{if(lease.cancelled)throw Error('星蝉启动已取消');return this.controller.start({uid,catalogOnly});}).then(result=>{
       const runtime=this.controller.runtimes.get(uid);
       lease.identity=identity;delete lease.pendingIdentity;lease.child=runtime?.child;
       if(runtime?.child)runtime.child.once('exit',()=>{if(this.leases.get(uid)===lease&&lease.child===runtime.child&&!this.pending.has(uid))this.leases.delete(uid);});

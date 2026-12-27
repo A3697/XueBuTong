@@ -1,4 +1,4 @@
-"""Reconstruct the reviewed 2.6.2 baseline and compile its offline installer.
+"""Reconstruct the reviewed product baseline and compile its offline installer.
 
 Never launches the application or installer, downloads dependencies, edits the
 source/dependency trees, or accepts an unreviewed payload by refreshing hashes.
@@ -20,6 +20,8 @@ import time
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from check_versions import check_versions, display_version
 
+# Update only after reviewing the release inputs and toolchain for a new baseline.
+REVIEWED_PRODUCT_VERSION = '2.6.3'
 BUILD_FILES = ('Launcher.cs', 'installer.iss', 'installer-file-checks.iss',
                'installer-uninstall.iss', 'installer-processes.iss', 'release-privacy-check.iss',
                'audit_release.py', 'release_privacy.py', 'generate_installer_files.py',
@@ -130,9 +132,20 @@ def stamp_installer_version(file, metadata, *, incremental=False):
         content, count = re.subn(r'^' + key + r'=[^\r\n]*', lambda _: key + '=' + value, content, flags=re.MULTILINE)
         if count != 1:
             raise ValueError('安装器缺少唯一版本字段：' + key)
-    content, count = re.subn(r'^#define ProductUpdateRevision \d+', '#define ProductUpdateRevision ' + str(metadata.get('updateRevision', 0)), content, flags=re.MULTILINE)
-    if count != 1:
-        raise ValueError('安装器缺少版本内更新编号')
+    macros = {'ProductVersion': (r'"\d+\.\d+\.\d+"', '"' + metadata['version'] + '"'),
+              'ProductUpdateRevision': (r'\d+', str(metadata.get('updateRevision', 0)))}
+    for key, (syntax, value) in macros.items():
+        pattern = rf'^[ \t]*#define[ \t]+{key}\b([^\r\n]*)'
+        definitions = re.findall(pattern, content, flags=re.MULTILINE)
+        if len(definitions) != 1 or not re.fullmatch(syntax, definitions[0].strip()):
+            raise ValueError('安装器需要唯一且格式正确的版本宏：' + key)
+        content = re.sub(pattern, f'#define {key} {value}', content, flags=re.MULTILINE)
+    # Both paths must record the base version and the separate numeric revision.
+    function = re.search(r'^function ProvenanceJSON\b.*?^end;', content, re.MULTILINE | re.DOTALL)
+    branches = re.findall(r"^\s*Result\s*:=\s*(.+)$", function[0], re.MULTILINE) if function else []
+    fields = '"version":"{#ProductVersion}","updateRevision":{#ProductUpdateRevision},'
+    if len(branches) != 2 or any(line.count(fields) != 1 for line in branches):
+        raise ValueError('安装来源记录的两个分支必须共用 ProductVersion 和 ProductUpdateRevision')
     file.write_text(content, encoding='utf-8')
     return filename
 
@@ -164,7 +177,9 @@ def build(args):
         raise ValueError('必须使用离线依赖内的 Python 3.14.4，请通过 build.ps1 构建。')
     version_status = check_versions(source)
     claim_empty(work)
-    report = {'schema': 1, 'version': '2.6.2', 'status': 'running', 'stages': [],
+    report = {'schema': 1, 'status': 'running', 'stages': [],
+              'version': version_status['version'], 'displayVersion': version_status['displayVersion'],
+              'build': version_status['build'], 'updateRevision': version_status['updateRevision'],
               'sourceRoot': str(source), 'dependencyRoot': str(deps), 'workRoot': str(work),
               'outputRoot': str(output), 'applicationStarted': False, 'installerExecuted': False,
               'networkUsed': False, 'startedAt': time.strftime('%Y-%m-%dT%H:%M:%S%z')}
@@ -187,12 +202,14 @@ def build(args):
         if digest(source/'build/Launcher.cs') != provenance['launcherSourceSha256'] or digest(deps/'runtime/学不通.exe') != provenance['launcherBinarySha256']:
             raise ValueError('启动器源代码与预编译文件的来源摘要不匹配。')
         metadata = json.loads((source/'fusion-install.json').read_text(encoding='utf-8-sig'))
-        if (metadata['version'] != '2.6.2' or provenance['pythonVersion'] != '3.14.4'
+        if metadata['version'] != REVIEWED_PRODUCT_VERSION:
+            raise ValueError(f"产品版本与发布基线不匹配。当前构建器仅支持已审核的 {REVIEWED_PRODUCT_VERSION}，"
+                             f"实际为 {metadata['version']}。请先审核新版本的构建输入和工具链。")
+        if (provenance['pythonVersion'] != '3.14.4'
                 or metadata['dependencies']['ocs'] != provenance['ocsVersion']
                 or metadata['dependencies']['xingchan'] != provenance['xingchanVersion']):
             raise ValueError('组件版本与发布基线不匹配。')
-        report.update(displayVersion=display_version(metadata), updateRevision=metadata.get('updateRevision', 0))
-        verify_panel_version(source, display_version(metadata))
+        verify_panel_version(source, report['displayVersion'])
         record('component-provenance', python='3.14.4', ocs=provenance['ocsVersion'], xingchan=provenance['xingchanVersion'])
 
         candidate = work/'candidate'
@@ -210,7 +227,7 @@ def build(args):
         refresh_panel_manifest(candidate/'star-runtime/_backend-prepared-manifest.json', source/'src/star-panel')
         for name in BUILD_FILES:
             shutil.copy2(source/'build'/name, work/name)
-        stamp_installer_version(work/'installer.iss', metadata)
+        expected_filename = stamp_installer_version(work/'installer.iss', metadata)
         shutil.copy2(source/'build/release-input-manifest.json', work/'release-manifest.json')
         shutil.copytree(source/'docs', work/'release-docs')
         shutil.copytree(deps/'tools', work/'build-tools')
@@ -229,7 +246,7 @@ def build(args):
         verify_tree(candidate, source/'build/release-input-manifest.json')
         installer_source = (work/'installer.iss').read_text(encoding='utf-8-sig')
         match = re.search(r'^OutputBaseFilename=([A-Za-z0-9._()\-]+)\s*$', installer_source, re.MULTILINE)
-        if not match:
+        if not match or match[1] != expected_filename:
             raise ValueError('无法确认安装包文件名。')
         output.mkdir(parents=True, exist_ok=True)
         installer = output/(match[1] + '.exe')

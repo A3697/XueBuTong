@@ -30,16 +30,16 @@ class IntegrationController extends ProfileStore{
  async importAuthorized(){return;}
  appendLog(uid,level,message){super.appendLog(uid,level,String(message).replace('账号独立配置已保存；当前为协议模拟验证，未登录真实学习通。','账号独立配置已保存。'));}
  additionalRedactionValues(uid){const values=[];for(const r of this.runtimes.values()){if(r.token)values.push(r.token);if(r.gatewayProfile?.apiKey)values.push(r.gatewayProfile.apiKey);if(r.uid===uid&&r.appliedSecrets)values.push(...r.appliedSecrets);}return values;}
- status(uid){uidOf(uid);const p=this.base(uid),r=this.runtimes.get(uid),needsRestart=!!r&&r.appliedRevision!==null&&r.appliedRevision!==p.revision;return {uid,starEnhancementsEnabled:r?r.enhanced!==false:p.starEnhancementsEnabled!==false,statusRevision:++this.statusRevision,mode:r?'live':'unconnected',state:r?.state||'stopped',summary:r?(needsRestart?'新配置待重启后应用。':r.loggedIn?(r.enhanced===false?'星蝉 1.3.1 原生模式已登录；原生设置独立保存，队列按原版行为管理。':'真实星蝉后端已登录。'):'真实星蝉后端正在启动或登录。'):'星蝉未启动。',settingsApplied:!!r&&r.appliedRevision===p.revision,needsRestart,appliedRevision:r?.appliedRevision??null,updatedAt:r?.updatedAt||this.stoppedAt.get(uid)||null,displayName:p.displayName||'',nameSource:p.nameSource||'',loggedIn:!!r?.loggedIn,...(r?{pid:r.child.pid,port:r.port}:{})};}
+ status(uid){uidOf(uid);const p=this.base(uid),r=this.runtimes.get(uid),needsRestart=!!r&&r.appliedRevision!==null&&r.appliedRevision!==p.revision;return {uid,starEnhancementsEnabled:r?r.enhanced!==false:p.starEnhancementsEnabled!==false,statusRevision:++this.statusRevision,mode:r?'live':'unconnected',state:r?.state||'stopped',summary:r?.state==='save-pending'?'修改尚未保存，请解除文件占用或腾出空间后重试保存。':r?(needsRestart?'新配置待重启后应用。':r.loggedIn?(r.enhanced===false?'星蝉 1.3.1 原生模式已登录；原生设置独立保存，队列按原版行为管理。':'真实星蝉后端已登录。'):'真实星蝉后端正在启动或登录。'):'星蝉未启动。',settingsApplied:!!r&&r.appliedRevision===p.revision,needsRestart,appliedRevision:r?.appliedRevision??null,updatedAt:r?.updatedAt||this.stoppedAt.get(uid)||null,displayName:p.displayName||'',nameSource:p.nameSource||'',loggedIn:!!r?.loggedIn,...(r?{pid:r.child.pid,port:r.port}:{})};}
  async request(r,method,url,body,timeout=15000){
   const response=await fetch('http://127.0.0.1:'+r.port+url,{method,headers:{'X-Token':r.token,...(body!==undefined?{'Content-Type':'application/json'}:{})},...(body!==undefined?{body:JSON.stringify(body)}:{}),signal:AbortSignal.any([AbortSignal.timeout(timeout),...(r.abort?[r.abort.signal]:[])])});
   let data;try{data=await response.json();}catch{throw Error('星蝉返回无效数据');}if(!response.ok)throw Error('星蝉接口请求失败（HTTP '+response.status+'），详情可在独立实例日志查看。');return data;
  }
- async start({uid}){
+ async start({uid,catalogOnly=false}){
   uidOf(uid);if(this.pendingStarts.has(uid))return this.pendingStarts.get(uid);
   const cancellation=new AbortController();this.startCancellations.set(uid,cancellation);
   const timer=setTimeout(()=>cancellation.abort(Error('星蝉启动超时，请查看账号日志后重试')),180000);
-  const operation=(async()=>{const r=this.runtimes.get(uid);if(r&&r.appliedRevision===this.base(uid).revision&&r.loggedIn)return this.status(uid);if(r)await this.stopRuntime(uid);cancellation.signal.throwIfAborted();return this.startRuntime(uid,cancellation);})().finally(()=>{clearTimeout(timer);if(this.pendingStarts.get(uid)===operation)this.pendingStarts.delete(uid);if(this.startCancellations.get(uid)===cancellation)this.startCancellations.delete(uid);});
+  const operation=(async()=>{const r=this.runtimes.get(uid);if(r?.stopping)throw Error('此账号正在停止或等待保存，请先重试停止。');if(r&&r.appliedRevision===this.base(uid).revision&&r.loggedIn)return this.status(uid);if(r)await this.stopRuntime(uid);cancellation.signal.throwIfAborted();return this.startRuntime(uid,cancellation,{catalogOnly});})().finally(()=>{clearTimeout(timer);if(this.pendingStarts.get(uid)===operation)this.pendingStarts.delete(uid);if(this.startCancellations.get(uid)===cancellation)this.startCancellations.delete(uid);});
   this.pendingStarts.set(uid,operation);return operation;
  }
  async duringStart(promise,signal){
@@ -47,7 +47,7 @@ class IntegrationController extends ProfileStore{
   try{return await Promise.race([promise,new Promise((_,reject)=>{abort=()=>reject(signal.reason);signal.addEventListener('abort',abort,{once:true});})]);}
   finally{signal.removeEventListener('abort',abort);}
  }
- async startRuntime(uid,cancellation=new AbortController()){
+ async startRuntime(uid,cancellation=new AbortController(),{catalogOnly=false}={}){
   const p=this.base(uid),password=this.plainSecret(uid,'password');
   if(typeof p.loginKind==='string'&&!['cx-phone','cx-unit'].includes(p.loginKind))throw Error('星蝉仅支持学习通账号，请先选择超星登录方式。');
   if(!p.username||!password)throw Error('请先在账号设置中填写登录账号和密码');
@@ -63,8 +63,8 @@ class IntegrationController extends ProfileStore{
   const revision=p.revision,session='run-'+Date.now()+'-'+crypto.randomBytes(4).toString('hex'),home=path.join(this.labRoot,'instances',uid,'sessions',session);
   if(enhanced)this.validateClientEnvironments(this.data.profiles);
   const environment=require('./client-environment.js').normalize(p.clientEnvironment);
-  const child=spawn(this.python,['-I','-S','-B','-X','utf8','-X','faulthandler',path.join(this.labRoot,'tools','run_integrated_backend.py'),'--uid',uid,'--session',session,'--port','0',...(enhanced?[]:['--native'])],{cwd:this.labRoot,env:{...process.env,XBT_CLIENT_ENVIRONMENT:JSON.stringify(environment)},windowsHide:true,stdio:['pipe','pipe','pipe']});
-  const r={uid,child,home,session,enhanced,state:'starting',port:0,token:'',loggedIn:false,appliedRevision:null,updatedAt:new Date().toISOString(),stopping:false,abort:cancellation};this.runtimes.set(uid,r);this.appendLog(uid,'INFO',enhanced?'正在启动独立星蝉后端。':'正在启动星蝉 1.3.1 原生模式，使用独立的原生配置与队列。');
+  const child=spawn(this.python,['-I','-S','-B','-X','utf8','-X','faulthandler',path.join(this.labRoot,'tools','run_integrated_backend.py'),'--uid',uid,'--session',session,'--port','0',...(enhanced?[]:['--native']),...(catalogOnly?['--catalog-only']:[])],{cwd:this.labRoot,env:{...process.env,XBT_CLIENT_ENVIRONMENT:JSON.stringify(environment)},windowsHide:true,stdio:['pipe','pipe','pipe']});
+  const r={uid,child,home,session,enhanced,catalogOnly,state:'starting',port:0,token:'',loggedIn:false,appliedRevision:null,updatedAt:new Date().toISOString(),stopping:false,abort:cancellation};this.runtimes.set(uid,r);this.appendLog(uid,'INFO',enhanced?'正在启动独立星蝉后端。':'正在启动星蝉 1.3.1 原生模式，使用独立的原生配置与队列。');
   child.stdout.resume();
   child.stderr.resume();
   child.once('error',()=>{r.failed=true;});
@@ -133,11 +133,32 @@ class IntegrationController extends ProfileStore{
     catch{this.appendLog(uid,'WARN','控制面板关闭失败，继续停止后端进程。');}
    }
    closeRuntimeObservation(r);
-   if(!r.exited)await require('./backend-lifecycle.cjs').stopChild(r);
+   const lifecycle=require('./backend-lifecycle.cjs');
+   // HTTP drain, watcher join, engine join, final save and diagnostics have separate bounds.
+   if(!r.exited)await lifecycle.stopChild(r,{graceMs:65000,onPending:this.onSavePending&&(()=>{
+    this.appendLog?.(uid,'WARN','状态暂未保存。请检查文件占用和磁盘空间。');
+    return this.onSavePending(uid);
+   })});
    await r.gateway?.close().catch(()=>{});
    if(this.runtimes.get(uid)===r)this.runtimes.delete(uid);
    this.stoppedAt.set(uid,new Date().toISOString());
-  })().catch(error=>{r.stopPromise=null;throw error;});
+   const failure=lifecycle.shutdownError(r);
+   if(failure&&r.discardConfirmed){
+    this.appendLog?.(uid,'WARN','已按用户确认放弃本次未保存的修改。');
+    return;
+   }
+   if(failure){
+    this.appendLog?.(uid,'ERROR',failure.message);
+    this.onShutdownFailure?.(uid,failure.message);
+    throw failure;
+   }
+  })().catch(error=>{
+   r.stopPromise=null;
+   if(error?.code==='XBT_SAVE_PENDING'){
+    r.state='save-pending';r.loggedIn=false;r.updatedAt=new Date().toISOString();
+   }
+   throw error;
+  });
  }
  async stop({uid}){uidOf(uid);this.watchdog?.cancel(uid);this.startCancellations.get(uid)?.abort(Error("星蝉启动已取消"));this.automaticRelogin.cancel(uid);if(this.runtimes.has(uid))await this.stopRuntime(uid);if(this.pendingStarts.has(uid))await this.pendingStarts.get(uid).catch(()=>{});await this.stopRuntime(uid);return this.status(uid);}
  cancelAutomaticRelogin(uid){const r=this.runtimes.get(uid);if(r){r.recoveryIntent=(r.recoveryIntent||0)+1;r.recoveryIntentCancelled=true;}this.automaticRelogin.cancel(uid);this.watchdog?.cancel(uid);}

@@ -54,7 +54,7 @@ test('actual worker launch calls profile validation and stops before Chromium on
  const f=fixture(),a=input(f),source=fs.readFileSync(path.join(__dirname,'../src/ocs-app/lib/src/worker/index.js'),'utf8');
  const prefix=source.slice(0,source.indexOf('Object.defineProperty(exports,')),code=source.slice(source.indexOf('class ScriptWorker {'),source.indexOf('exports.ScriptWorker = ScriptWorker;'));
  const launched=[],errors=[];
- const context={console:{log(){},error(...args){errors.push(args.join(' '));}},process:{platform:'linux'},fs_1:{default:fs},path_1:{default:path},formatExtensionArguments:()=>[],send(){},
+ const context={runStage:require('../src/ocs-app/lib/src/browser-startup').runStage,console:{log(){},error(...args){errors.push(args.join(' '));}},process:{platform:'linux'},fs_1:{default:fs},path_1:{default:path},formatExtensionArguments:()=>[],send(){},
   launchBrowser:async options=>launched.push(options.userDataDir),require:file=>{if(file.endsWith('browser-profile-isolation.cjs'))return{prepareBrowserProfile};throw Error('Unexpected require '+file);}};
  vm.createContext(context);vm.runInContext(prefix+code+';this.Worker=ScriptWorker;',context);
  const worker=new context.Worker();worker.uid=a.uid;worker.fusionRoot=f.root;worker.store={paths:{userDataDirsFolder:f.cacheRoot,'user-data-path':f.userDataRoot},server:{port:1}};worker.config={};worker.debug=()=>{};let closed=false;worker.close=async()=>{closed=true;};

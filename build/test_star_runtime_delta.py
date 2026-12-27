@@ -174,7 +174,12 @@ class StarDeltaTests(unittest.TestCase):
         self.assertFalse(plan["closedComponentsIncluded"])
         self.assertFalse(plan["removedFiles"])
         self.assertFalse(any(row["path"].startswith("star-runtime/") for row in plan["files"]))
-        self.assertNotIn("[InstallDelete]", (self.root / "work/installer.iss").read_text("utf-8-sig"))
+        iss = (self.root / "work/installer.iss").read_text("utf-8-sig")
+        self.assertNotIn("[InstallDelete]", iss)
+        self.assertIn('#define ProductVersion "2.5.13"', iss)
+        self.assertIn('#define ProductUpdateRevision 0', iss)
+        self.assertIn("OutputBaseFilename=XueBuTong-Update-2.5.13-win-x64", iss)
+        self.assertEqual(iss.count('"version":"{#ProductVersion}","updateRevision":{#ProductUpdateRevision}'), 2)
 
     def test_private_json_state_rejected_even_when_explicitly_listed(self):
         name = "assets/star-native/settings.json"

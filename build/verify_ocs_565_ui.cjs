@@ -4,9 +4,11 @@ const root=path.resolve(__dirname,'..'),runtime=process.env.XBT_RUNTIME_ROOT,rec
 if(!runtime||!record)throw Error('Set XBT_RUNTIME_ROOT and XBT_QA_ROOT');
 const {chromium}=require(path.join(runtime,'ocs-lab/resources/app/node_modules/playwright-core'));
 const adapter=require('../src/fusion/ocs-enhancement.cjs');
-const version=process.env.XBT_OCS_UI_VERSION||'5.8.0';
-assert(['5.4.2','5.6.5','5.6.8','5.8.0'].includes(version));
-const bytes=fs.readFileSync(version==='5.8.0'?path.join(root,'assets/defaults/ocs.upstream.user.js'):path.join(__dirname,'fixtures/ocs-'+version+'.upstream.user.js'));
+const baseline=require('../assets/defaults/ocs-script.json').upstreamVersion;
+const version=process.env.XBT_OCS_UI_VERSION||baseline;
+assert(/^\d+\.\d+\.\d+$/.test(version));
+const bytes=fs.readFileSync(version===baseline?path.join(root,'assets/defaults/ocs.upstream.user.js'):path.join(__dirname,'fixtures/ocs-'+version+'.upstream.user.js'));
+assert.equal(adapter.hash(bytes),require('./fixtures/ocs-'+version+'.upstream.json').sha256);
 assert.equal(adapter.metadata(bytes).version,version);
 const result={version,checks:[],errors:[],consoleErrors:[],network:[]};
 (async()=>{let browser,lastPage;try{
@@ -43,6 +45,8 @@ const result={version,checks:[],errors:[],consoleErrors:[],network:[]};
   await page.goto('http://xbt-fixture.test/');
   await page.addScriptTag({content:'(function(){\n'+adapter.compose(bytes,{root,enhanced}).code+'\n})();'});
   await page.waitForFunction(()=>!!globalThis.OCS?.CommonProject?.scripts?.settings);
+  assert.equal(await page.evaluate(()=>globalThis.__xbtOcsRuntime.version),version);
+  assert.equal(await page.evaluate(()=>globalThis.__xbtOcsRuntime.upstreamSha256),adapter.hash(bytes));
   if(enhanced){
    await page.waitForFunction(()=>OCS.BackgroundProject.scripts.appConfigSync.cfg.sync_status==='synced');
    assert.equal(await page.evaluate(()=>document.documentElement.getAttribute('data-xuebutong-ocs-contract')),'passed');
@@ -68,5 +72,32 @@ const result={version,checks:[],errors:[],consoleErrors:[],network:[]};
   }
   await page.close();
  }
+ const panel=lastPage=await browser.newPage();
+ panel.on('pageerror',e=>result.errors.push(e.message));
+ await panel.evaluate(version=>{
+  const info={version,sha256:'fixture'};
+  window.state={installed:true,autoInstall:true,preferences:{autoUpdate:true},compatible:info,latest:info,
+   history:[{time:new Date().toISOString(),kind:'checked',message:'fixture',version}],locked:true,lastCheck:Date.now()};
+  window.xingchanBridge={getOcsPlugins:async()=>state};
+ },version);
+ await panel.addScriptTag({path:path.join(root,'src/fusion/ocs-plugins-ui.js')});
+ await panel.evaluate(()=>FusionOcsPlugins.mount(document.body));
+ const section=panel.locator('.fusion-ocs-plugins');
+ await section.getByText('重新允许自动更新',{exact:true}).waitFor({timeout:3000});
+ const paused=await section.innerText();
+ assert.match(paused,/自动更新已暂停/);assert.match(paused,/上次检查/);
+ assert.match(paused,/本地保留的官方版本/);assert.doesNotMatch(paused,/官方最新/);
+ const updatePanel=async patch=>{
+  await panel.evaluate(patch=>FusionOcsPlugins.apply({...state,locked:false,...patch}),patch);
+  return section.innerText();
+ };
+ assert.match(await updatePanel({}),/官方最新/);
+ assert.match(await updatePanel({lastCheck:0}),/尚未检查官方更新/);
+ assert.doesNotMatch(await updatePanel({lastCheck:Date.now()-86400001}),/官方最新/);
+ assert.doesNotMatch(await updatePanel({preferences:{autoUpdate:false}}),/官方最新/);
+ const offline=await updatePanel({history:[{kind:'network',time:new Date().toISOString(),message:'offline'}]});
+ assert.doesNotMatch(offline,/官方最新/);assert.match(offline,/未能连接官方更新服务/);
+ result.checks.push({versionLabels:true,checkedAt:true,paused:true,offline:true});
+ await panel.close();
  assert.deepEqual(result.errors,[]);result.passed=true;
 }catch(error){result.error=error.stack;result.diagnostic=await lastPage?.evaluate(()=>({requests:globalThis.__qaRequests,values:Array.from(globalThis.__qaValues||[]).slice(-15),sync:globalThis.OCS?.BackgroundProject?.scripts?.appConfigSync?.cfg,render:Object.keys(globalThis.OCS?.RenderScript||{}),text:document.body.innerText.slice(0,600)})).catch(()=>null);process.exitCode=1;}finally{await browser?.close();fs.writeFileSync(path.join(record,'ocs-'+version.replaceAll('.','')+'-ui.json'),JSON.stringify(result,null,2));console.log(JSON.stringify(result));}})();

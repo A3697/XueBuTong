@@ -134,6 +134,15 @@ class SessionGuard:
                 return
             self._signal = {"reason": "concurrent-login", "platform": platform, "source": "response"}
             signal = dict(self._signal)
+        # A chapter reader can absorb the request error and advance the
+        # queue before the desktop gets the event. Signal stop here, without
+        # joining the worker that may itself be reporting the displacement.
+        try:
+            if getattr(self.engine, "is_running", False):
+                self.engine.stop()
+        except Exception:
+            # The signal still blocks later requests and reaches the host.
+            pass
         # Set the guard before delivery, including when the UI is reconnecting.
         try:
             self.emit({"type": "integration.session-displaced", "payload": signal})

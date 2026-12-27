@@ -2,7 +2,7 @@
  'use strict';
  if(window.FusionWorkspace)return;
  const state={native:null,bridge:null,statuses:new Map(),seen:new Map(),listeners:new Set(),operations:new Map(),prefs:{cardOrder:[],columns:2,previewEnabled:true,onlyFailed:false,starCardHeight:760,starTaskRatio:.6,starColumnRatio:.58,browserLogHeight:180,guideDismissed:false,launchPlans:{},speeds:{}},preferencePatch:{},preferenceWrites:Promise.resolve(),saveTimer:null,disposed:false};
- const label={stopping:'正在停止',stopped:'已停止',starting:'启动中','logging-in':'登录中',ready:'服务就绪',running:'运行中',paused:'已暂停',failed:'启动失败',unknown:'状态未知'};
+ const label={'save-pending':'待保存',stopping:'正在停止',stopped:'已停止',starting:'启动中','logging-in':'登录中',ready:'服务就绪',running:'运行中',paused:'已暂停',failed:'启动失败',unknown:'状态未知'};
  const viewVisible=()=>!document.hidden&&window.__fusionWindowVisible!==false;
  const dashboardVisible=()=>viewVisible()&&/^#\/?dashboard(?:[/?]|$)/.test(location.hash);
  const starRunning=item=>item?.mode==='live'&&['starting','logging-in','ready','running','paused'].includes(item.state);
@@ -13,6 +13,8 @@
  }
  function notifyError(error){
   const raw=String(error?.message||'');
+  if(raw.includes('未保存的数据仍由原实例保留'))return notify('未保存的数据仍由原实例保留。可在监控列表重试保存或再次退出。',{role:'alert',closeLabel:'知道了'});
+  if(error?.code==='BROWSER_EXTENSION_MODE'&&raw)return notify(raw,{role:'alert',closeLabel:'知道了'});
   const text=raw.includes('MODE_CONFLICT_BROWSER')?'该账号的浏览器正在运行。请先在学不通中点击该账号浏览器的“停止”，再启动星蝉。':raw.includes('MODE_CONFLICT_XINGCHAN')?'该账号的星蝉正在运行。请先在学不通中点击该账号星蝉的“停止”，再启动浏览器。':raw.includes('STAR_LOGIN_UNSUPPORTED')?'星蝉仅支持学习通账号，请在自动登录配置中选择超星登录并补全账号信息。':raw.includes('填写账号')?'请先在自动登录配置中填写账号、密码及所需学校信息。':'操作未完成，请查看对应账号日志。';
   notify(text,{role:'alert',closeLabel:'知道了'});
  }
@@ -23,7 +25,7 @@
  function updateStatus(item){
   if(!item?.uid)return;const old=state.statuses.get(item.uid);if(Number.isSafeInteger(old?.statusRevision)&&Number.isSafeInteger(item.statusRevision)&&item.statusRevision<old.statusRevision)return;state.statuses.set(item.uid,item);
   window.dispatchEvent(new CustomEvent('fusion-account-status',{detail:{uid:item.uid,displayName:item.displayName}}));
-  const active=starRunning(item);
+  const active=starRunning(item)||item.state==='save-pending';
   if(active)state.seen.set(item.uid,'xingchan');
   else if(item.state==='stopped'&&!item.pending&&!state.operations.has(item.uid)&&state.seen.get(item.uid)==='xingchan')state.seen.delete(item.uid);
   if(!state.operations.has(item.uid))state.native?.setFusionBrowserStatus(item.uid,active?(['starting','logging-in'].includes(item.state)?'launching':'launched'):null);
@@ -35,8 +37,8 @@
   clearTimeout(state.saveTimer);const patch=state.preferencePatch;state.preferencePatch={};if(!Object.keys(patch).length||!state.bridge)return state.preferenceWrites;
   return preferenceWrite(async()=>{const latest=await state.bridge.getWorkspacePreferences();return state.bridge.saveWorkspacePreferences({...latest,...patch});}).catch(()=>{const retry=Object.fromEntries(Object.entries(patch).filter(([key,value])=>state.prefs[key]===value));state.preferencePatch={...retry,...state.preferencePatch};notify('监控设置未能保存，请重试。');});
  }
- async function setPlayback(uid,mode,speed){
-  await flushPreferences();const result=await preferenceWrite(()=>state.bridge.setPlayback({uid,mode,speed}));
+ async function setPlayback(uid,mode,speed,expectedRevision){
+  await flushPreferences();const result=await preferenceWrite(()=>state.bridge.setPlayback({uid,mode,speed,expectedRevision}));
   state.prefs.speeds={...state.prefs.speeds,[uid]:result?.speed??speed};return result;
  }
  async function starAction(uid,kind){
@@ -54,6 +56,11 @@
    return kind==='stop'?state.bridge.listStatus({uids:[uid]}).then(result=>result.items[0]):state.bridge.start({uid});
   }).then(result=>{if(state.operations.get(uid)===pending){state.operations.delete(uid);if(result)updateStatus(result);}return result;}).catch(error=>{
    if(pending.cancelled)return;
+   if(state.operations.get(uid)===pending&&String(error?.message||'').includes('未保存的数据仍由原实例保留')){
+    state.operations.delete(uid);
+    updateStatus({uid,mode:'live',state:'save-pending',summary:'修改尚未保存，请解除文件占用或腾出空间后重试保存。',displayName:previous?.displayName||'',loggedIn:false});
+    throw error;
+   }
    if(state.operations.get(uid)===pending){state.operations.delete(uid);updateStatus({uid,mode:'unconnected',state:'failed',summary:String(error?.message||'').includes('MODE_CONFLICT')?'请先在学不通中点击该账号浏览器的“停止”。':'启动未完成，请查看下方日志。',loggedIn:false});}throw error;
   }).finally(()=>{if(state.operations.get(uid)===pending)state.operations.delete(uid);emit();});
   pending.kind=kind;state.operations.set(uid,pending);return pending;
@@ -62,11 +69,41 @@
  function stop(uid){return starAction(uid,'stop');}
  function restart(uid){return starAction(uid,'restart');}
  function openHtml(uid){return state.bridge.openHtml({uid});}
- function isStarActive(uid){return state.operations.has(uid)||starRunning(state.statuses.get(uid));}
+ function isStarActive(uid){return state.operations.has(uid)||state.statuses.get(uid)?.state==='save-pending'||starRunning(state.statuses.get(uid));}
  async function closeAccount(uid){const p=nativeProcess(uid);if(p)await profile(uid).close();if(isStarActive(uid))await stop(uid);}
+ // Retain the dashboard card, never the old worker or its account lease.
+ const browserRestarts=new Map();
+ function trackBrowserRestart(uid,run,withoutAutomation=false){
+  const current=browserRestarts.get(uid);
+  if(current?.pending)return current.pending;
+  const attempt={withoutAutomation};
+  attempt.pending=Promise.resolve().then(run).catch(error=>{
+   if(!nativeProcess(uid)&&state.seen.get(uid)==='browser'&&profile(uid)){
+    attempt.failure=error?.code==='BROWSER_EXTENSION_MODE'?error.message:'浏览器未能启动，请检查账号设置后重试。';
+   }
+   throw error;
+  }).finally(()=>{
+   attempt.pending=null;
+   if(!attempt.failure||state.seen.get(uid)!=='browser')browserRestarts.delete(uid);
+   nativeChanged();
+  });
+  browserRestarts.set(uid,attempt);state.seen.set(uid,'browser');emit();
+  return attempt.pending;
+ }
+ function startBrowserFromCard(uid){
+  const retry=browserRestarts.get(uid);
+  if(!retry)return profile(uid)?.launch();
+  const {withoutAutomation}=retry;
+  return trackBrowserRestart(uid,()=>profile(uid)?.launch({withoutAutomation}),withoutAutomation);
+ }
  function nativeChanged(){
-  const live=new Set();for(const p of state.native?.x||[])if(p.status!=='closed'){live.add(p.uid);state.seen.set(p.uid,'browser');}
-  for(const [uid,mode]of state.seen)if(mode==='browser'&&!live.has(uid))state.seen.delete(uid);emit();
+  const live=new Set();
+  for(const p of state.native?.x||[])if(p.status!=='closed'){
+   live.add(p.uid);state.seen.set(p.uid,'browser');
+   if(browserRestarts.get(p.uid)?.failure)browserRestarts.delete(p.uid);
+  }
+  for(const [uid,mode]of state.seen)if(mode==='browser'&&!live.has(uid)&&!browserRestarts.has(uid))state.seen.delete(uid);
+  emit();
  }
  async function initialize(native,bridge){
   state.native=native;state.bridge=bridge;
@@ -83,6 +120,8 @@
   window.FusionRestartPrompts?.initialize();
   try{state.prefs={...state.prefs,...await bridge.getWorkspacePreferences()};}catch{}
   emit();
+  state.initialized=true;
+  window.dispatchEvent(new Event('fusion-dashboard-ready'));
   setTimeout(()=>{if(!state.disposed){window.FusionDefaultSetup?.maybePrompt().catch(notifyError);window.FusionLaunchPlans?.autoStart().catch(notifyError);}},0);
   return {methods:['launchBrowser','startXingchan','restart','close','openPanel'],syncStatus:synchronize,dispose(){state.disposed=true;window.FusionAccountOrder.ui?.dispose();state.unwatch?.();state.unwatchCredentials?.();state.credentials?.dispose();native.setFusionBrowserActions(null);void flushPreferences();state.listeners.clear();}};
  }
@@ -137,20 +176,60 @@
    const clearButton=button('清空',()=>clearLogs(item.uid,view),'fusion-mini-button');clearButton.setAttribute('aria-label','清空'+item.name+'的日志');logActions.append(followButton,clearButton);logHeading.append(node('strong','',isStar?'星蝉实时日志':'浏览器实时日志'),logActions);logPanel.append(logHeading,logs);
    const splitHost=isStar?node('div','fusion-monitor-split'):null;image.addEventListener('click',()=>profile(item.uid)?.bringToFront());body.append(message,image);if(splitHost){splitHost.append(logPanel);body.append(splitHost);}else body.append(logPanel);
    const playback=node('form','fusion-playback-controls'),speedLabel=node('label','fusion-playback-label',isStar?'手动倍速':'倍速'),speedInput=node('input','fusion-playback-input'),speedHint=node('span','fusion-playback-hint');speedInput.type='number';speedInput.min='1';speedInput.max=isStar?'1000':'16';speedInput.step='any';speedInput.required=true;speedInput.value=String(Math.min(isStar?1000:16,Math.max(1,Number(state.prefs.speeds?.[item.uid])||1)));speedInput.setAttribute('aria-label',item.name+(isStar?'星蝉':'浏览器')+'倍速');if(isStar)speedInput.title='手动值会独立保存。自动倍速开启时，按平台许可使用 1× 或 2×；关闭后使用手动值，从下一段音视频生效。';speedLabel.append(speedInput);
-   const applySpeed=async()=>{if(view.speedSaving)return;speedInput.setCustomValidity('');const value=Number(speedInput.value),max=isStar?1000:16;if(!speedInput.value||!Number.isFinite(value)||value<1||value>max){speedInput.setCustomValidity('请输入 1～'+max+' 之间的倍速');speedInput.reportValidity();return;}view.speedSaving=true;speedButton.disabled=true;try{const result=await setPlayback(item.uid,item.mode,value),speed=result?.speed??value,p=nativeProcess(item.uid);speedInput.value=String(speed);if(!isStar&&p?.status==='launched'&&p.worker){await p.worker('setPlayback',{speed});notify('浏览器倍速已设为 '+speed+'×。');}else notify(isStar?(state.prefs.autoVideo2x!==false?'星蝉手动倍速已保存为 '+speed+'×；当前开启自动倍速，实际使用 1× 或 2×。关闭自动倍速后，手动值从下一段音视频生效。':'星蝉手动倍速已设为 '+speed+'×，下一段音视频生效。'):'浏览器倍速已保存为 '+speed+'×，下次启动生效。');}finally{view.speedSaving=false;speedButton.disabled=false;}};
+   const syncSpeed=(saved,force=false)=>{
+    if(!saved||!Number.isFinite(saved.beisu)||saved.beisu<1||saved.beisu>1000)return false;
+    if(Number.isSafeInteger(view.speedRevision)&&(!Number.isSafeInteger(saved.revision)||saved.revision<view.speedRevision))return false;
+    if(!force&&(view.speedTouched||view.speedSaving))return false;
+    view.speedRevision=saved.revision;
+    view.savedSpeed=saved.beisu;
+    speedInput.value=String(saved.beisu);
+    return true;
+   };
+   const applySpeed=async()=>{
+    if(view.speedSaving)return;
+    speedInput.setCustomValidity('');
+    const value=speedInput.valueAsNumber,max=isStar?1000:16;
+    if(!Number.isFinite(value)||value<1||value>max){
+     speedInput.setCustomValidity('请输入 1～'+max+' 之间的倍速');speedInput.reportValidity();return;
+    }
+    view.speedSaving=true;speedButton.disabled=speedInput.disabled=true;
+    try{
+     let result;
+     try{result=await setPlayback(item.uid,item.mode,value,view.speedRevision);}
+     catch{
+      let saved;
+      if(isStar){
+       try{saved=(await state.bridge.getStarMonitor({uid:item.uid,force:true})).progress?.playback;}catch{}
+      }
+      const confirmed=syncSpeed(saved,true);
+      const old=view.savedSpeed??state.prefs.speeds?.[item.uid];
+      if(!confirmed)speedInput.value=Number.isFinite(old)?String(old):'';
+      view.speedTouched=false;
+      const text=confirmed?'当前手动倍速为 '+saved.beisu+'×。':'暂时无法确认当前值。';
+      notify('倍速未保存。'+text+'请确认设置后重试。',{role:'alert',closeLabel:'知道了'});
+      return;
+     }
+     const speed=result?.speed??value,p=nativeProcess(item.uid);
+     view.speedTouched=false;syncSpeed({beisu:speed,revision:result?.revision},true);
+     if(!isStar&&p?.status==='launched'&&p.worker){await p.worker('setPlayback',{speed});notify('浏览器倍速已设为 '+speed+'×。');}else notify(isStar?(state.prefs.autoVideo2x!==false?'星蝉手动倍速已保存为 '+speed+'×，当前开启自动倍速，实际使用 1× 或 2×。关闭自动倍速后，手动值从下一段音视频生效。':'星蝉手动倍速已设为 '+speed+'×，下一段音视频生效。'):'浏览器倍速已保存为 '+speed+'×，下次启动生效。');
+    }finally{view.speedSaving=false;speedButton.disabled=speedInput.disabled=false;}
+   };
    const speedButton=button('应用',applySpeed,'fusion-button fusion-speed-apply');speedInput.addEventListener('input',()=>{view.speedTouched=true;speedInput.setCustomValidity('');});playback.addEventListener('submit',event=>{event.preventDefault();event.stopPropagation();applySpeed().catch(notifyError);});playback.append(speedLabel,speedButton,speedHint);
    const actions=node('footer','fusion-monitor-actions');
    const open=button('启动控制面板',()=>item.mode==='xingchan'?openHtml(item.uid):profile(item.uid)?.bringToFront(),'fusion-button fusion-primary-button');
    const restartButton=button('重启',()=>item.mode==='xingchan'?restart(item.uid):profile(item.uid)?.relaunch(),'fusion-button fusion-action-restart');restartButton.setAttribute('aria-label','重启'+item.name+(isStar?'的星蝉':'的浏览器'));
    const stopButton=button('停止',()=>item.mode==='xingchan'?stop(item.uid):profile(item.uid)?.close(),'fusion-button fusion-action-stop');stopButton.setAttribute('aria-label','停止'+item.name+(isStar?'的星蝉':'的浏览器'));
    const runningSplit=node('span','fusion-running-split');runningSplit.dataset.runningMode=item.mode;runningSplit.append(restartButton,stopButton);
-   const browserStart=button('启动浏览器',()=>profile(item.uid)?.launch(),'fusion-button fusion-primary-button');
+   const browserStart=button('启动浏览器',()=>startBrowserFromCard(item.uid),'fusion-button fusion-primary-button');
+   const dismiss=button('移除卡片',()=>{if(browserRestarts.get(item.uid)?.failure){browserRestarts.delete(item.uid);nativeChanged();}});
+   dismiss.hidden=true;
    const starStart=button('启动星蝉',()=>start(item.uid),'fusion-button fusion-primary-button');
-   const edit=button('账号设置',()=>{window.store.render.browser.currentBrowserUid=item.uid;location.hash='#/browsers';});actions.append(open,runningSplit,browserStart,starStart,edit);
-   const tasks=isStar?window.FusionStarMonitor.mount({host:splitHost,uid:item.uid,bridge:state.bridge,onError:notifyError,onSnapshot:snapshot=>{view.video=snapshot.progress?.video;speedHint.textContent=window.FusionTaskState.playbackHint(view.video,state.prefs.autoVideo2x!==false);const speed=snapshot.progress?.playback?.beisu;if(!view.speedTouched&&!view.speedSaving&&!Object.hasOwn(state.prefs.speeds||{},item.uid)&&typeof speed==='number'&&Number.isFinite(speed)&&speed>=1&&speed<=1000)speedInput.value=String(speed);}}):null;
+   const edit=button('账号设置',()=>{window.store.render.browser.currentBrowserUid=item.uid;location.hash='#/browsers';});actions.append(open,runningSplit,browserStart,starStart,edit,dismiss);
+   const tasks=isStar?window.FusionStarMonitor.mount({host:splitHost,uid:item.uid,bridge:state.bridge,onError:notifyError,onSnapshot:snapshot=>{view.video=snapshot.progress?.video;speedHint.textContent=window.FusionTaskState.playbackHint(view.video,state.prefs.autoVideo2x!==false);syncSpeed(snapshot.progress?.playback);}}):null;
    if(tasks){splitHost.insertBefore(tasks.root,logPanel);tasks.setOnlyFailed(state.prefs.onlyFailed===true);}
    card.append(top,badges,playback,body,actions);
    const view={card,name,meta,mode,status,login,message,image,logs,logPanel,followButton,clearButton,tasks,open,restartButton,stopButton,browserStart,starStart,speedInput,speedButton,speedHint,modeValue:item.mode,pending:false,cursor:undefined,lines:[],generation:0,logGeneration:0,lastRequest:0,inViewport:false,follow:true,followFrame:0,logPointerActive:false,logTop:0,clearing:false,speedTouched:false,speedSaving:false,logEmpty:isStar?'等待后端日志…':'等待浏览器日志…',browserLogCursor:0,browserLogTail:'',browserLogSource:null,browserLogArray:null};
+   view.dismiss=dismiss;
    view.split=tasks?window.FusionMonitorLayout.divider({host:splitHost,first:tasks.root,second:logPanel,onChange:(ratio,axis)=>changeLayout(axis==='x'?{starColumnRatio:ratio}:{starTaskRatio:ratio})}):null;
    view.heightHandle=window.FusionMonitorLayout.heightHandle({host:isStar?card:logPanel,getHeight:()=>isStar?state.prefs.starCardHeight:state.prefs.browserLogHeight,min:isStar?360:80,max:isStar?1800:720,label:isStar?'调整全部星蝉卡片高度':'调整全部浏览器日志高度',onChange:height=>changeLayout(isStar?{starCardHeight:height}:{browserLogHeight:height})});
    view.logFollower=window.FusionScrollFollow.attach({scroll:logs,rows:()=>logs.querySelectorAll('.fusion-log-entry'),limit:20,onChange:enabled=>{view.follow=enabled;syncFollow(view);}});
@@ -163,12 +242,18 @@
    if(view.clearing)return;view.clearing=true;view.clearButton.disabled=true;view.logGeneration++;
    try{if(view.modeValue==='xingchan'){await state.bridge.clearLogs({uid});view.cursor=undefined;view.lines=[];}else{const p=nativeProcess(uid);view.browserLogSource=p;view.browserLogArray=p?.logs;view.browserLogCursor=Array.isArray(p?.logs)?p.logs.length:0;view.browserLogTail='';}view.logEmpty='日志已清空，等待新日志…';drawLogs(view,'');notify('已清空此账号的日志。');}finally{view.clearing=false;view.clearButton.disabled=false;}
   }
+  function browserLogText(text){
+   // Older workers sent HTML-formatted diagnostics. Keep these as text nodes.
+   if(!/<(?:br\b|\/?a\b)/i.test(text))return text;
+   return text.replace(/<br\s*\/?>/gi,'\n').replace(/<\/?a\b[^>]*>/gi,'')
+    .replace(/^[ \t]*(?:操作|参数|页面|页面地址|操作类型|操作参数)[ \t]*[：:][ \t]*$/gm,'').replace(/\n{2,}/g,'\n');
+  }
   function readBrowserLogs(uid,view){
    const p=nativeProcess(uid),chunks=p?.logs;if(!Array.isArray(chunks))return;
    if(view.browserLogSource!==p||view.browserLogArray!==chunks||chunks.length<view.browserLogCursor){view.browserLogSource=p;view.browserLogArray=chunks;view.browserLogCursor=0;view.browserLogTail='';}
    if(chunks.length===view.browserLogCursor)return;
    const incoming=chunks.slice(view.browserLogCursor).map(value=>String(value??'')).join('');view.browserLogCursor=chunks.length;
-   view.browserLogTail=(view.browserLogTail+incoming).replace(/\x1b\[[0-?]*[ -/]*[@-~]/g,'').replace(/\r\n?/g,'\n').split('\n').slice(-300).join('\n').slice(-200000);drawLogs(view,view.browserLogTail);
+   view.browserLogTail=(view.browserLogTail+incoming).replace(/\x1b\[[0-?]*[ -/]*[@-~]/g,'').replace(/\r\n?/g,'\n').split('\n').slice(-300).join('\n').slice(-200000);drawLogs(view,browserLogText(view.browserLogTail));
   }
   function reconcile(){
    if(!alive||!allowed())return;const items=ordered(),wanted=new Set(items.map(item=>item.uid));empty.hidden=items.length>0;let layoutChanged=false;
@@ -179,8 +264,9 @@
     let view=views.get(item.uid);if(view&&view.modeValue!==item.mode){disposeView(item.uid,view);view=null;}
     if(!view){view=makeView(item);views.set(item.uid,view);viewportObserver.observe(view.card);logSizeObserver.observe(view.logs);layoutChanged=true;}
     const p=nativeProcess(item.uid),s=state.statuses.get(item.uid),isStar=item.mode==='xingchan';
-    const activeStar=running(s),nativeLive=p?.status==='launched',nativeBusy=p&&['launching','closing'].includes(p.status),starBusy=state.operations.has(item.uid)||['starting','logging-in'].includes(s?.state);
-    const current=isStar?s?.state||'stopped':nativeLive?'running':nativeBusy?'starting':'stopped';
+    const retry=isStar?null:browserRestarts.get(item.uid);
+    const activeStar=running(s),nativeLive=p?.status==='launched'&&!retry?.pending,nativeBusy=!!retry?.pending||['launching','closing'].includes(p?.status),starBusy=state.operations.has(item.uid)||['starting','logging-in'].includes(s?.state);
+    const current=isStar?s?.state||'stopped':nativeLive?'running':nativeBusy?'starting':retry?.failure?'failed':'stopped';
     const set=(element,value)=>{if(element.textContent!==value)element.textContent=value;};
     const originalStar=isStar&&s?.starEnhancementsEnabled===false;view.speedInput.disabled=originalStar;view.speedButton.disabled=originalStar||view.speedSaving;view.speedInput.parentElement.parentElement.hidden=originalStar;
     if(!activeStar)view.video=null;
@@ -189,13 +275,33 @@
     set(view.mode,isStar?(originalStar?'星蝉 1.3.1 原生':'星蝉'):'浏览器');view.mode.className='fusion-badge fusion-badge-kind';
     set(view.status,label[current]||current);view.status.className='fusion-badge fusion-state-'+current;
     view.login.hidden=!isStar;set(view.login,s?.loggedIn?'已登录':'未登录');view.login.className='fusion-badge '+(s?.loggedIn?'fusion-state-running':'fusion-state-stopped');
-    set(view.message,isStar?s?.summary||'星蝉已停止。':nativeBusy?'浏览器正在启动或停止…':nativeLive?'':'浏览器已停止。');
+    if(retry&&view.restartAttempt!==retry){
+     view.restartAttempt=retry;view.generation++;view.image.removeAttribute('src');
+     view.browserLogSource=null;view.browserLogArray=null;view.browserLogTail='';drawLogs(view,'');
+    }
+    if(retry?.failure&&view.failureShown!==retry){view.failureShown=retry;drawLogs(view,retry.failure);}
+    view.dismiss.hidden=!retry?.failure;
+    set(view.browserStart,retry?.failure?'重试启动':'启动浏览器');
+    set(view.message,isStar?s?.summary||'星蝉已停止。':retry?.failure||(nativeBusy?'浏览器正在启动或停止…':nativeLive?'':'浏览器已停止。'));
     view.message.hidden=!view.message.textContent;view.image.hidden=isStar||!view.image.src;if(view.tasks)view.tasks.root.hidden=!activeStar||starBusy;
     const ready=isStar?activeStar&&!starBusy:nativeLive,busy=isStar?starBusy:nativeBusy;
     set(view.open,isStar?'启动控制面板':'置顶浏览器');view.open.hidden=!ready;view.restartButton.hidden=!ready;view.restartButton.disabled=busy||isStar&&!canStartStar(item.uid);view.stopButton.hidden=!(isStar?activeStar||starBusy:nativeLive||nativeBusy);view.stopButton.disabled=busy;view.stopButton.parentElement.hidden=view.stopButton.hidden;
-    view.browserStart.hidden=ready||busy;view.starStart.hidden=ready||busy;
+    const needsSave=isStar&&current==='save-pending';
+    view.browserStart.hidden=ready||busy||needsSave;view.starStart.hidden=ready||busy||needsSave;
+    set(view.stopButton,needsSave?'重试保存':'停止');
+    view.stopButton.setAttribute('aria-label',(needsSave?'重试保存':'停止')+item.name+(isStar?'的星蝉':'的浏览器'));
+    if(needsSave){
+     view.stopButton.hidden=false;view.stopButton.parentElement.hidden=false;
+     view.speedInput.disabled=true;view.speedButton.disabled=true;view.login.hidden=true;
+    }
     view.starStart.disabled=!canStartStar(item.uid);view.starStart.title=view.starStart.disabled?'请在自动登录配置中选择超星登录并补全账号信息':'';
-    if(view.card!==cursor)grid.insertBefore(view.card,cursor);cursor=view.card.nextElementSibling;
+    if(view.card!==cursor){
+     const moving=view.card.parentNode===grid;
+     const previousTop=moving?view.tasks?.scrollTop:undefined;
+     grid.insertBefore(view.card,cursor);
+     if(moving)view.tasks?.restoreFollow(previousTop);
+    }
+    cursor=view.card.nextElementSibling;
    }
    taskControls.hidden=!items.some(item=>item.mode==='xingchan'&&running(state.statuses.get(item.uid)));if(layoutChanged)applyLayouts();updateVisibility();
   }
@@ -218,7 +324,7 @@
     const timer=setTimeout(()=>{p.removeListener('preview',onResult);reject(Error('preview timeout'));},5000);
     p.on('preview',onResult);p.worker('capturePreview',{requestId,quality:55});
    });
-   if(!allowed()||view.generation!==generation)return;
+   if(!allowed()||view.generation!==generation||nativeProcess(uid)!==p||p.status!=='launched')return;
    if(result.image&&result.image.length<4*1024*1024){view.image.src='data:image/jpeg;base64,'+result.image;view.image.hidden=false;view.message.textContent='';view.message.hidden=true;}
    else{view.message.textContent='画面暂不可用，可点击刷新重试。';view.message.hidden=false;}
   }
@@ -228,12 +334,13 @@
    for(const [uid,view]of views){
     if(view.clearing||view.inViewport!==true)continue;
     const star=view.modeValue==='xingchan';
-    if(!star&&nativeProcess(uid)?.status!=='launched')continue;
+    if(!star&&(nativeProcess(uid)?.status!=='launched'||browserRestarts.has(uid)))continue;
     if(!star)readBrowserLogs(uid,view);
     if(view.pending)continue;
     if(star&&!running(state.statuses.get(uid))&&view.cursor!==undefined&&!force)continue;
     view.pending=true;view.lastRequest=Date.now();
-    work.push((star?Promise.allSettled([readLogs(uid,view),...(running(state.statuses.get(uid))&&state.statuses.get(uid)?.loggedIn?[view.tasks.refresh(force)]:[])]).then(results=>{const failed=results.find(r=>r.status==='rejected');if(failed)throw failed.reason;}):readPreview(uid,view)).catch(()=>{if(allowed()){view.message.textContent=star?'任务状态暂不可用，日志仍会继续更新，可点击刷新重试。':'暂时无法获取画面，可点击刷新重试。';view.message.hidden=false;}}).finally(()=>view.pending=false));
+    const generation=view.generation;
+    work.push((star?Promise.allSettled([readLogs(uid,view),...(running(state.statuses.get(uid))&&state.statuses.get(uid)?.loggedIn?[view.tasks.refresh(force)]:[])]).then(results=>{const failed=results.find(r=>r.status==='rejected');if(failed)throw failed.reason;}):readPreview(uid,view)).catch(()=>{if(allowed()&&view.generation===generation){view.message.textContent=star?'任务状态暂不可用，日志仍会继续更新，可点击刷新重试。':'暂时无法获取画面，可点击刷新重试。';view.message.hidden=false;}}).finally(()=>view.pending=false));
    }
    await Promise.allSettled(work);
   }
@@ -253,10 +360,19 @@
   all.type='checkbox';all.checked=accounts.length>0;all.disabled=!accounts.length;toolbar.append(all,document.createTextNode('全选'),count);content.append(toolbar,list);
   const choices=accounts.map(account=>{const label=node('label','fusion-export-account'),input=node('input');input.type='checkbox';input.checked=true;input.setAttribute('aria-label','导出 '+account.name);label.append(input,node('span','',account.name));list.append(label);return {uid:account.uid,input};});
   const selected=()=>choices.filter(item=>item.input.checked).map(item=>item.uid);
-  const refresh=()=>{const n=selected().length;all.checked=n>0&&n===choices.length;all.indeterminate=n>0&&n<choices.length;count.textContent=`已选择 ${n} / ${choices.length} 个账号`;};
-  all.onchange=()=>{for(const item of choices)item.input.checked=all.checked;refresh();};for(const item of choices)item.input.onchange=refresh;refresh();
+  const emptyMessage='请至少选择一个账号。';
   if(!accounts.length)list.append(node('p','xc-poc-note','暂无账号，将仅导出软件通用设置。'));
-  return window.FusionDialogs.open({title:'选择导出账号',message:'默认选择全部账号。仅导出所选账号的配置与排序，软件通用设置一并保留。',content,buttons:['取消导出',accounts.length?'导出所选账号':'导出通用设置'],defaultId:1,cancelId:0,onAction:index=>{if(index===1&&accounts.length&&!selected().length)throw Error('请至少选择一个账号。');}}).result.then(result=>result.response===1?selected():null);
+  const dialog=window.FusionDialogs.open({title:'选择导出账号',message:'默认选择全部账号。仅导出所选账号的配置与排序，软件通用设置一并保留。',content,buttons:['取消导出',accounts.length?'导出所选账号':'导出通用设置'],defaultId:1,cancelId:0,onAction:index=>{if(index===1&&accounts.length&&!selected().length)throw Error(emptyMessage);}});
+  const refresh=()=>{
+   const n=selected().length;
+   all.checked=n>0&&n===choices.length;all.indeterminate=n>0&&n<choices.length;
+   count.textContent=`已选择 ${n} / ${choices.length} 个账号`;
+   if(n)dialog.clearError(emptyMessage);
+  };
+  all.onchange=()=>{for(const item of choices)item.input.checked=all.checked;refresh();};
+  for(const item of choices)item.input.onchange=refresh;
+  refresh();
+  return dialog.result.then(result=>result.response===1?selected():null);
  }
  let exportPending=false;
  async function exportData(){
@@ -274,7 +390,7 @@
  }
  let toastTimer=null;
  function notify(text,{role='status',closeLabel='关闭'}={}){clearTimeout(toastTimer);const previous=document.querySelector('.fusion-message');previous?.remove();const box=node('section','fusion-message'),countdown=node('span','fusion-message-countdown');box.setAttribute('role',role);countdown.setAttribute('aria-hidden','true');box.append(node('span','fusion-message-text',text),button(closeLabel,()=>{clearTimeout(toastTimer);box.remove();}),countdown);document.body.append(box);toastTimer=setTimeout(()=>box.remove(),5000);}
- window.FusionWorkspace={initialize,mountDashboard,notify,notifyError,exportData,importData,state,start,stop,restart,openHtml,isStarActive,closeAccount,flushCredentials,syncCredentialsFromStar,savePreferences,flushPreferences,setPlayback,loginProfile,canStartStar};
+ window.FusionWorkspace={initialize,mountDashboard,notify,notifyError,exportData,importData,state,start,stop,restart,openHtml,isStarActive,closeAccount,flushCredentials,syncCredentialsFromStar,savePreferences,flushPreferences,setPlayback,loginProfile,canStartStar,trackBrowserRestart};
  const fileDrag=event=>Array.from(event.dataTransfer?.types||[]).includes('Files');
  const dropHint=node('div','fusion-import-drop-hint','松开鼠标，导入 .ocsdata 配置');dropHint.hidden=true;document.body.append(dropHint);
  const hideDrop=()=>{dropHint.hidden=true;};

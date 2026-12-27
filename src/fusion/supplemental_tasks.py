@@ -1,4 +1,4 @@
-"""Course discussions and standard vote questionnaires.
+"""Course discussions, questionnaires and embedded course resources.
 
 Uses the platform's ordinary topic/form endpoints and the existing ordered search
 gateway. Missing/unsupported prompts and misses remain manual; a reply/HTTP success
@@ -16,6 +16,7 @@ from manual_materials import reason as manual_material_reason
 MISS='所有搜题方式均未找到可用答案，请本人填写'
 TYPES={'insertbbs':'discussion','inserttopic':'discussion','discussion':'discussion',
        'insertvote':'survey','vote':'survey','questionnaire':'survey','survey':'survey'}
+RESOURCES={'insertimage':'image','downloadfile':'attachment'}
 DEFAULTS_KEY='_fusion_supplemental_defaults'
 
 def text(value):
@@ -214,6 +215,21 @@ class Executor:
         if response.get('status') is not True:return self.manual(task,'问卷已提交，但平台未确认任务完成')
         return self.finish(task,runner,'问卷已提交')
 
+class ResourceExecutor:
+    """Keep explicitly required resources unfinished until the platform confirms them."""
+    def execute(self,task,runner):
+        from core.scheduler import TaskResult
+        if not runner.wait_if_paused():
+            return TaskResult(success=False,finished=False,cancelled=True,message='任务已停止')
+        if task.extra.get('isPassed') is True:
+            task.extra['completion_verified']=True
+            return TaskResult(success=True,finished=True,message='平台已确认资料任务完成')
+        label='图片' if task.task_type=='image' else '附件'
+        task.extra.update(manual_required=True,completion_verified=False,
+                          manual_reason=label+'设有任务要求，请在课程页面中查看并完成')
+        return TaskResult(success=True,finished=False,message='待人工处理：'+task.extra['manual_reason'])
+
+
 def install(store):
     from core import taskpoint,pipeline
     if getattr(taskpoint,'_fusion_supplemental_tasks',False):return
@@ -224,13 +240,27 @@ def install(store):
         if isinstance(data,dict):
             prepared=dict(data,attachments=[])
             for attachment in data.get('attachments',[]):
-                kind=TYPES.get((attachment.get('property') or {}).get('module'))
+                module=str((attachment.get('property') or {}).get('module') or '').lower()
+                kind=TYPES.get(module)
                 # Give the upstream parser a recognized base type so it does not
                 # emit a false "unsupported" warning before our executor runs.
-                prepared['attachments'].append(dict(attachment,type='discussion' if kind=='discussion' else 'workid') if kind else attachment)
+                base='document' if module in RESOURCES else 'discussion' if kind=='discussion' else 'workid' if kind else None
+                prepared['attachments'].append(dict(attachment,type=base) if base else attachment)
         rows=original_points(prepared,*args,**kwargs)
         for task in rows:
-            extra=task.extra or {};prop=extra.get('property') or {};kind=TYPES.get(prop.get('module')) or TYPES.get(task.task_type)
+            extra=task.extra or {};prop=extra.get('property') or {};module=str(prop.get('module') or '').lower()
+            if module in RESOURCES:
+                kind=RESOURCES[module]
+                # A _jobid/objectid is also present on ordinary illustrations.
+                # Retain every row/position: native persisted progress uses list indices.
+                required=extra.get('is_job') is True or type(extra.get('isPassed')) is bool
+                task.task_type=kind if required else kind+'_resource'
+                task.finished=extra.get('isPassed') is True if required else True
+                task.extra={**extra,'completion_verified':extra.get('isPassed') is True}
+                if not prop.get('name') and not prop.get('title'):
+                    task.name=('图片资料' if kind=='image' else '下载附件')+' '+str(task.index+1)
+                continue
+            kind=TYPES.get(module) or TYPES.get(task.task_type)
             if not kind:continue
             task.task_type=kind
             defaults=data.get('defaults',{}) if isinstance(data,dict) else {}
@@ -241,6 +271,7 @@ def install(store):
     @wraps(original_factory)
     def factory(session,*args,**kwargs):
         result=original_factory(session,*args,**kwargs);executor=Executor(session,store,kwargs.get('host','https://mooc1-api.chaoxing.com'),kwargs.get('timeout',20))
-        result.update(discussion=executor,survey=executor)
+        resource=ResourceExecutor()
+        result.update(discussion=executor,survey=executor,image=resource,attachment=resource)
         return result
     pipeline.default_executors=factory;taskpoint._fusion_supplemental_tasks=True

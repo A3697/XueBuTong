@@ -29,6 +29,43 @@ const local=require(path.join(source,'local-userscripts.js'));
   else {alarm();assert.match((await observed).error,/超时/)}
   assert(cleared);assert.equal(page.listenerCount('load'),0);assert.equal(page.listenerCount('close'),0);
  }
+ // Run only the read-only entry probe. A blank page must time out without
+ // retries, form submissions, or a URL containing private query parameters.
+ const probeText=text.slice(text.indexOf('function isNotLogin('));
+ const probe=vm.runInNewContext(helper+probeText+'\nisNotLogin',{URL});
+ const entry='https://passport2.chaoxing.com/login';
+ for(const [address,expected] of [
+  [entry,true],['https://i.chaoxing.com/base',false],['https://i.chaoxing.com/space/index?from=portal',false],
+  ['https://passport2.chaoxing.com.example.invalid/login',null],['https://example.invalid/base?next='+entry,null],
+  ['http://passport2.chaoxing.com/login',null],['https://user@passport2.chaoxing.com/login',null],
+  ['https://i.chaoxing.com/other?return=/base',null]
+ ]){
+  let loads=0,waits=0;
+  const result=probe({
+   async goto(_,opts){assert.equal(++loads,1);assert.equal(opts.waitUntil,'domcontentloaded');assert.equal(opts.timeout,20000);},
+   async waitForFunction(check,arg,opts){
+    assert.equal(++waits,1);assert.equal(opts.timeout,10000);assert.equal(opts.polling,100);
+    const ready=(pathname,match)=>vm.runInNewContext('('+check.toString()+')()',{location:{pathname},document:{querySelector:()=>match}});
+    assert.equal(ready('/',null),false);assert.equal(ready('/login',{}),true);assert.equal(ready('/base',null),true);
+   },
+   url:()=>address
+  });
+  if(expected===null)await assert.rejects(result,/地址未确认/);
+  else assert.equal(await result,expected);
+  assert.equal(loads,1);assert.equal(waits,1);
+ }
+ for(const phase of ['navigate','page','closed']){
+  let loads=0,waits=0;
+  const timeout=Object.assign(new Error('Timeout 10000ms exceeded. fixture-private'),{name:'TimeoutError'});
+  const probeResult=probe({
+   async goto(){loads++;if(phase==='navigate')throw timeout;},
+   async waitForFunction(){waits++;throw phase==='closed'?Error('fixture-closed'):timeout;}
+  });
+  await assert.rejects(probeResult,err=>!err.message.includes('fixture-private')&&err.message.includes(phase==='navigate'?'打开超星入口超时':phase==='closed'?'fixture-closed':'等待超星登录页面就绪超时'));
+  assert.equal(loads,1);assert.equal(waits,phase==='navigate'?0:1);
+ }
+ console.log('PASS: Chaoxing login page readiness, trusted addresses, timeout stages and no repeated navigation');
+
  console.log('PASS: local script delivery, token isolation, path rejection; login deadline, success, close and listener cleanup');
 }finally{if(!path.resolve(directory).startsWith(path.resolve(__dirname)+path.sep))throw Error('Invalid temporary scope');fs.rmSync(directory,{recursive:true,force:true});}
 })().catch(e=>{console.error(e);process.exitCode=1});

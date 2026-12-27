@@ -23,7 +23,6 @@ const path_1 = __importDefault(require("path"));
 const os_1 = __importDefault(require("os"));
 const crypto_1 = __importDefault(require("crypto"));
 const common_1 = require("@ocs-desktop/common");
-const systeminformation_1 = __importDefault(require("systeminformation"));
 const store_1 = require("../store");
 const index_1 = require("../utils/index");
 const promises_1 = require("fs/promises");
@@ -90,7 +89,8 @@ let win;
 /** 需远程共享的方法 */
 const methods = {
     autoLaunch: auto_launch_1.autoLaunch,
-    get: (url, config) => axios_1.default.get(url, config).then((res) => res.data),
+    get: (url, config) => require('../greasyfork-api').getScriptData(axios_1.default, url, config,
+        message => (0, logger_1.Logger)('script-search').warn(message)),
     post: (url, config) => axios_1.default.post(url, config).then((res) => res.data),
     download: (channel, url, dest) => {
         /** 下载文件 */
@@ -104,7 +104,7 @@ const methods = {
     getValidBrowsers: common_1.getValidBrowsers,
     getBrowserMajorVersion: browser_1.getBrowserMajorVersion,
     getExtensionPaths: browser_1.getExtensionPaths,
-    systemProcesses: () => systeminformation_1.default.processes(),
+    systemProcesses: () => require('systeminformation').processes(),
     exportExcel: index_1.exportExcel,
     statisticFolderSize: statisticFolderSize,
     getPlatform: () => process.platform,

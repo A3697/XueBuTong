@@ -5,6 +5,43 @@ const token='ab'.repeat(32),login=id=>({schema:1,storage:{college_ai_userInfo:JS
 function browserModule(){const module={exports:{}};const auth={...Auth,read:async context=>structuredClone(context.snapshot),apply:async(context,value)=>{context.applied++;context.snapshot=structuredClone(value);}};vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../src/fusion/soutijiang-browser.cjs'),'utf8'),{module,exports:module.exports,require:name=>name==='./soutijiang-auth.cjs'?auth:name==='./soutijiang-browser-quota.cjs'?require('../src/fusion/soutijiang-browser-quota.cjs'):require(name),Buffer,setTimeout,clearTimeout});return module.exports;}
 async function serverFor(t,handler){const requests=[],server=http.createServer((req,res)=>{let parts=[];req.on('data',part=>parts.push(part));req.on('end',()=>{const data=JSON.parse(Buffer.concat(parts));requests.push({data,headers:req.headers,path:req.url});Promise.resolve(handler(data,res,requests.length)).catch(()=>{res.statusCode=500;res.end();});});});await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));t.after(()=>new Promise(resolve=>server.close(resolve)));return {requests,port:server.address().port};}
 function respond(res,value){res.setHeader('Content-Type','application/json');res.end(JSON.stringify(value));}
+const {installResume}=require('../src/fusion/soutijiang-homework.cjs');
+function exercise(t){
+ const calls=[],out=[],listeners=new Set(),timer=new Map();
+ const task={workStatus:{value:'stop'},BrushExamStatus:{stop:'stop'},questionCount:{value:25}};
+ const runtime={id:'test',onMessage:{addListener:f=>listeners.add(f),removeListener:f=>listeners.delete(f)},sendMessage:(message,cb)=>calls.push({message,cb})};
+ const install=vm.runInNewContext('('+installResume.toString()+')',{setTimeout:f=>{timer.set(f,true);return f;},clearTimeout:f=>timer.delete(f)});
+ install(runtime,()=>task);
+ const message={messageType:'SolveExercise',data:{_msgType:48,index:15,questionFrom:'cxExam'}};
+ const signal=(value=true,sender={id:'test'})=>{for(const f of [...listeners])f({messageType:'getUserInfoByTab',data:{uid:2},xbtResumeSolve:value},sender);};
+ const start=(m=message)=>runtime.sendMessage(m,result=>out.push(result));
+ const limit={errNo:4002,result:{index:15}};
+ t.after(()=>{assert.equal(listeners.size,0);assert.equal(timer.size,0);});
+ return {task,calls,out,start,message,signal,limit,expire:()=>{for(const f of timer.keys())f();}};
+}
+for(const order of ['login-first','limit-first'])test('same pending question resumes exactly once: '+order,t=>{
+ const x=exercise(t);x.start();
+ if(order==='login-first')x.signal();
+ x.calls[0].cb(x.limit);assert.equal(x.out.length,0);
+ x.signal();x.signal();assert.equal(x.calls.length,2);assert.equal(x.calls[1].message,x.message);
+ const result=order==='login-first'?x.limit:{errNo:0,result:{index:15}};
+ x.calls[1].cb(result);assert.deepEqual(x.out,[result]);x.signal();assert.equal(x.calls.length,2);
+});
+test('no new login, manual switch or untrusted tab retains the original limit',t=>{
+ const x=exercise(t);x.start();x.calls[0].cb(x.limit);x.signal(false);x.signal(true,{id:'test',tab:{}});x.signal(true,{id:'other'});
+ assert.equal(x.calls.length,1);x.expire();x.signal();assert.deepEqual(x.out,[x.limit]);assert.equal(x.calls.length,1);
+});
+test('a user pause during quota handling cancels the retry',t=>{
+ const x=exercise(t);x.start();x.calls[0].cb(x.limit);x.task.workStatus.value='continue';x.signal();
+ assert.deepEqual(x.out,[x.limit]);assert.equal(x.calls.length,1);
+});
+test('unrelated exercise, other errors and other question indices are passed through',t=>{
+ const x=exercise(t);
+ for(const [message,result] of [[{...x.message,data:{...x.message.data,_msgType:49}},x.limit],[x.message,{errNo:500}],[x.message,{errNo:4002,result:{index:3}}]]){
+  x.start(message);x.signal();x.calls.at(-1).cb(result);assert.equal(x.out.at(-1),result);
+ }
+ assert.equal(x.calls.length,3);
+});
 test('a browser official quota response triggers one exchange and updates shared authentication',async t=>{
  let rotated=false,revision=0;const server=await serverFor(t,(data,res)=>{if(data.action==='quota'){rotated=true;return respond(res,{rotated:true,message:'switched'});}respond(res,{revision:++revision,snapshot:rotated?login('two'):null});});
  const context=new EventEmitter();context.snapshot=login('one');context.applied=0;const notices=[];const client=await browserModule().attach(context,{port:server.port,token,onError:message=>notices.push(message)});
@@ -49,6 +86,20 @@ test('transport truncation and access denial are explicit sync failures',async t
 
 test('login version ignores display metadata and device expiry but detects credentials and logout',()=>{
  const first=login('one'),other=structuredClone(first);other.storage.college_ai_isVp='true';other.storage.college_ai_pcuid='device';other.cookies.push({name:'pcuid',value:'device',domain:'daxuesoutijiang.com',path:'/',expirationDate:2000000000});assert.equal(Auth.loginDigest(first),Auth.loginDigest(other));other.storage.college_ai_dxuss='"new-token"';assert.notEqual(Auth.loginDigest(first),Auth.loginDigest(other));assert.notEqual(Auth.loginDigest(first),Auth.loginDigest({schema:1,storage:{},cookies:[]}));
+});
+
+test('membership refresh preserves an in-flight answer session; changing login clears it',async()=>{
+ const removed=[],tabs=[];
+ let storage={...login('one').storage,college_ai_pcuid:'device',college_ai_sessionId:'active-chat',college_ai_operateType:'answer'};
+ const chrome={runtime:{lastError:null},storage:{local:{async get(keys){return Object.fromEntries(keys.filter(k=>Object.hasOwn(storage,k)).map(k=>[k,storage[k]]));},async remove(keys){removed.push(...keys);for(const key of keys)delete storage[key];},async set(value){Object.assign(storage,value);}}},tabs:{async query(){return [{id:1}]},sendMessage(id,message){tabs.push(message);}}};
+ const context={serviceWorkers:()=>[{url:()=> 'chrome-extension://'+Auth.EXTENSION_ID+'/',evaluate:async(fn,arg)=>vm.runInNewContext('('+fn.toString()+')(arg)',{chrome,arg})}],cookies:async()=>[{name:'pcuid',value:'device',domain:'.daxuesoutijiang.com',path:'/',sameSite:'None'}],clearCookies:async()=>{},addCookies:async()=>{}};
+ const current=await Auth.read(context),metadata=structuredClone(current);metadata.storage.college_ai_isVp='true';
+ await Auth.apply(context,metadata,{current});assert.equal(storage.college_ai_sessionId,'active-chat');assert.equal(storage.college_ai_operateType,'answer');
+ await Auth.apply(context,login('two'),{current:metadata,resumeSolve:true});assert.equal(storage.college_ai_sessionId,undefined);assert.equal(storage.college_ai_operateType,undefined);assert.equal(Auth.user({storage}).providerUid,'two');
+ assert(!removed.includes('college_ai_userInfo'));assert.equal(storage.college_ai_isVp,undefined);
+ assert.deepEqual(tabs.map(x=>x.xbtResumeSolve),[undefined,true]);
+ await Auth.apply(context,{schema:1,storage:{},cookies:[]},{current:login('two'),resumeSolve:true});
+ assert(removed.includes('college_ai_userInfo'));assert.equal(storage.college_ai_pcuid,'device');assert.equal(tabs.at(-1).xbtResumeSolve,undefined);
 });
 
 test('the actual application cleanup includes owners having only parked login windows exactly once',async()=>{

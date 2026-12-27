@@ -1,9 +1,9 @@
 {
   "source": "https://cdn.ocsjs.com/ocs.user.js",
-  "sha256": "24085b2e358d9e0a56358e35f50b36f779f5cc73f755e79d61e112d6ccb33894",
+  "sha256": "36e2a57a45d1a2f4f784e1929d8f1ef12f803c03377aa7ba439bb0fba0fc3a5b",
   "metadata": {
     "name": "OCS 网课助手",
-    "version": "5.8.0",
+    "version": "5.10.7",
     "description": "OCS(online-course-script) 网课助手，官网 https://docs.ocsjs.com ，专注于帮助大学生从网课中释放出来 让自己的时间把握在自己的手中，拥有人性化的操作页面，流畅的步骤提示，支持  【超星学习通】 【知到智慧树】 【职教云】 【智慧职教】 【中国大学MOOC】 【雨课堂】 等网课的学习，作业。具体的功能请查看脚本悬浮窗中的教程页面。",
     "license": "MIT",
     "authors": [
@@ -13,8 +13,8 @@
       }
     ]
   },
-  "upstreamVersion": "5.8.0",
+  "upstreamVersion": "5.10.7",
   "upstreamSource": "https://cdn.ocsjs.com/ocs.user.js",
-  "upstreamSha256": "d43e421732201e84ccbb06ffe625bde1118afcd9fbeee08506790e42a888d774",
-  "fusionRevision": "2.6.2-search-context-1205-r19"
+  "upstreamSha256": "9b85b342367b9778d9359fa0855be5eb470d3106b52bfdb0783bbef1dfaec918",
+  "fusionRevision": "2.6.3-ocs-5107-1219-r15"
 }

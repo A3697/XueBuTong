@@ -13,12 +13,26 @@ function fixture({running=false,active=-1}={}){
     api:async(method,url,body)=>{if(url==='/api/run')return S.run;posts.push({method,url,body});if(fail)throw Error('Synthetic failure');const from=Number(url.split('/')[3]);server.splice(from+body.offset,0,...server.splice(from,1));},
     refreshQueue:async()=>{beforeRead?.();context.acceptQueue(server.slice());return true;},
   });
-  vm.runInContext('let queueEpoch=0;'+section('function acceptQueue(','function taskStatus(')+section('async function queueMove(','const queueReloads =')+'\nbindQueueDrag();globalThis.dragState=()=>queueDrag;',context);
+  vm.runInContext(section('let queueEpoch=0,queueRequest=0;', 'function taskStatus(')+section('async function queueMove(','const queueReloads =')+'\nbindQueueDrag();globalThis.dragState=()=>queueDrag;',context);
   const event=(row,x,y,extra={})=>({target:row,clientX:x,clientY:y,pointerId:7,button:0,preventDefault(){this.prevented=true;},...extra});
   const fire=(type,row=rows[0],x=20,y=20,extra={})=>{const e=event(row,x,y,extra);handlers[type](e);return e;};
   return {S,box,rows,posts,notices,context,frames,fire,setFailure:()=>fail=true,setBeforeRead:fn=>beforeRead=fn,getServer:()=>server.map(x=>x.key),setServer:value=>server=value,flushFrames:()=>{const batch=[...frames.values()];frames.clear();batch.forEach(fn=>fn());}};
 }
 const settled=()=>new Promise(resolve=>setImmediate(resolve));
+test('queue moves preserve chapter history by identity, removal clears it',async()=>{
+  const f=fixture(), pos=f.context.chapterPosition('2','83');
+  pos.retired.add(0);
+  f.S.taskPosition=pos;
+  await f.context.queueMove(2,2);
+  assert.equal(f.S.taskIndex,4);
+  assert.equal(f.context.chapterPosition('2','83'),pos);
+  assert.equal(f.S.taskPosition,pos);
+  f.context.acceptQueue(f.S.queue.filter(item=>item.key!=='2'));
+  assert.equal(f.S.taskPosition,null);
+  assert.equal(f.S.chapterHistory.size,0);
+  f.context.acceptQueue([...f.S.queue,{key:'2',status:'ready'}]);
+  assert.equal(f.context.chapterPosition('2','83').retired.size,0);
+});
 test('drag across multiple cards, preserve selected identity, persist one move',async()=>{
   const f=fixture();f.fire('pointerdown');f.fire('pointermove',f.rows[3],20,235);f.fire('pointerup',f.rows[3],20,235);await settled();
   assert.deepEqual(f.getServer(),['1','2','3','0','4','5','6','7']);assert.equal(f.S.queue[f.S.taskIndex].key,'2');assert.equal(f.posts.length,1);assert.equal(f.posts[0].body.offset,3);

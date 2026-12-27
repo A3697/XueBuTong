@@ -16,6 +16,7 @@ import threading
 import time
 import types
 import unittest
+from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
 
 SOURCE = Path(os.environ.get('XBT_SOURCE_ROOT', Path(__file__).resolve().parents[1]))
@@ -303,6 +304,119 @@ class RecoveryContract(unittest.TestCase):
         self.assertTrue(self.engine._stop_requested)
         self.assertEqual(self.ocr_prepare, 0)
         self.assertEqual(catalog._state(self.transport)['blocked'], 0)
+    def test_explicit_stop_does_not_warn_about_account_or_load_failure(self):
+        for mode, stage in [('homework', 'entry'), ('both', 'entry'), ('homework', 'image-epoch')]:
+            with self.subTest(mode=mode, stage=stage):
+                self.item.mode, self.item.status = mode, 'ready'
+                self.engine._stop_requested = False
+                self.cancel = stage
+                with patch.object(logging.Logger, 'warning', autospec=True) as warning:
+                    if mode == 'both':
+                        self.engine._load_homework_into(self.item)
+                        self.assertEqual(self.item.status, 'ready')
+                    else:
+                        self.failure()
+                self.assertTrue(self.item._fusion_homework_stopped)
+                self.assertFalse(self.item.error)
+                self.assertNotIn('作业列表加载失败', str(warning.call_args_list))
+                self.assertNotIn('请确认账号状态', str(warning.call_args_list))
+        self.assertEqual(self.submits, 0)
+
+    def test_late_timeout_obeys_stop_without_hiding_current_or_session_errors(self):
+        self.challenge_at = ''
+        for mode in ('homework', 'both'):
+            for action in ('stop', 'epoch', 'session', 'current'):
+                with self.subTest(mode=mode, action=action):
+                    self.item.mode, self.item.status, self.item.error = mode, 'ready', ''
+                    self.engine.session = self.transport
+                    self.engine._stop_requested = False
+
+                    def timeout(*args, **kwargs):
+                        if action in ('stop', 'epoch'):
+                            self.engine.stop()
+                        if action == 'epoch':
+                            self.engine._stop_requested = False
+                        if action == 'session':
+                            self.engine.session = requests.Session()
+                        raise requests.ReadTimeout('late synthetic timeout')
+
+                    with patch.object(self.transport, 'request', side_effect=timeout), \
+                            patch.object(logging.Logger, 'warning', autospec=True) as warning:
+                        if mode == 'both':
+                            self.engine._load_homework_into(self.item)
+                            self.assertEqual(self.item.status, 'ready')
+                        else:
+                            self.failure()
+                    stopped = action in ('stop', 'epoch')
+                    self.assertEqual(self.item._fusion_homework_stopped, stopped)
+                    self.assertEqual('作业列表加载失败' in str(warning.call_args_list), not stopped)
+                    if stopped:
+                        self.assertFalse(self.item.error)
+        self.assertEqual(self.submits, 0)
+
+    def test_replaced_read_cannot_overwrite_newer_homework_result(self):
+        self.challenge_at = ''
+        for mode in ('homework', 'both'):
+            for timeout in (True, False):
+                with self.subTest(mode=mode, timeout=timeout):
+                    self.item.mode, self.item.status, self.item.error = mode, 'ready', ''
+                    self.engine.session = self.transport
+                    self.engine._stop_requested = False
+                    started, release = threading.Event(), threading.Event()
+                    errors = []
+
+                    def slow_entry(method, url, **kwargs):
+                        started.set()
+                        if not release.wait(5):
+                            raise AssertionError('Old read was not released')
+                        if timeout:
+                            raise requests.ReadTimeout('late synthetic timeout')
+                        return response(url, '<input id="workEnc" value="old">')
+
+                    def read():
+                        try:
+                            if mode == 'both':
+                                self.engine._load_homework_into(self.item)
+                            else:
+                                self.load()
+                        except BaseException as error:
+                            errors.append(error)
+
+                    with patch.object(self.transport, 'request', side_effect=slow_entry), \
+                            patch.object(logging.Logger, 'warning', autospec=True) as warning:
+                        worker = threading.Thread(target=read)
+                        worker.start()
+                        try:
+                            self.assertTrue(started.wait(3))
+                            self.engine.stop()
+                            self.engine._stop_requested = False
+                            self.engine.session = Transport(self)
+                            read()
+                            count = len(self.events)
+                            self.assertTrue(self.item._fusion_homework_loaded)
+                        finally:
+                            release.set()
+                            worker.join(5)
+                    self.assertFalse(worker.is_alive())
+                    self.assertEqual(errors, [])
+                    self.assertEqual(len(self.events), count)
+                    self.assertEqual(self.item.status, 'ready')
+                    self.assertFalse(self.item._fusion_homework_stopped)
+                    self.assertFalse(self.item.error)
+                    rows = self.item.tasks if mode == 'homework' else self.item.homeworks
+                    self.assertEqual([r.extra['work_id'] for r in rows], ['2', '3', '4'])
+                    self.assertNotIn('作业列表加载失败', str(warning.call_args_list))
+
+
+    def test_real_load_failure_is_still_reported(self):
+        self.challenge_at = ''
+        self.timeout = True
+        with patch.object(logging.Logger, 'warning', autospec=True) as warning:
+            self.failure()
+        self.assertFalse(self.item._fusion_homework_stopped)
+        self.assertIn('作业列表加载失败', str(warning.call_args_list))
+        self.assertIn('synthetic timeout', str(warning.call_args_list))
+
     def test_changed_session_stops_old_loader_before_ocr(self):
         self.cancel = 'session'
         self.failure()

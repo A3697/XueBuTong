@@ -11,6 +11,22 @@ const Config=require(fs.existsSync(sourceConfig)?sourceConfig:path.resolve(__dir
 const {PlaywrightScript}=require('./script');
 const {ICourseLoginScript}=require('./automation/wk/icourse');
 exports.normalizeScript=Config.normalize;
+// Missing credentials are a supported manual sign-in mode. Use the same
+// per-platform entry points as automatic sign-in, retaining the browser session.
+const signInPages={
+ chaoxing:'http://i.chaoxing.com/',
+ zhihuishu:'https://onlineweb.zhihuishu.com/onlinestuh5',
+ icve:'https://sso.icve.com.cn/sso/auth?mode=simple&source=2&redirect=https://mooc.icve.com.cn/cms/',
+ zjy:'https://zjy2.icve.com.cn/study/index',
+ icourse:'https://www.icourse163.org/'
+};
+exports.manualLoginTarget=script=>{
+ const spec=Config.loginSpec(script);
+ if(!spec)return null;
+ const fields=[spec.username,'password',spec.unit].filter(Boolean);
+ if(fields.every(key=>String(Config.value(script,key)??'').trim()))return null;
+ return {url:signInPages[spec.platform],institution:spec.kind==='cx-unit'};
+};
 exports.scripts=Config.catalog.map(schema=>new PlaywrightScript(JSON.parse(JSON.stringify(schema.configs)),{
  name:schema.name,
  async run(page,configs,options){

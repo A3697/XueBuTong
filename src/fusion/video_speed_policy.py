@@ -11,6 +11,8 @@ import json
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from media_progress import _job_id, _object_id
+
 SOURCE = 'chaoxing-player-2026-1125'
 POLICY_KEY = '_fusion_video_permission'
 CARD_KEY = '_fusion_video_frames'
@@ -115,10 +117,11 @@ def _metadata(data, point):
     defaults = defaults if default_known else {}
     prop_known = isinstance(prop, dict)
     prop = prop if prop_known else {}
-    object_id = _identity(prop.get('objectid'))
-    job_id = _identity(extra.get('job_id'))
+    # Use the same conflict checks as the checkpoint and executor.
+    object_id = _object_id(extra)
+    job_id = _job_id(extra)
     captured = data.get(CARD_KEY)
-    frame_value, valid, matched = 'missing', bool(prop_known and object_id), None
+    frame_value, valid, matched = 'missing', bool(prop_known and object_id and job_id), None
     if captured is not None:
         if not isinstance(captured, dict) or captured.get('source') != SOURCE or captured.get('valid') is not True:
             valid = False
@@ -129,7 +132,12 @@ def _metadata(data, point):
             else:
                 matches = [row for row in rows if isinstance(row, dict)
                            and row.get('objectid') == object_id and row.get('jobid') == job_id]
-                if len(matches) > 1:
+                # The school can explicitly permit a video even without an
+                # iframe. A partial or ambiguous frame match is not evidence.
+                if len(matches) > 1 or (not matches and any(
+                        isinstance(row, dict) and (row.get('objectid') == object_id or row.get('jobid') == job_id)
+                        for row in rows)):
+                    valid = False
                     frame_value = 'conflict'
                 elif matches:
                     matched = matches[0]
@@ -137,6 +145,7 @@ def _metadata(data, point):
                     if frame_value not in (0, 1, 'missing', 'invalid'):
                         frame_value = 'invalid'
     result = {'source': SOURCE, 'valid': valid, 'defaults_known': default_known,
+            'object_id': object_id, 'job_id': job_id,
             'cFid': _institution(defaults.get('cFid')),
             'is_job': extra.get('is_job') if type(extra.get('is_job')) is bool else None,
             'schooldoublespeed': _flag(defaults['schooldoublespeed'], (0, 1, 2))
@@ -144,7 +153,7 @@ def _metadata(data, point):
             'property_doublespeed': _flag(prop['doublespeed']) if 'doublespeed' in prop else 'missing',
             'iframe_doublespeed': frame_value}
     attachments = [a for a in data.get('attachments', []) if isinstance(a, dict)
-                   and _identity(a.get('objectId') or (a.get('property') or {}).get('objectid')) == object_id
+                   and _object_id(a) == object_id
                    and _identity(a.get('jobid') or (a.get('property') or {}).get('jobid')) == job_id]
     audio = (matched and 'audio_player' in matched or
              len(attachments) == 1 and attachments[0].get('type') == 'audio' or
@@ -230,6 +239,12 @@ def permission(task):
     meta = extra.get(POLICY_KEY) if isinstance(extra, dict) else None
     if (not isinstance(meta, dict) or meta.get('source') != SOURCE or meta.get('valid') is not True
             or meta.get('defaults_known') is not True):
+        return 'unknown', 'metadata_unavailable'
+    # Never reuse permission captured for another job, or legacy metadata
+    # without an identity, even if the original task has since been updated.
+    if (not meta.get('object_id') or not meta.get('job_id')
+            or meta['object_id'] != _object_id(extra)
+            or meta['job_id'] != _job_id(extra)):
         return 'unknown', 'metadata_unavailable'
     if meta.get('media_kind') == 'audio':
         return _audio_permission(meta)

@@ -17,7 +17,7 @@ const server=http.createServer(async(req,res)=>{
  const name=u.pathname==='/'?'index.html':u.pathname.slice(1),file=path.resolve(source,'src/star-panel',name);
  if(!file.startsWith(path.resolve(source,'src/star-panel')+path.sep)||!fs.existsSync(file)){res.writeHead(404).end();return;}
  res.setHeader('Content-Type',name.endsWith('.js')?'text/javascript; charset=utf-8':name.endsWith('.css')?'text/css':'text/html; charset=utf-8');
- let body=fs.readFileSync(file);if(name==='app.js')body=body.toString()+'\nglobalThis.__qa={S,renderCourses,renderSession,refreshQueue,toggleCourseQueue};';res.end(body);
+ let body=fs.readFileSync(file);if(name==='app.js')body=body.toString()+'\nglobalThis.__qa={S,renderCourses,renderSession,refreshQueue,toggleCourseQueue,queueRemove};';res.end(body);
 });
 (async()=>{let browser;try{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));browser=await chromium.launch({executablePath:path.join(runtime,'ocs-lab/resources/bin/chrome/chrome/chrome.exe'),headless:true});const page=await browser.newPage({viewport:{width:1500,height:1000}});page.on('pageerror',e=>result.errors.push(e.message));await page.addInitScript(()=>window.WebSocket=class{close(){}});await page.goto('http://127.0.0.1:'+server.address().port+'/#t=fixture');await page.waitForFunction(()=>!!window.__qa);
@@ -25,5 +25,15 @@ const server=http.createServer(async(req,res)=>{
  const button=page.locator('[data-cid="101"][data-clz="201"] .act-add'),other=page.locator('[data-cid="101"][data-clz="202"] .act-add');await button.click();await page.evaluate(()=>{__qa.toggleCourseQueue('101','201');__qa.toggleCourseQueue('101','201');});await page.waitForFunction(()=>document.querySelector('[data-clz="201"] .act-add').textContent==='移除');assert.equal(posts,1);assert.equal(deletes,0);assert(await button.isDisabled());assert.equal(await other.textContent(),'加入队列');assert.equal(await button.evaluate(e=>getComputedStyle(e).color),'rgb(255, 255, 255)');result.checks.push('slow add and repeated press issue one request, red removal state, classes remain separate');
  await page.waitForFunction(()=>!document.querySelector('[data-clz="201"] .act-add').disabled);await button.click();await page.waitForFunction(()=>document.querySelector('[data-clz="201"] .act-add').textContent==='加入队列');assert.equal(deletes,1);result.checks.push('after cooldown removal restores add action');
  await page.waitForFunction(()=>!document.querySelector('[data-clz="201"] .act-add').disabled);failNext=true;await button.click();await page.waitForFunction(()=>!document.querySelector('[data-clz="201"] .act-add').disabled);assert.equal(await button.textContent(),'加入队列');assert.equal(queue.length,0);result.checks.push('failed add unlocks retry without false queued state');
- queue=[{course_id:'101',clazz_id:'202',name:'合成课程乙',status:'ready',todo_chapters:[]}];await page.evaluate(()=>__qa.refreshQueue());assert.equal(await other.textContent(),'移除');assert.equal(await button.textContent(),'加入队列');result.checks.push('external queue changes refresh corresponding course button');await page.screenshot({path:path.join(record,'course-queue-ui.png')});assert.deepEqual(result.errors,[]);result.passed=true;
+ queue=[{course_id:'101',clazz_id:'202',name:'合成课程乙',status:'ready',todo_chapters:[]}];await page.evaluate(()=>__qa.refreshQueue());assert.equal(await other.textContent(),'移除');assert.equal(await button.textContent(),'加入队列');result.checks.push('external queue changes refresh corresponding course button');await page.screenshot({path:path.join(record,'course-queue-ui.png')});
+ for(const method of ['queueRemove','toggleCourseQueue']){
+  queue=['111','222','333'].map((id,i)=>({course_id:id,clazz_id:'class'+i,name:'合成'+id,label:'合成'+id,status:'ready',mode:'task',task_count:1}));
+  const selected=await page.evaluate(async method=>{
+   await __qa.refreshQueue();Object.assign(__qa.S,{taskIndex:2,taskPinned:true});
+   if(method==='queueRemove')await __qa.queueRemove(0);else await __qa.toggleCourseQueue('111','class0');
+   return [__qa.S.taskIndex,__qa.S.queue[__qa.S.taskIndex]?.course_id];
+  },method);
+  assert.deepEqual(selected,[1,'333']);result.checks.push(method+' keeps selection after removing an earlier row');
+ }
+ assert.deepEqual(result.errors,[]);result.passed=true;
 }catch(e){result.error=e.stack;process.exitCode=1;}finally{await browser?.close();await new Promise(r=>server.close(r));fs.writeFileSync(path.join(record,'course-queue-ui.json'),JSON.stringify(result,null,2));console.log(JSON.stringify(result));}})();

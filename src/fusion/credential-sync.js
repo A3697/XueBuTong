@@ -10,11 +10,12 @@
   async function synchronize(item){
    let current=latest(item.uid);if(!alive||!current)return;
    if(!initialized.has(item.uid)){
-    const saved=await bridge.getSettings({uid:item.uid});
+    const saved=current.kind==='none'&&current.hasNativeSelection!==true
+     ?await bridge.getSettings({uid:item.uid,migrationOnly:true}):null;
     current=latest(item.uid);if(!alive||!current)return;
     // Migrate only old releases that had no native login selected at all.
     // Once nativeLoginConfigured is recorded, deleting a login stays deleted.
-    if(saved.nativeLoginConfigured!==true&&current.kind==='none'&&current.hasNativeSelection!==true&&saved.username&&saved.hasPassword&&saved.password){
+    if(saved&&saved.nativeLoginConfigured!==true&&current.kind==='none'&&current.hasNativeSelection!==true&&saved.username&&saved.hasPassword&&saved.password){
      const written=await writeNative({uid:item.uid,kind:'cx-phone',migrate:true,username:saved.username,password:saved.password,unit:''});
      current=latest(item.uid);if(!alive||!current)return;
      if(written===false||current.kind==='none'&&current.hasNativeSelection!==true)throw Error('旧版账号登录配置尚未迁移，请重新打开账号设置后重试。');
@@ -26,7 +27,7 @@
     const signature=stamp(current);signatures.set(item.uid,signature);
     try{
      const {uid,...login}=current;
-     const result=await bridge.syncNativeLogin({uid,login});
+     const result=await bridge.syncNativeLogin({uid,login,summaryOnly:true});
      if(!alive)return;
      const newest=latest(uid);
      if(!newest)return;

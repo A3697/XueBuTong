@@ -86,7 +86,14 @@ def verify_runtime():
     @lru_cache(maxsize=None)
     def parent_directory(parts):
         # Shared only within this full verification, never across launches.
-        return confined(runtime.joinpath(*parts), runtime)
+        if not parts:
+            return runtime
+        directory = parent_directory(parts[:-1]) / parts[-1]
+        info = directory.lstat()
+        if (not stat.S_ISDIR(info.st_mode)
+                or getattr(info, 'st_file_attributes', 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT):
+            raise ValueError('runtime directory is not a regular directory')
+        return directory
     def verify_entry(entry):
         relative = relative_path(entry['path'])
         path = parent_directory(relative.parts[:-1]) / relative.name
@@ -98,7 +105,7 @@ def verify_runtime():
             raise ValueError('runtime integrity mismatch')
     # Keep the complete path, length and SHA-256 checks on every start. A small
     # bounded pool overlaps disk access without a cache that could become stale.
-    with ThreadPoolExecutor(max_workers=4, thread_name_prefix='runtime-integrity') as pool:
+    with ThreadPoolExecutor(max_workers=8, thread_name_prefix='runtime-integrity') as pool:
         for _ in pool.map(verify_entry, manifest['files']):
             pass
     return runtime, manifest
@@ -148,6 +155,32 @@ def verify_host():
 
 @lru_cache(maxsize=1)
 def current_user_sid():
+    # Avoid starting a separate process on each desktop/backend launch.
+    # Query TokenUser for this process, the same identity used by whoami.
+    advapi = ctypes.WinDLL('advapi32', use_last_error=True)
+    kernel = ctypes.WinDLL('kernel32', use_last_error=True)
+    advapi.GetTokenInformation.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p,
+                                            wintypes.DWORD, ctypes.POINTER(wintypes.DWORD)]
+    advapi.GetTokenInformation.restype = wintypes.BOOL
+    advapi.ConvertSidToStringSidW.argtypes = [ctypes.c_void_p, ctypes.POINTER(wintypes.LPWSTR)]
+    advapi.ConvertSidToStringSidW.restype = wintypes.BOOL
+    kernel.LocalFree.argtypes = [ctypes.c_void_p]
+    kernel.LocalFree.restype = ctypes.c_void_p
+    size = wintypes.DWORD()
+    token = wintypes.HANDLE(-4)  # GetCurrentProcessToken pseudo-handle, Windows 8+
+    advapi.GetTokenInformation(token, 1, None, 0, ctypes.byref(size))
+    if 0 < size.value <= 65536:
+        user = ctypes.create_string_buffer(size.value)
+        if advapi.GetTokenInformation(token, 1, user, len(user), ctypes.byref(size)):
+            sid = ctypes.c_void_p.from_buffer(user)
+            text = wintypes.LPWSTR()
+            if advapi.ConvertSidToStringSidW(sid, ctypes.byref(text)):
+                try:
+                    if text.value and re.fullmatch(r'S-1-[0-9-]+', text.value):
+                        return text.value
+                finally:
+                    kernel.LocalFree(text)
+    # Retain the original fallback on systems without the pseudo-handle.
     system32 = Path(os.environ.get('SystemRoot', r'C:\Windows')) / 'System32'
     sid_result = subprocess.run([str(system32 / 'whoami.exe'), '/user', '/fo', 'csv', '/nh'],
                                 stdin=subprocess.DEVNULL, capture_output=True, check=True,
@@ -186,9 +219,36 @@ def private_acl(path):
         if not advapi32.GetSecurityDescriptorDacl(descriptor, ctypes.byref(present), ctypes.byref(dacl),
                                                  ctypes.byref(defaulted)) or not present.value:
             raise RuntimeError('private ACL extraction failed')
+        # Reapplying an identical inheritable DACL makes Windows revisit every
+        # browser-cache file. Check the live protected DACL, never a cached flag.
+        advapi32.GetNamedSecurityInfoW.argtypes = [wintypes.LPWSTR, ctypes.c_int, wintypes.DWORD,
+            ctypes.c_void_p, ctypes.c_void_p, ctypes.POINTER(ctypes.c_void_p),
+            ctypes.c_void_p, ctypes.POINTER(ctypes.c_void_p)]
+        advapi32.GetNamedSecurityInfoW.restype = wintypes.DWORD
+        advapi32.GetSecurityDescriptorControl.argtypes = [ctypes.c_void_p,
+            ctypes.POINTER(wintypes.WORD), ctypes.POINTER(wintypes.DWORD)]
+        advapi32.GetSecurityDescriptorControl.restype = wintypes.BOOL
+        current_descriptor, current_dacl = ctypes.c_void_p(), ctypes.c_void_p()
+        try:
+            status = advapi32.GetNamedSecurityInfoW(str(path), 1, 4, None, None,
+                ctypes.byref(current_dacl), None, ctypes.byref(current_descriptor))
+            control, revision = wintypes.WORD(), wintypes.DWORD()
+            if (not status and current_dacl and current_descriptor
+                    and advapi32.GetSecurityDescriptorControl(current_descriptor,
+                        ctypes.byref(control), ctypes.byref(revision)) and control.value & 0x1000):
+                def acl_bytes(pointer):
+                    size = int.from_bytes(ctypes.string_at(pointer.value + 2, 2), 'little')
+                    return ctypes.string_at(pointer, size) if 8 <= size <= 65535 else None
+                expected = acl_bytes(dacl)
+                if expected is not None and acl_bytes(current_dacl) == expected:
+                    return False
+        finally:
+            if current_descriptor:
+                kernel32.LocalFree(current_descriptor)
         # SE_FILE_OBJECT, DACL_SECURITY_INFORMATION | PROTECTED_DACL_SECURITY_INFORMATION.
         if advapi32.SetNamedSecurityInfoW(str(path), 1, 0x80000004, None, None, dacl, None):
             raise RuntimeError('private ACL assignment failed')
+        return True
     finally:
         kernel32.LocalFree(descriptor)
 
@@ -328,6 +388,10 @@ def launch(args):
                       base_dir=data, token_file=session_dir / 'startup-token.dpapi', port=args.port,
                       native=native)
     state.write('preparing')
+    # Preserve a private one-way reply pipe before redirecting application logs.
+    # No account data travels on it and it still works if the volume is full.
+    reply = os.dup(1)
+    managed_close = threading.Event()
     redirect_private_log(session_dir / 'backend-private.log')
     listener, engine, account_lock = None, None, None
     course_watcher, session_guard = None, None
@@ -392,9 +456,16 @@ def launch(args):
         port = listener.getsockname()[1]
         state.write('loading_backend', port=port)
 
+        def stopping():
+            try:
+                state.write('stopping')
+            except OSError:
+                # Local diagnostics cannot be a prerequisite for stopping writers.
+                pass
+
         def request_shutdown():
             stop.set()
-            state.write('stopping')
+            stopping()
             server = server_reference.get('server')
             if server is not None:
                 server.should_exit = True
@@ -403,6 +474,10 @@ def launch(args):
             try:
                 while not done.is_set():
                     line = sys.stdin.readline()
+                    if line.rstrip('\r\n') == 'stop-confirm':
+                        managed_close.set()
+                        request_shutdown()
+                        return
                     if not line or line.rstrip('\r\n') == 'stop':
                         request_shutdown()  # EOF also stops an orphaned controller child.
                         return
@@ -438,6 +513,9 @@ def launch(args):
         token = new_token()  # Original manager order: new_token before EventHub and AppEngine.
         hub = EventHub()
         engine = AppEngine(store=account_store, emit=hub.publish, base_dir=data)
+        from batch_courses import prepare as prepare_batch_courses
+        prepare_batch_courses(engine, getattr(args, 'catalog_only', False))
+        integration_state = None
         if not native:
             from integration_state import install as install_integration_state
             integration_state = install_integration_state(
@@ -475,6 +553,8 @@ def launch(args):
         install_log_stream(hub)
         application = create_app(web_dir=web_dir, hub=hub, engine=engine,
                                  token=token, on_shutdown_request=request_shutdown)
+        from batch_courses import install_routes as install_batch_courses
+        install_batch_courses(application, engine=engine, token=token, host=HOST, port=port, state=integration_state)
         # Install separate original-bank/AI search routes without replacing the app,
         # engine, original middleware, authentication, WebSockets, or lifespan.
         if not native:
@@ -520,7 +600,7 @@ def launch(args):
         def observe_started():
             while not done.wait(0.1):
                 if stop.is_set() or server.should_exit:
-                    state.write('stopping')
+                    stopping()
                     return
                 if getattr(server, 'started', False):
                     state.write('listening')
@@ -532,7 +612,7 @@ def launch(args):
         server.run(sockets=[listener])
         if not getattr(server, 'started', False) and not stop.is_set():
             raise RuntimeError('backend did not reach listening state')
-        state.write('stopping')
+        stopping()
     except BaseException:
         traceback.print_exc(file=sys.stderr)  # Private ACL-protected log only.
         state.write('failed', error='inspect_private_backend_log')
@@ -540,19 +620,55 @@ def launch(args):
     finally:
         done.set()
         cleanup_ok = True
+        engine_stopped = engine is None
+        watch_stopped = course_watcher is None
+        state_saved = course_watcher is None
         if course_watcher is not None:
             try:
-                cleanup_ok = bool(course_watcher.close()) and cleanup_ok
+                watch_stopped = bool(course_watcher.close(flush=False))
             except BaseException:
-                cleanup_ok = False
                 traceback.print_exc(file=sys.stderr)
         if engine is not None:
             try:
-                # Same original shutdown method used by ManagerWindow.stop_service.
-                cleanup_ok = bool(engine.stop_and_wait(timeout=10.0)) and cleanup_ok
+                # Wait for final worker events and deferred removals before saving.
+                engine_stopped = bool(engine.stop_and_wait(timeout=10.0))
             except BaseException:
-                cleanup_ok = False
                 traceback.print_exc(file=sys.stderr)
+        if course_watcher is not None and watch_stopped and engine_stopped:
+            try:
+                state_saved = course_watcher.flush_pending()
+            except BaseException:
+                traceback.print_exc(file=sys.stderr)
+        # After the first bounded attempt, retain the only live copy and the
+        # account lock. Only a response on this child's original control pipe
+        # can authorize discarding it. A retry never replays a user operation.
+        discarded = False
+        while managed_close.is_set() and not (watch_stopped and engine_stopped and state_saved):
+            try:
+                os.write(reply, b'XBT_SAVE_PENDING\n')
+                choice = sys.stdin.readline()
+            except (OSError, ValueError):
+                choice = ''
+            if not choice:  # Controller died. Do one last best-effort flush.
+                if watch_stopped and engine_stopped and course_watcher is not None:
+                    state_saved = course_watcher.flush_pending()
+                break
+            if choice.strip() == 'discard':
+                discarded = True
+                break
+            if choice.strip() != 'retry':
+                continue
+            try:
+                if not watch_stopped:
+                    watch_stopped = bool(course_watcher.close(flush=False))
+                if not engine_stopped:
+                    engine_stopped = bool(engine.stop_and_wait(timeout=10.0))
+                if watch_stopped and engine_stopped and course_watcher is not None:
+                    state_saved = course_watcher.flush_pending()
+            except Exception:
+                traceback.print_exc(file=sys.stderr)
+        os.close(reply)
+        cleanup_ok = watch_stopped and engine_stopped and state_saved
         if session_guard is not None:
             try:
                 session_guard.dispose()
@@ -566,8 +682,12 @@ def launch(args):
         if account_lock is not None and account_lock is not _ACCOUNT_LOCK:
             account_lock.close()
         if state.payload['state'] != 'failed':
-            state.write('stopped' if cleanup_ok else 'failed', engine_stopped=cleanup_ok,
-                        **({} if cleanup_ok else {'error': 'engine_stop_timeout_or_failure'}))
+            error = ('account_state_not_saved' if engine_stopped and watch_stopped and not state_saved
+                     else 'engine_stop_timeout_or_failure')
+            state.write('stopped' if cleanup_ok else 'failed', engine_stopped=engine_stopped,
+                        state_saved=state_saved if course_watcher is not None else None,
+                        discarded=discarded,
+                        **({} if cleanup_ok else {'error': error}))
     return 0 if state.payload['state'] == 'stopped' else 1
 
 
@@ -577,6 +697,7 @@ def main():
     parser.add_argument('--session', required=True)
     parser.add_argument('--port', type=int, default=0)
     parser.add_argument('--native', action='store_true', help='Use upstream Xingchan behavior and isolated native data')
+    parser.add_argument('--catalog-only', action='store_true', help='Defer automatic course probes and runs until batch confirmation')
     args = parser.parse_args()
     try:
         identifiers(args.uid, args.session)

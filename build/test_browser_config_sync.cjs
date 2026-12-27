@@ -3,8 +3,10 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const Shared=require('../src/fusion/browser-answer-settings.cjs');
 const LocalPort=require('../src/ocs-app/lib/src/fusion-local-port.js');
 const Answers=require('../src/fusion/answer-settings.js');
-const script=process.env.XBT_OCS_TEST_VERSION==='5.6.5'
- ? require('../src/fusion/ocs-enhancement.cjs').compose(fs.readFileSync(path.join(__dirname,'fixtures/ocs-5.6.5.upstream.user.js')),{root:path.resolve(__dirname,'..')}).code
+const fixtureVersion=process.env.XBT_OCS_TEST_VERSION;
+if(fixtureVersion)assert(/^\d+\.\d+\.\d+$/.test(fixtureVersion));
+const script=fixtureVersion&&fixtureVersion!==require('../assets/defaults/ocs-script.json').upstreamVersion
+ ? require('../src/fusion/ocs-enhancement.cjs').compose(fs.readFileSync(path.join(__dirname,'fixtures/ocs-'+fixtureVersion+'.upstream.user.js')),{root:path.resolve(__dirname,'..')}).code
  : fs.readFileSync(path.join(__dirname,'../assets/defaults/ocs.user.js'),'utf8');
 const secret='isolated-fixture-capability-secret';
 const clone=value=>JSON.parse(JSON.stringify(value));
@@ -39,7 +41,9 @@ function consumer({read,closeSync=false,environment='playwright',accountSync=tru
  assert(begin>=0&&end>begin,'Shipped appConfigSync hook must be present');
  const expression=script.slice(begin+'appConfigSync: '.length,end).trim().replace(/,$/,'');
  vm.createContext(context);
- vm.runInContext(script.slice(script.indexOf('  function request(url, opts) {'),script.indexOf('  var lib = {};'))+'\nthis.sync='+expression+';',context);
+ const requestStart=script.indexOf('  function request(url, opts) {'),requestEnd=script.indexOf('\n  }',requestStart);
+ assert(requestStart>0&&requestEnd>requestStart,'missing upstream request helper');
+ vm.runInContext(script.slice(requestStart,requestEnd+4)+'\nthis.sync='+expression+';',context);
  context.BackgroundProject={name:'background',scripts:{appConfigSync:context.sync}};
  context.definedProjects=()=>[context.BackgroundProject,{name:'common',scripts:{settings:{namespace:'common.settings',configs:{answererWrappers:{},thread:{},upload:{}}}}}];
  return {values,requests,errors,writes,timers,sync:context.sync,run:()=>context.sync.onactive(),

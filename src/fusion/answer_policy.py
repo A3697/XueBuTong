@@ -102,6 +102,17 @@ def kind(question):
     return int(getattr(question.qtype, 'value', question.qtype))
 
 
+def saved_result(item, value):
+    from core.question_bank.models import Answer, QueryResult
+    extra = {'fusion_saved': True}
+    if kind(item) == 3:
+        value = '对' if value == 'true' else '错'
+    else:
+        extra['matched_indices'] = [item.option_values.index(c) for c in value]
+    return QueryResult(success=True, answer=Answer(raw=value, normalized=value,
+                       parts=[value], extra=extra))
+
+
 class SearchBatch:
     def __init__(self, state):
         self.state = state
@@ -109,6 +120,8 @@ class SearchBatch:
         self.pool = None
         self.pending = {}
         self.completed = set()
+        self.positions = {}
+        self.saved = {}
         self.lock = threading.Lock()
         self.next_start = 0
 
@@ -125,36 +138,59 @@ class SearchBatch:
             self.state['search_error'] = True
             raise SearchFailure('搜题失败，未随机补答或提交') from None
 
+    def _prepare(self, template):
+        from core.question_bank.models import QuestionType
+        form = self.state.get('form')
+        items = getattr(form, 'questions', [])
+        guard_materials(self.state, items)
+        self.total = len(items)
+        self.pool = ThreadPoolExecutor(max_workers=self.state['settings']['thread'], thread_name_prefix='answer-search')
+        for index, item in enumerate(items):
+            if item.qtype not in TYPES:
+                continue
+            q = replace(template, stem=item.stem, qtype=QuestionType(item.qtype),
+                        options=list(item.options), answer_num=item.answer_num)
+            key = question_key(q)
+            # Both native executors pass the original options list but omit
+            # question_id. Equal prompts can belong to different answer fields.
+            self.positions.setdefault(key, {})[id(item.options)] = index
+            saved = getattr(form, '_fusion_saved', {}).get(item.question_id)
+            if saved:
+                self.saved[index] = saved_result(item, saved)
+            elif key not in self.pending:
+                self.pending[key] = self.pool.submit(self.lookup, q)
+
     def _query(self, question, context):
         state = self.state
-        # Inspect the whole form before starting parallel lookups. A mixed form
-        # must not publish a partial or fabricated answer for a personal upload.
-        guard_materials(state, [*getattr(state.get('form'), 'questions', []), question])
-        if self.pool is None:
-            self.pool = ThreadPoolExecutor(max_workers=state['settings']['thread'], thread_name_prefix='answer-search')
-            from core.question_bank.models import QuestionType
-            for item in getattr(state.get('form'), 'questions', []):
-                if item.qtype not in TYPES:
-                    continue
-                q = replace(question, stem=item.stem, qtype=QuestionType(item.qtype),
-                            options=list(item.options), answer_num=item.answer_num)
-                key = question_key(q)
-                if key not in self.pending:
-                    self.pending[key] = self.pool.submit(self.lookup, q)
+        guard_materials(state, [question])
         key = question_key(question)
-        if key not in self.pending:
-            self.pending[key] = self.pool.submit(self.lookup, question)
-        result = self.pending[key].result()
         with self.lock:
-            first = key not in self.completed
+            if self.pool is None:
+                self._prepare(question)
+            positions = self.positions.get(key, {})
+            slot = positions.get(id(question.options))
+            if slot is None:
+                if len(positions) > 1 and any(i in self.saved for i in positions.values()):
+                    raise SearchFailure('同题作答位置不明确，未覆盖已有答案')
+                slot = next(iter(positions.values()), key)
+            result = self.saved.get(slot)
+            if result is None:
+                if key not in self.pending:
+                    self.pending[key] = self.pool.submit(self.lookup, question)
+                future = self.pending[key]
+        if result is None:
+            result = future.result()
+        with self.lock:
+            if slot in self.completed:
+                return result
+            self.completed.add(slot)
             state['queried'] += 1
-            if result.success and not result.answer.extra.get('fusion_random'):
+            if slot in self.saved:
+                state['preserved'] = state.get('preserved', 0) + 1
+            elif result.success and not result.answer.extra.get('fusion_random'):
                 state['found'] += 1
-            if first:
-                self.completed.add(key)
-        if first:
-            total = len({question_key(q) for q in getattr(state.get('form'), 'questions', [])}) or len(self.pending)
-            watchdog_event(state, 'integration.answer-progress', completed=len(self.completed), total=total)
+            watchdog_event(state, 'integration.answer-progress', completed=len(self.completed),
+                           total=self.total or len(self.pending))
         return result
 
     def lookup(self, question):
@@ -207,7 +243,9 @@ class SearchBatch:
         answer = Answer(raw='\n'.join(parts), normalized='\n'.join(parts), parts=parts,
                         extra={'fusion_random': random_answer})
         if kind(question) in (0, 1):
-            if not isinstance(raw, str) or not raw or any(not 'A' <= c <= 'Z' or ord(c)-65 >= len(question.options) for c in raw):
+            if (not isinstance(raw, str) or not raw or len(set(raw)) != len(raw)
+                    or kind(question) == 0 and len(raw) != 1
+                    or any(not 'A' <= c <= 'Z' or ord(c)-65 >= len(question.options) for c in raw)):
                 raise SearchFailure('选项答案格式异常，未提交')
             answer.extra['matched_indices'] = [ord(c)-65 for c in raw]
         return QueryResult(success=True, answer=answer)
@@ -267,13 +305,14 @@ def install(store):
             if not state['runner'].wait_if_paused():
                 raise SearchFailure('答题已停止')
             state['submitted'] = True
+            state['submitted_form'] = args[1] if len(args) > 1 else kwargs.get('form', state.get('form'))
             if settings['upload'] == 'nomove':
                 return work.WorkSubmitResult(ok=True, message='已按设置保留，不保存或提交', mode='save')
             if not wait_before_submission(state, settings['stopSecondWhenFinish']):
                 state['cancelled'] = True
                 raise SearchFailure('答题已停止，未保存或提交')
-            total = len(getattr(state.get('form'), 'questions', []))
-            rate = 100 * state['found'] / max(1, total)
+            total = len(getattr(state['submitted_form'], 'questions', []))
+            rate = 100 * (state['found'] + state.get('preserved', 0)) / max(1, total)
             kwargs['submit'] = settings['upload'] == 'force' or isinstance(settings['upload'], int) and rate >= settings['upload']
             state['did_submit'] = kwargs['submit']
             state['answer_fields'] = deepcopy(args[2] if len(args) > 2 else kwargs.get('answer_fields', {}))
@@ -311,7 +350,7 @@ def install(store):
                     return TaskResult(success=False, message='答题已停止，未保存或提交', finished=False, cancelled=True)
                 if state.get('search_error'):
                     return TaskResult(success=False, message='搜题失败，未提交，请检查连接与配置', finished=False)
-                form = state.get('form')
+                form = state.get('submitted_form') or state.get('form')
                 total = len(getattr(form, 'questions', []))
                 # Upstream skips an entirely unanswered form. Honour the explicitly
                 # selected force-submit option only after every lookup completed
@@ -324,6 +363,7 @@ def install(store):
                     if not wait_before_submission(state, policy['settings']['stopSecondWhenFinish']):
                         return replace(result, success=False, cancelled=True, finished=False,
                                        message='答题已停止，未保存或提交')
+                    state['submitted_form'] = form
                     response = _submit(self.session, form, work.apply_answers(form, {}),
                         submit=True, base_url=self.host, timeout=self.timeout,
                         referer=task.extra.get('task_url', ''), hw=task.task_type == 'homework')
@@ -338,8 +378,9 @@ def install(store):
                         finished, action = False, '按设置不保存或提交'
                     else:
                         finished, action = confirm(self, task, runner, _module, state, _submit)
+                    kept = f"保留已答 {state['preserved']} 题，" if state.get('preserved') else ''
                     result = replace(result, finished=finished,
-                        message=f"答题处理：题库命中 {state['found']}/{total}，{action}")
+                        message=f"答题处理：题库命中 {state['found']}/{total}，{kept}{action}")
                 elif result.success and result.finished:
                     finished, action = confirm(self, task, runner, _module, state, _submit)
                     result = replace(result, finished=finished, message=action)

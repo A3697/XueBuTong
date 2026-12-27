@@ -12,7 +12,13 @@ const PREVIOUS_BUNDLED_SHA256=new Set([
  '3aa9cf73a557647302ba04ac4715969c464cba83d9f85294e1e1421e6bcbf810',
  '116efc386c8bfccb366c29131ecc644874a3b2cf5eee22b7088d4eadf2f2069f',
  '3690c6bdb8b44f17dae6cf73c128f640ab15375ae398e3c8777d3e06f080576b',
- 'f710b9b090a7be815570cae04f3309cc9c7f2ce736e2acf4e936ce54d9f4da2e'
+ 'f710b9b090a7be815570cae04f3309cc9c7f2ce736e2acf4e936ce54d9f4da2e',
+ // OCS 5.8.0 upstream and the bundled 2.6.2-search-context-1205-r19 runtime.
+ 'd43e421732201e84ccbb06ffe625bde1118afcd9fbeee08506790e42a888d774',
+ '24085b2e358d9e0a56358e35f50b36f779f5cc73f755e79d61e112d6ccb33894',
+ // OCS 5.8.1 upstream and the bundled 2.6.3(13–14) runtime.
+ 'e5cb82d954575bdd6116e17a0ddd61e94a5eb26cd81be57ff4ca3b32e34dd04f',
+ '03e188cb2bc1b1a3975752193e796af8534d84e94c0b24fca9869ff4097135c8'
 ]);
 function isOCSScript(script){return script?.fusionBundled===true||/^(?:https:\/\/cdn\.ocsjs\.com\/ocs\.user\.js)(?:[?#]|$)/i.test(script?.url||'')||/^OCS\s*网课助手$/i.test(script?.info?.name||'');}
 function bundledScript(root){

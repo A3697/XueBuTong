@@ -100,6 +100,32 @@ const report={passed:false,checks:[],pageErrors:[],externalRequests:[],record};
  }
  report.checks.push('missed old terminal events cannot keep the chapter running after the current task pauses or stops');
 
+ await page.evaluate(async()=>{
+  const chapter=id=>({id,name:'小节'+id,label:id,has_points:true,tasks:[0,1].map(index=>({index,task_type:'video',name:id+' 视频'+index,done:id==='7.1'}))});
+  fixture.override={currentChapter:'8.1',tree:[chapter('7.1'),chapter('8.1')],live:[],
+   run:{running:true,active_index:0,task_index:1,task_name:'7.1 视频1'}};
+  await view.refresh(true,0);
+ });
+ const currentRow=page.locator('tr[data-current-task=true]'),title=page.locator('.fusion-task-run-info');
+ assert.equal(await currentRow.count(),0);
+ assert.equal(await page.locator('.fusion-task-chapter[data-current=true]').count(),0);
+ assert.match(await title.innerText(),/切换任务/);
+ await page.evaluate(async()=>{fixture.override.run.task_index=-1;await view.refresh();});
+ assert.doesNotMatch(await title.innerText(),/7\.1 视频1/);
+ await page.evaluate(()=>{fixture.override.run.task_index=1;});
+ await page.evaluate(async()=>{fixture.override.run.task_name='8.1 视频1';await view.refresh();});
+ assert.match(await currentRow.innerText(),/8\.1 视频1.*执行中/);
+ assert.equal(await page.locator('.fusion-task-chapter').first().getAttribute('data-status'),'done');
+ await page.evaluate(async()=>{
+  fixture.override.run.task_name='7.1 视频1';
+  fixture.override.live=[{chapter_id:'8.1',queue_index:0,index:0,status:'running',name:'8.1 视频0'}];
+  await view.refresh();
+ });
+ assert.match(await title.innerText(),/8\.1 视频0/);
+ assert.match(await currentRow.innerText(),/8\.1 视频0.*执行中/);
+ assert.equal(await page.locator('.fusion-task-child[data-status=running]').count(),1);
+ report.checks.push('chapter changes wait for matching run evidence and follow an earlier live event even with equal task counts');
+
  await page.evaluate(()=>{fixture.hold=true;globalThis.slow=view.refresh(true);});
  await page.evaluate(async()=>{view.dispose();fixture.held.shift().resolve(fixture.snapshot(0));await slow;});
  assert.equal(await page.locator('.fusion-star-tasks').count(),0);

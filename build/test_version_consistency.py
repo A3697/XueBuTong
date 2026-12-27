@@ -97,6 +97,21 @@ class VersionConsistencyTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'source-manifest.json:build'):
             versions.check_versions(self.source)
 
+    def test_full_source_revision_matches_the_preflight_and_cannot_go_stale(self):
+        manifest = {key: self.metadata[key] for key in ('version', 'build', 'updateRevision')}
+        write_json(self.source, 'source-manifest.json', manifest)
+        result = versions.check_versions(self.source)
+        self.assertEqual(result['updateRevision'], self.metadata['updateRevision'])
+        for revision in [None, 6]:
+            stale = dict(manifest)
+            if revision is None:
+                del stale['updateRevision']
+            else:
+                stale['updateRevision'] = revision
+            write_json(self.source, 'source-manifest.json', stale)
+            with self.subTest(revision=revision), self.assertRaisesRegex(ValueError, 'source-manifest.json:updateRevision'):
+                versions.check_versions(self.source)
+
     def test_package_and_component_versions_are_checked(self):
         for name, key in [('src/ocs-app/package.json', 'version'), ('build/dependency-provenance.json', 'ocsVersion'),
                           ('build/dependency-provenance.json', 'xingchanVersion')]:

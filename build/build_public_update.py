@@ -53,7 +53,6 @@ def build_update(args):
         raise ValueError('Non-public changes require an explicit reviewed Star delta: ' + repr(denied))
     metadata = json.loads((candidate / 'fusion-install.json').read_bytes())
     version = display_version(metadata)
-    name = f'XueBuTong-Update-{version}-win-x64'
     # Copy only the explicit changed allowlist into the compiler's input tree.
     for row in changed:
         target = work / 'candidate' / row['path']
@@ -121,8 +120,6 @@ def build_update(args):
     (work / 'release-manifest.json').write_text(json.dumps({'files': changed}), encoding='utf-8')
     (work / 'privacy-verification.json').write_text(json.dumps(privacy), encoding='utf-8')
     text = (source / 'build/installer.iss').read_text('utf-8-sig')
-    text = re.sub(r'^OutputBaseFilename=.*$', 'OutputBaseFilename=' + name, text, flags=re.M)
-    text = re.sub(r'^VersionInfoOriginalFileName=.*$', 'VersionInfoOriginalFileName=' + name + '.exe', text, flags=re.M)
     text = text.replace('SetupIconFile=candidate\\assets\\fusion.ico', 'SetupIconFile=setup.ico')
     # Never inherit the full installer's legacy cleanup. Only reviewed exact
     # Star removals may be deleted; no wildcards, directories or user data.
@@ -229,7 +226,7 @@ end;
     if not HasProductDirectoryName"""
     text = text.replace(marker, gate)
     (work / 'installer.iss').write_text(text, encoding='utf-8-sig')
-    stamp_installer_version(work / 'installer.iss', metadata, incremental=True)
+    name = stamp_installer_version(work / 'installer.iss', metadata, incremental=True)
     output.mkdir(parents=True, exist_ok=True)
     package = output / (name + '.exe')
     if package.exists():

@@ -117,9 +117,7 @@ async function ensureScriptCatRegistration(context,results=[]){
   // Give startup one short grace period, then reload only the affected manager.
   await page.waitForTimeout(400);result=await inspect();if(result.ready)return {checked:true,...result};
   await page.close();page=null;
-  const reloaded=await useManagementPage(context,async management=>{
-   await management.locator('extensions-item#'+id+' #dev-reload-button').click({timeout:2000});return {applied:true};
-  });
+  const reloaded=await reloadManager(context,id);
   if(!reloaded.applied)return {checked:true,ready:false};
   for(let attempt=0;attempt<12;attempt++){
    try{result=await inspect();if(result.ready)return {checked:true,...result,recovered:true};}catch{if(page)await page.close().catch(()=>{});page=null;}
@@ -129,4 +127,10 @@ async function ensureScriptCatRegistration(context,results=[]){
  }catch{return {checked:true,ready:false};}
  finally{if(page)await page.close().catch(()=>{});}
 }
-module.exports={enabledPaths,applyInitial,setEnabled,hasEnabledManager,extensionId,inventory,preferences,DEFAULT_ROOT,ensureScriptCatRegistration};
+async function reloadManager(context,id){
+ if(!['ndcooeababalnlpkfedmmbbbgkljhpjf','dhdgffkkebhmkfjojejmpbldmpobfkfo'].includes(id))throw Error('不支持恢复此脚本管理器');
+ return useManagementPage(context,async page=>{
+  await page.locator('extensions-item#'+id+' #dev-reload-button').click({timeout:2000});return {applied:true};
+ });
+}
+module.exports={enabledPaths,applyInitial,setEnabled,hasEnabledManager,extensionId,inventory,preferences,DEFAULT_ROOT,ensureScriptCatRegistration,reloadManager};

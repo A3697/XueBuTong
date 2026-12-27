@@ -67,6 +67,222 @@ class WatchTests(unittest.TestCase):
         watcher = CourseWatch(engine, store, reader=lambda *_: self.rows, clock=lambda: clock[0])
         return watcher, engine, store, clock
 
+    def test_disk_full_cannot_commit_rejected_config_on_later_stop(self):
+        watch, engine, store, _ = self.make()
+        store._lock, store._data = threading.RLock(), store
+        watch.suspend()
+        original = watch.snapshot()
+        before = dict(store)
+        def full(key, value):
+            store[key] = value
+            raise OSError(28, 'full')
+        with patch.object(store, 'set', full), self.assertRaises(OSError):
+            watch.configure({'enabled': False, 'interval_seconds': 120})
+        self.assertEqual(dict(store), before)
+        self.assertEqual(watch.snapshot(), original)
+        engine.stop()
+        self.assertEqual(store.get(CONFIG), before.get(CONFIG))
+        self.assertTrue(store[SUSPENDED])
+
+    def test_pending_configuration_flush_never_replays_first_edit(self):
+        watch, _, store, _ = self.make()
+        store._lock, store._data = threading.RLock(), store
+        def denied(key, value):
+            store[key] = value
+            err = PermissionError('file busy')
+            err.winerror = 32
+            raise err
+        with patch.object(store, 'set', denied):
+            watch.configure({'enabled': False, 'interval_seconds': 120})
+            self.assertTrue(watch.snapshot()['state']['save_pending'])
+            self.assertFalse(watch.flush_pending(timeout=0))
+        watch.configure({'enabled': False, 'interval_seconds': 480})
+        self.assertTrue(watch.flush_pending(timeout=0))
+        self.assertEqual(store[CONFIG]['interval_seconds'], 480)
+        self.assertFalse(watch.snapshot()['state']['save_pending'])
+
+    def test_configure_under_rename_lock_flushes_only_latest_watch_state(self):
+        for blocked in (CONFIG, SUSPENDED):
+            with self.subTest(blocked=blocked):
+                watch, engine, store, _ = self.make()
+                watch.suspend()
+                saved = dict(store)
+                def save(key, value):
+                    store[key] = value
+                    if key == blocked or key == SUSPENDED:
+                        err = PermissionError('locked')
+                        err.winerror = 32
+                        raise err
+                    saved.update(store)
+                def flush(key, value):
+                    store[key] = value
+                    saved.update(store)
+                with patch.object(store, 'set', save), patch('course_watch.time.sleep'):
+                    result = watch.configure({'enabled': False, 'interval_seconds': 120})
+                    self.assertFalse(result['state']['suspended'])
+                    self.assertEqual(result['config'], store[CONFIG])
+                    self.assertIn('正在重试', result['state']['message'])
+                    engine.stop()
+                with patch.object(store, 'set', side_effect=flush) as write:
+                    watch._retry_suspension()
+                    watch._retry_suspension()
+                    write.assert_called_once_with(SUSPENDED, True)
+                self.assertEqual(engine.calls, ['stop'])
+                self.assertEqual(saved[CONFIG], watch.config)
+                self.assertIs(saved[SUSPENDED], True)
+                self.assertFalse(watch._suspension_pending)
+
+    def test_unaccepted_monitor_config_is_not_reported_as_saved(self):
+        for code in (5, 32, 33, 87):
+            watch, engine, store, _ = self.make()
+            before = watch.snapshot()
+            err = PermissionError('write rejected')
+            err.winerror = code
+            with patch.object(store, 'set', side_effect=err):
+                with self.assertRaises(PermissionError):
+                    watch.configure({'enabled': False})
+            self.assertEqual(watch.snapshot(), before)
+            self.assertFalse(watch._suspension_pending)
+            self.assertEqual(engine.calls, [])
+
+    def test_short_windows_lock_only_retries_the_watch_flag(self):
+        for operation, value in [('start_run', False), ('resume', False), ('stop', True), ('pause', True)]:
+            watch, engine, store, _ = self.make()
+            engine.is_running = operation != 'start_run'
+            watch.suspended = store[SUSPENDED] = not value
+            writes = []
+            def save(key, flag):
+                writes.append((key, flag))
+                if len(writes) < 4:
+                    err = PermissionError('locked')
+                    err.winerror = (5, 32, 33)[len(writes) - 1]
+                    raise err
+                store[key] = flag
+            with patch.object(store, 'set', save), patch('course_watch.time.sleep') as sleep:
+                getattr(engine, operation)(*([{}] if operation == 'start_run' else []))
+            self.assertEqual(sleep.call_count, 3)
+            self.assertEqual(writes, [(SUSPENDED, value)] * 4)
+            self.assertEqual(len(engine.calls), 1)
+            self.assertIs(watch.suspended, value)
+            self.assertIs(store[SUSPENDED], value)
+
+    def test_locked_resume_reports_pending_then_flushes_the_latest_flag(self):
+        for op in ('resume', 'start_run'):
+            for latest in ('resume', 'pause', 'stop'):
+                with self.subTest(op=op, latest=latest):
+                    watch, engine, store, _ = self.make()
+                    watch.suspended = store[SUSPENDED] = True
+                    engine.is_running = op != 'start_run'
+                    err = PermissionError('locked')
+                    err.winerror = 5
+                    with patch.object(store, 'set', side_effect=err) as save, patch('course_watch.time.sleep'), \
+                            self.assertLogs('course_watch', level='WARNING'):
+                        getattr(engine, op)(*([{}] if op == 'start_run' else []))
+                        self.assertEqual(save.call_count, 4)
+                        self.assertFalse(watch.suspended)
+                        self.assertEqual(watch.snapshot()['state']['message'], '监控状态尚未保存，正在重试')
+                        if latest != 'resume':
+                            getattr(engine, latest)()
+                    count = len(engine.calls)
+                    self.assertEqual(count, 1 if latest == 'resume' else 2)
+                    watch.next_scan = 500
+                    watch.tick()
+                    self.assertIs(watch.suspended, latest != 'resume')
+                    self.assertIs(store[SUSPENDED], watch.suspended)
+                    self.assertNotIn('尚未保存', watch.snapshot()['state']['message'])
+                    self.assertEqual(len(engine.calls), count)
+
+    def test_other_error_is_reported_without_restarting(self):
+        for code, attempts in [(87, 1), (None, 1)]:
+            watch, engine, store, _ = self.make()
+            engine.is_running = False
+            watch.suspended = store[SUSPENDED] = True
+            error = PermissionError('blocked')
+            error.winerror = code
+            with patch.object(store, 'set', side_effect=error) as save, patch('course_watch.time.sleep'):
+                with self.assertRaises(PermissionError):
+                    engine.start_run({})
+            self.assertEqual(save.call_count, attempts)
+            self.assertEqual(len(engine.calls), 1)
+            self.assertTrue(watch.suspended and store[SUSPENDED])
+
+    def test_manual_stop_or_pause_reaches_runner_before_blocked_save(self):
+        for operation in ('stop', 'pause'):
+            with self.subTest(operation=operation):
+                watch, engine, store, _ = self.make()
+                store[SUSPENDED] = False
+                error = PermissionError('held by reader')
+                error.winerror = 5
+                def blocked(key, value):
+                    self.assertEqual(engine.calls, [operation])
+                    self.assertEqual((key, value), (SUSPENDED, True))
+                    raise error
+                with patch.object(store, 'set', blocked), patch('course_watch.time.sleep'):
+                    with self.assertLogs('course_watch', level='WARNING') as messages:
+                        getattr(engine, operation)()
+                        watch.tick()
+                self.assertEqual(len(messages.records), 1)
+                self.assertTrue(watch.suspended)
+                self.assertFalse(store[SUSPENDED])
+                self.assertIn('尚未保存', engine.events[-1]['payload']['state']['message'])
+                watch.tick()
+                self.assertTrue(store[SUSPENDED])
+                self.assertNotIn('尚未保存', engine.events[-1]['payload']['state']['message'])
+                self.assertEqual(engine.calls, [operation])
+
+    def test_queued_save_cannot_overwrite_later_resume_or_configuration(self):
+        for change in ('resume', 'configure'):
+            with self.subTest(change=change):
+                watch, engine, store, _ = self.make()
+                with patch.object(store, 'set', side_effect=OSError('busy')), self.assertLogs('course_watch'):
+                    engine.pause()
+                if change == 'resume':
+                    engine.resume()
+                else:
+                    watch.configure({'enabled': False})
+                with patch.object(store, 'set') as save:
+                    watch.next_scan = 500
+                    watch.tick()
+                    watch.close()
+                    save.assert_not_called()
+                self.assertFalse(store[SUSPENDED] or watch.suspended)
+
+    def test_watch_close_flushes_pending_flag_without_reissuing_stop(self):
+        watch, engine, store, _ = self.make()
+        with patch.object(store, 'set', side_effect=OSError('busy')), self.assertLogs('course_watch'):
+            engine.stop()
+        self.assertTrue(watch.close())
+        self.assertTrue(store[SUSPENDED])
+        self.assertEqual(engine.calls, ['stop'])
+
+    def test_original_command_failure_is_preserved_when_saving_also_fails(self):
+        store = Store()
+        engine = Engine(store)
+        def fail():
+            engine.calls.append('pause')
+            raise RuntimeError('runner unavailable')
+        engine.pause = fail
+        watch = CourseWatch(engine, store)
+        with patch.object(store, 'set', side_effect=OSError('busy')), self.assertLogs('course_watch'):
+            with self.assertRaisesRegex(RuntimeError, 'runner unavailable'):
+                engine.pause()
+        watch.tick()
+        self.assertEqual(engine.calls, ['pause'])
+        self.assertTrue(store[SUSPENDED] and watch.suspended)
+
+    def test_synchronous_resume_inside_stop_takes_precedence(self):
+        store = Store()
+        engine = Engine(store)
+        def stop():
+            engine.calls.append('stop')
+            engine.resume()
+            return 'delivered'
+        engine.stop = stop
+        watch = CourseWatch(engine, store)
+        self.assertEqual(engine.stop(), 'delivered')
+        self.assertFalse(store[SUSPENDED] or watch.suspended)
+        self.assertEqual(engine.calls, ['stop', 'resume'])
+
     def test_strict_config(self):
         for value in ({'enabled': True}, {'interval_seconds': True}, {'interval_seconds': 1},
                       {'courses': [{'course_id': '../bad', 'clazz_id': '2'}]}, {'courses': None}):
@@ -84,6 +300,32 @@ class WatchTests(unittest.TestCase):
         self.assertIs(engine.calls[-1][1]['ignore_progress'], False)
         self.assertEqual(store[SEEN], {'1:2:4': True})
         self.assertFalse(watch.suspended)
+
+    def test_locked_chapter_claim_preserves_priority_and_dispatches_once(self):
+        for ids in (['4'], ['4', '5']):
+            with self.subTest(ids=ids):
+                watch, engine, store, clock = self.make([
+                    {'chapter_id': cid, 'available': True, 'pending': True} for cid in ids])
+                original = engine.queue[0]
+                def save(key, value):
+                    store[key] = value
+                    if key == SEEN:
+                        err = PermissionError('locked')
+                        err.winerror = 33
+                        raise err
+                with patch.object(store, 'set', save):
+                    watch.tick()
+                self.assertTrue(watch._suspension_pending)
+                self.assertEqual(store[SEEN], {'1:2:' + cid: True for cid in ids})
+                self.assertEqual([item.chapter_id for item in engine.queue], ids + ['0'])
+                self.assertIs(engine.queue[-1], original)
+                self.assertEqual(engine.calls[-1][0], 'start')
+                calls = list(engine.calls)
+                watch.tick()
+                self.assertFalse(watch._suspension_pending)
+                clock[0] += 61
+                watch.tick()
+                self.assertEqual(engine.calls, calls)
 
     def test_unknown_and_close_reopen_do_not_requeue_accepted_work(self):
         watch, engine, _, clock = self.make()
@@ -392,6 +634,40 @@ class WatchTests(unittest.TestCase):
         self.assertEqual(engine.calls, [])
         self.assertEqual(store.get(SEEN, {}), {})
         self.assertFalse(store.get(SUSPENDED, False))
+
+    def test_close_verifies_final_values_even_after_write_succeeded(self):
+        import json, tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            watch, engine, store, _ = self.make()
+            store.path = Path(tmp)/'state.json'
+            store.contains = store.__contains__
+            store.path.write_text(json.dumps(store), encoding='utf8')
+            watch.suspend()
+            self.assertTrue(watch.close(flush=False))
+            self.assertFalse(watch.flush_pending(timeout=0))
+            store.path.write_text(json.dumps(store), encoding='utf8')
+            self.assertTrue(watch.flush_pending(timeout=0))
+
+    def test_close_flushes_after_last_worker_event_and_reports_persistent_lock(self):
+        watch, engine, store, _ = self.make()
+        self.assertTrue(watch.close(flush=False))
+        engine._fusion_retry_progress = lambda: False
+        self.assertFalse(watch.flush_pending(timeout=0))
+        attempts = iter([False, True])
+        engine._fusion_retry_progress = lambda: next(attempts)
+        self.assertTrue(watch.flush_pending(timeout=1))
+        self.assertFalse(engine.calls)
+
+    def test_shutdown_error_is_not_a_successful_save(self):
+        watch, engine, store, _ = self.make()
+        def locked(key, value):
+            raise PermissionError()
+        store.set = locked
+        engine.stop()
+        self.assertTrue(watch.close(flush=False))
+        self.assertFalse(watch.flush_pending(timeout=0))
+        self.assertTrue(watch._suspension_pending)
+        self.assertEqual(engine.calls, ['stop'])
 
     def test_close_reports_a_thread_that_did_not_stop(self):
         watch, _, _, _ = self.make()

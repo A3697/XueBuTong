@@ -155,6 +155,14 @@ for(const spec of specs){
   assert.equal(require('../src/fusion/soutijiang-browser-quota.cjs').methodFor(request.options.host+request.url),'solve','browser quota observer recognizes the actual official endpoint');
   const params=request.options.params;assert.equal(params.questionText,'mock question');assert.equal(params.questionType,'single');assert.deepEqual(JSON.parse(params.options),input.options);assert.equal(params.image.type,'image/jpeg');assert.equal(params.image.size,4);assert.match(params.picMD5,/^[0-9a-f]{32}$/);
  });
+ test(`official ${spec.version}: text-only solve retains long passages and matching choices`,{skip},async()=>{
+  const b=setupSolve(spec),options=[...'ABCDEFGHIJ'].map(label=>label+'. 段落 '+label);
+  const questionText='【阅读原文】\n'+'A long paragraph. '.repeat(750)+'\n【本题】\nWhich paragraph?\n'+options.join('\n');
+  const result=await b.handle({base64:'',questionText,options,questionType:'单选题',llmType:'',courseName:'外语'},{tab:{id:1}});
+  assert.equal(result.errNo,0);assert.equal(b.requests.length,1);
+  const params=b.requests[0].options.params;
+  assert.equal(params.questionText,questionText);assert.deepEqual(JSON.parse(params.options),options);assert.equal(params.courseName,'外语');
+ });
  test(`official ${spec.version}: solve auth, quota, and verification errors remain distinct`,{skip},async()=>{
   const b=setupSolve(spec),input={questionText:'mock question',options:[],questionType:'single'};
   for(const code of [3,303,4002,410004]){b.respond({errNo:code});const result=await b.handle(input,{tab:{id:1}});assert.equal(result.errNo,code);if(code===4002)assert.equal(result.result.isVip,true);}

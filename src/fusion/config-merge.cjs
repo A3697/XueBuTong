@@ -26,6 +26,39 @@ function hasCustomDifference(before,after,defaults){
  if(typeof before==='object')return Object.keys(before).some(key=>hasCustomDifference(before[key],after?.[key],defaults?.[key]));
  return true;
 }
+const catalogHost=url=>url.hostname.match(/(?:^|\.)(scriptcat|greasyfork)\.org$/)?.[1];
+function catalogSource(script){
+ if(script.isLocalScript||script.isInternetLinkScript||script.fusionBundled)return;
+ const link=script.url||script.info?.code_url;
+ if(URL.canParse(link))return catalogHost(new URL(link));
+}
+function scriptId(script){
+ const source=catalogSource(script);
+ if(!source)return script.uid||script.id||script.info?.code_url||script.url||JSON.stringify([script.info?.namespace,script.info?.name]);
+ // Older exports may carry the number only in info. It is scoped to the provider.
+ const raw=script.id??script.info?.id,id=Number(raw);
+ // Keep damaged legacy rows separate from working installations. A cached number is insufficient.
+ const matches=link=>{
+  if(!link)return true;
+  if(!URL.canParse(link))return false;
+  const url=new URL(link);
+  if(!/^https?:$/.test(url.protocol)||catalogHost(url)!==source)return false;
+  const match=source==='scriptcat'?url.pathname.match(/^\/(?:[\w-]+\/)?(?:scripts\/code|script-show-page)\/(\d+)(?:\/|$)/i):url.pathname.match(/^\/(?:[\w-]+\/)?scripts\/(\d+)(?:[-/]|$)/i);
+  // Detail pages are valid metadata only. Check the URL actually sent to the worker.
+  if (link === (script.info?.code_url || script.url)) {
+    const download = source === "scriptcat"
+      ? /^(?:www\.)?scriptcat\.org$/.test(url.hostname) && /^\/scripts\/code\/\d+\/[^/]+\.user\.js$/i.test(url.pathname)
+      : url.hostname === "update.greasyfork.org"
+        ? /^\/scripts\/\d+\/(?:[1-9]\d*\/)?[^/]+\.user\.js$/i.test(url.pathname)
+        : /^(?:www\.)?greasyfork\.org$/.test(url.hostname) && /^\/(?:[\w-]+\/)?scripts\/\d+(?:-[^/]+)?\/code\/[^/]+\.user\.js$/i.test(url.pathname);
+    if (!download) return false;
+  }
+  return !!match&&Number(match[1])===id;
+ };
+ if(/^\d+$/.test(String(raw))&&Number.isSafeInteger(id)&&id>0&&(script.info?.id==null||Number(script.info.id)===id)&&
+    [script.url,script.info?.code_url,script.info?.url].every(matches))return source+':'+id;
+ return source+':unresolved:'+JSON.stringify([script.url,script.info?.code_url,script.info?.name]);
+}
 function prepare(current,incoming,{defaults}={}){
  current=bindAssets(current);incoming=bindAssets(incoming);defaults=defaults?bindAssets(defaults):{};
  // System-derived theme state and onboarding flags are not user configuration conflicts.
@@ -74,9 +107,21 @@ function prepare(current,incoming,{defaults}={}){
  const categories=[['setting','软件设置',current.render.setting,incoming.render.setting,defaults.render?.setting,v=>target.render.setting=v],['languages','界面自定义语言',current.render.langs,incoming.render.langs,defaults.render?.langs,v=>target.render.langs=v],['window','窗口设置',current.window,incoming.window,defaults.window,v=>target.window=v],['app','应用设置',appSettings(current.app),appSettings(incoming.app),appSettings(defaults.app),v=>target.app={...v,...Object.fromEntries(flags.filter(key=>Object.hasOwn(current.app||{},key)).map(key=>[key,current.app[key]]))}],['applications','应用开关',current.fusion?.applicationSettings,incoming.fusion?.applicationSettings,defaults.fusion?.applicationSettings,v=>target.fusion.applicationSettings=v]];
  for(const [id,label,before,after,baseline,set]of categories)if(after!==undefined)mergeDefault(id,label,before,after,baseline,()=>set(copy(after)));
  // Scripts merge by their stable ID or source identity, instead of replacing unrelated scripts.
- target.render.scripts??=[];const scriptId=s=>s.uid||s.id||s.info?.code_url||s.url||JSON.stringify([s.info?.namespace,s.info?.name]);
+ target.render.scripts??=[];
  const baselineScripts=defaults.render?.scripts||[],isOCS=require('./bundled-script.cjs').isOCSScript;
- for(const script of incoming.render.scripts||[]){const id=scriptId(script);let index=target.render.scripts.findIndex(s=>scriptId(s)===id);if(index<0&&isOCS(script))index=target.render.scripts.findIndex(s=>isOCS(s)&&baselineScripts.some(b=>stable(b)===stable(s)));if(index<0)target.render.scripts.push(copy(script));else{const before=target.render.scripts[index],baseline=baselineScripts.find(s=>scriptId(s)===scriptId(before));mergeDefault('script:'+id,'脚本：'+(script.info?.name||script.name||id),before,script,baseline,()=>{target.render.scripts[index]=copy(script);});}}
+ for(const script of incoming.render.scripts||[]){
+  const id=scriptId(script),source=catalogSource(script);let index=target.render.scripts.findIndex(s=>scriptId(s)===id);
+  // Keep the bundled-script migration, but never substitute a catalog search result by name.
+  if(index<0&&!source&&isOCS(script)){
+   index=target.render.scripts.findIndex(s=>!catalogSource(s)&&isOCS(s)&&baselineScripts.some(b=>stable(b)===stable(s)));
+  }
+  if(index<0)target.render.scripts.push(copy(script));
+  else{
+   const before=target.render.scripts[index],baseline=baselineScripts.find(s=>scriptId(s)===scriptId(before));
+   const provider=source==='scriptcat'?'（脚本猫）':source==='greasyfork'?'（油叉）':'';
+   mergeDefault('script:'+id,'脚本'+provider+'：'+(script.info?.name||script.name||id),before,script,baseline,()=>{target.render.scripts[index]=copy(script);});
+  }
+ }
  if(incoming.fusion?.assets){target.fusion.assets??=[];const refs=new Map(target.fusion.assets.map(a=>[a.sha256,a]));for(const asset of incoming.fusion.assets)refs.set(asset.sha256,copy(asset));target.fusion.assets=[...refs.values()];}
  for(const [key,value]of Object.entries(incoming.fusion?.workspace||{}))if(!['launchPlans','speeds','cardOrder','guideDismissed','trayNoticeAccepted'].includes(key))mergeDefault('workspace:'+key,'监控设置：'+key,current.fusion?.workspace?.[key],value,defaults.fusion?.workspace?.[key],()=>{target.fusion.workspace[key]=copy(value);});
  if(incoming.fusion?.windowSizes?.main)mergeDefault('windowSizes:main','主窗口大小',current.fusion?.windowSizes?.main,incoming.fusion.windowSizes.main,defaults.fusion?.windowSizes?.main,()=>{target.fusion.windowSizes.main=copy(incoming.fusion.windowSizes.main);});

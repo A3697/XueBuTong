@@ -6,6 +6,17 @@ const hit={message:{errNo:0,list:[{question:question.title,answer:'2'}]}};
 const empty=()=>({schema:1,storage:{},cookies:[]});
 const login=id=>({schema:1,storage:{college_ai_userInfo:JSON.stringify({uid:id,nickname:'用户 '+id}),college_ai_dxuss:JSON.stringify('private-'+id),college_ai_sourceAppId:'"collegepcpi"'},cookies:[{name:'DXUSS',value:'private-'+id,domain:'passport.daxuesoutijiang.com',path:'/',secure:true,httpOnly:true,sameSite:'no_restriction'}]});
 
+test('browser prewarm reuses its selected login without querying or importing a new account',async t=>{
+ const f=fixture(t);f.seed('A','default','one');const ticket=f.pool.ticket('A');
+ await f.pool.prewarmBrowser(ticket.token);assert(f.pool.engine.sessions.has('A'));assert.equal(f.calls.length,0);
+ const session=f.pool.engine.sessions.get('A');await f.pool.exchange(ticket.token,{revision:0,snapshot:empty()});assert.equal(f.pool.engine.sessions.get('A'),session);
+ f.profiles.empty={soutijiangAccounts:{items:[]}};const blank=f.pool.ticket('empty');await f.pool.prewarmBrowser(blank.token);assert(!f.pool.engine.sessions.has('empty'));
+});
+test('invalidated prewarm tickets cannot switch a later browser selection',async t=>{
+ const f=fixture(t);f.seed('A','default','one');let release,entered;const ready=new Promise(resolve=>{entered=resolve;});const held=f.pool.lock('A',()=>new Promise(resolve=>{release=resolve;entered();}));
+ await ready;const old=f.pool.ticket('A');const warm=f.pool.prewarmBrowser(old.token);f.pool.ticket('A');release();await held;await warm;assert(!f.pool.engine.sessions.has('A'));
+});
+
 test('search methods belong to each bank login, retain legacy defaults and survive reload',async t=>{
  const f=fixture(t);f.profiles.A.soutijiangMethods={screenshot:true,solve:false};f.seed('A','default','one');await f.pool.state('A',{connect:true});const second=await f.add('A','two');
  const key=f.pool.view('A').connectionKey;
@@ -93,11 +104,36 @@ test('pending scans stay out of the account list and repeated Add reuses the pen
  f.seed('A',first.selectedId,'one');const ready=await f.pool.state('A',{slotId:first.selectedId,connect:true});assert.equal(ready.accounts.length,1);
  await f.pool.logout('A',{slotId:first.selectedId});assert.deepEqual(f.pool.view('A').accounts,[]);
 });
+test('browser VIP solve limit persists per identity, invalidates checks and expires at Beijing midnight',async t=>{
+ const f=fixture(t);f.seed('A','default','one');await f.pool.state('A',{connect:true});
+ const ticket=f.pool.ticket('A'),first=await f.pool.exchange(ticket.token,{snapshot:login('one'),revision:0});
+ const before=f.pool.view('A').connectionKey;
+ const quota={identity:Auth.identity(login('one')),method:'solve',error:4002,message:'今日VIP所享答题次数已达上限。'};
+ const result=await f.pool.browserQuota(ticket.token,{revision:first.revision,quota});
+ assert.equal(result.reason,'exhausted');assert.match(result.message,/自动答题额度已耗尽/);assert.doesNotMatch(result.message,/重新登录/);
+ const state=f.pool.view('A');assert.notEqual(state.connectionKey,before);
+ const row=state.accounts[0];assert(row.enabled&&row.solveExhausted&&!row.screenshotExhausted&&!row.attention&&!row.blocked);
+ const reloaded=f.reload();assert(reloaded.view('A').accounts[0].solveExhausted);
+ f.setNow(Date.parse('2026-11-22T16:00:00Z'));
+ assert.equal(reloaded.view('A').accounts[0].solveExhausted,false);
+ assert.equal(reloaded.view('A').connectionKey,before);
+});
+test('automatic browser rotation keeps automatic mode, respects today on restart and clears overnight',async t=>{
+ const f=fixture(t);f.seed('A','default','one');await f.pool.state('A',{connect:true});
+ const next=await f.add('A','two'),ticket=f.pool.ticket('A');
+ const first=await f.pool.exchange(ticket.token,{snapshot:login('one'),revision:0});
+ const quota={identity:Auth.identity(login('one')),method:'solve',error:4002};
+ assert((await f.pool.browserQuota(ticket.token,{revision:first.revision,quota})).rotated);
+ const rotated=await f.pool.exchange(ticket.token,{snapshot:login('one'),revision:first.revision});
+ assert.equal(Auth.user(rotated.snapshot).providerUid,'two');assert.equal(f.pool.view('A').browserAccountExplicit,false);
+ const reopened=f.reload();assert.equal(reopened.browserAccount('A'),next);assert.equal(reopened.bankPreferred('A'),'default');
+ f.setNow(Date.parse('2026-11-22T16:00:00Z'));assert.equal(reopened.browserAccount('A'),'default');
+});
 test('browser solve quota rotates even a manually selected login, independent of bank toggles',async t=>{
  const f=fixture(t);f.seed('A','default','one');await f.pool.state('A',{connect:true});const next=await f.add('A','two');await f.pool.change('A',{action:'set-enabled',id:next,enabled:false});await f.pool.change('A',{action:'select',id:'default'});
  const ticket=f.pool.ticket('A'),first=await f.pool.exchange(ticket.token,{snapshot:login('one'),revision:0});
  const quota={identity:Auth.identity(login('one')),method:'solve',error:4002,message:''};
- const result=await f.pool.browserQuota(ticket.token,{revision:first.revision,quota});assert.equal(result.rotated,true);assert.equal(f.pool.browserAccount('A'),'default');
+ const result=await f.pool.browserQuota(ticket.token,{revision:first.revision,quota});assert.equal(result.rotated,true);assert.equal(f.pool.browserAccount('A'),'default');assert.match(result.message,/自动答题额度已耗尽.*切换到账号 2/);
  assert.equal(f.pool.rows('A')[0].solveExhausted,true);assert.equal(f.pool.rows('A')[0].screenshotExhausted,false);assert.equal(f.calls.length,0);
  const shared=await f.pool.exchange(ticket.token,{snapshot:login('one'),revision:first.revision});assert.equal(Auth.user(shared.snapshot).providerUid,'two');assert.equal(f.pool.browserAccount('A'),next);
  assert.equal((await f.pool.browserQuota(ticket.token,{revision:shared.revision,quota})).reason,'stale');assert.equal(f.pool.browserAccount('A'),next);
@@ -112,19 +148,19 @@ test('browser rotation skips an invalid next login and immediately selects the f
  const f=fixture(t);f.seed('A','default','one');await f.pool.state('A',{connect:true});const next=await f.add('A','two');await f.add('A','three');f.auth.set(f.pool.profile('A',next),empty());
  const ticket=f.pool.ticket('A'),first=await f.pool.exchange(ticket.token,{snapshot:login('one'),revision:0});
  const rotated=await f.pool.browserQuota(ticket.token,{revision:first.revision,quota:{identity:Auth.identity(login('one')),method:'solve',error:4002}});assert.equal(rotated.rotated,true);assert.equal(f.calls.length,0);assert.equal(f.pool.attention.find('A',next).state,'pending');
- const result=await f.pool.exchange(ticket.token,{snapshot:login('one'),revision:first.revision});assert.equal(Auth.user(result.snapshot).providerUid,'three');
+ const result=await f.pool.exchange(ticket.token,{snapshot:login('one'),revision:first.revision});assert.equal(Auth.user(result.snapshot).providerUid,'three');assert.equal(result.resumeSolve,true);
 });
 test('a fresh manual login during quota checking wins over pending rotation',async t=>{
  const f=fixture(t);f.seed('A','default','one');await f.pool.state('A',{connect:true});await f.add('A','two');
  const ticket=f.pool.ticket('A'),first=await f.pool.exchange(ticket.token,{snapshot:login('one'),revision:0});
  await f.pool.browserQuota(ticket.token,{revision:first.revision,quota:{identity:Auth.identity(login('one')),method:'solve',error:4002}});
- const next=await f.pool.exchange(ticket.token,{snapshot:login('manual-new'),revision:first.revision});assert.equal(next.snapshot,null);assert.equal(f.pool.view('A').name,'用户 manual-new');
+ const next=await f.pool.exchange(ticket.token,{snapshot:login('manual-new'),revision:first.revision});assert.equal(next.snapshot,null);assert.equal(next.resumeSolve,undefined);assert.equal(f.pool.view('A').name,'用户 manual-new');
 });
-function fixture(t){
+function fixture(t,{image=async()=> 'data:image/jpeg;base64,Zml4dHVyZQ=='}={}){
  const base=path.resolve(process.env.XBT_TEST_TMP||process.cwd()),root=fs.mkdtempSync(path.join(base,'souti-pool-'));let now=Date.parse('2026-11-22T09:00:00Z');
  const profiles={A:{soutijiangEnabled:true,soutijiangAccounts:{items:[{id:'default',remark:''}]}},B:{soutijiangEnabled:true,soutijiangAccounts:{items:[{id:'default',remark:''}]}}},auth=new Map(),calls=[],replies=new Map();
  const factory=async input=>{let closed=false;const file=input.profile;auth.set(file,auth.get(file)||empty());return {
-  readAuth:async()=>structuredClone(auth.get(file)),applyAuth:async value=>auth.set(file,structuredClone(Auth.normalize(value))),user:async()=>Auth.user(auth.get(file)),image:async()=> 'data:image/jpeg;base64,Zml4dHVyZQ==',loginQr:async()=>({qrImage:'data:image/png;base64,Zml4dHVyZQ=='}),closed:()=>closed,close:async()=>{closed=true;},
+  readAuth:async()=>structuredClone(auth.get(file)),applyAuth:async value=>auth.set(file,structuredClone(Auth.normalize(value))),user:async()=>Auth.user(auth.get(file)),image,loginQr:async()=>({qrImage:'data:image/png;base64,Zml4dHVyZQ=='}),closed:()=>closed,close:async()=>{closed=true;},
   message:async type=>{if(type==='updateUserInfo')return {};if(type==='LogOut'){auth.set(file,empty());return {success:true};}return request(type);},screenshot:async()=>request('screenshot'),screenshotAi:async()=>request('screenshot-ai')
  };function request(type){const id=Auth.user(auth.get(file)).providerUid;calls.push({id,type});const value=replies.get(id)?.shift()||(type==='screenshot-ai'?{message:{errNo:0,aiText:'# 答案\nA'}}:structuredClone(hit));if(value instanceof Error)throw value;return typeof value==='function'?value():value;}};
  const controller={data:{profiles},persist(){}},pools=[];const reload=()=>{const next=createPool({root,controller,clock:()=>now,minimumIntervalMs:0,sessionFactory:factory});next.engine.extension=()=>({installed:true,compatible:true,version:'1.17.6'});pools.push(next);return next;},pool=reload();
@@ -165,7 +201,9 @@ test('both explicit quota limits advance to the next account, in user order',asy
  const f=fixture(t);f.seed('A','default','one');const second=await f.add('A','two');f.replies.set('one',[{message:{errNo:1},transport:{errstr:'今日截图搜题次数已耗尽'}},{errNo:4002}]);
  assert.deepEqual(await f.pool.query('A',question),{kind:'hit',answer:'A'});assert.deepEqual(f.calls.map(x=>x.id),['one','one','two']);assert.equal(f.pool.view('A').browserAccountId,second);
  assert.equal(f.pool.view('A').accounts[0].screenshotExhausted,true);assert.equal(f.pool.view('A').accounts[0].solveExhausted,true);
+ const active=f.pool.engine.sessions.get('A');assert.ok(active);
  await f.pool.query('A',{...question,title:'二加一等于多少？'});assert.equal(f.calls.filter(x=>x.id==='one').length,2);
+ assert.equal(f.pool.engine.sessions.get('A'),active,'known exhausted logins must not restart the active helper');
  f.setNow(Date.parse('2026-11-22T16:00:01Z'));await f.pool.query('A',question);assert.equal(f.calls.at(-1).id,'one');assert.equal(f.pool.view('A').accounts[0].screenshotUsed,1);
 });
 for(const [label,response,code]of [['verification',{message:{errNo:410004}},'soutijiang_verification_required'],['login',{message:{errNo:303}},'soutijiang_login_required']])test(label+' immediately advances while one nonblocking reminder stays pending',async t=>{
@@ -174,7 +212,30 @@ for(const [label,response,code]of [['verification',{message:{errNo:410004}},'sou
 test('a transient network error leaves the provider available for a later question',async t=>{const f=fixture(t);f.seed('A','default','one');await f.add('A','two');f.replies.set('one',[Error('network')]);await assert.rejects(f.pool.query('A',question),error=>error.code==='soutijiang_request_failed');assert.equal(f.pool.attention.items.length,0);assert.deepEqual(f.calls.map(x=>x.id),['one']);});
 test('bank miss uses the same login AI tab and never spends a second account quota',async t=>{const f=fixture(t);f.seed('A','default','one');await f.add('A','two');f.replies.set('one',[{message:{errNo:0,list:[]}},{message:{errNo:0,aiText:'# 答案\nA'}}]);assert.deepEqual(await f.pool.query('A',question),{kind:'hit',answer:'A'});assert.deepEqual(f.calls,[{id:'one',type:'screenshot'},{id:'one',type:'screenshot-ai'}]);});
 test('same official login shares quota accounting across local records',async t=>{const f=fixture(t);f.seed('A','default','same');await f.add('A','same');await f.pool.query('A',question);assert.deepEqual(f.pool.view('A').accounts.map(x=>x.screenshotUsed),[1,1]);});
-test('repeated concurrent requests share one official query',async t=>{const f=fixture(t);f.seed('A','default','one');const results=await Promise.all([f.pool.query('A',question),f.pool.query('A',question)]);assert.deepEqual(results[0],results[1]);assert.equal(f.calls.length,1);});
+test('repeated concurrent requests share one official query despite different gateway time remaining',async t=>{
+ const f=fixture(t);f.seed('A','default','one');
+ const results=await Promise.all([f.pool.query('A',{...question,timeoutMs:60000}),f.pool.query('A',{...question,timeoutMs:59999})]);
+ assert.deepEqual(results[0],results[1]);assert.equal(f.calls.length,1);
+});
+test('a disabled channel does not revive an exhausted login until explicitly re-enabled',async t=>{
+ const f=fixture(t);f.seed('A','default','one');await f.add('A','two');
+ const change=screenshot=>f.pool.change('A',{action:'set-methods',id:'default',methods:{screenshot,solve:true}});
+ await change(false);f.replies.set('one',[{errNo:4002}]);await f.pool.query('A',question);
+ const active=f.pool.engine.sessions.get('A');assert.ok(active);
+ await f.pool.query('A',question);assert.equal(f.pool.engine.sessions.get('A'),active);
+ await change(true);await f.pool.query('A',question);
+ assert.deepEqual(f.calls.map(x=>[x.id,x.type]),[['one','SolveExercise'],['two','screenshot'],['two','screenshot'],['one','screenshot']]);
+});
+test('a long passage can continue on the next solve-enabled login without marking screenshot quota exhausted',async t=>{
+ const f=fixture(t,{image:async()=>{throw Object.assign(new Error('render limit'),{code:'soutijiang_image_too_large'});}});
+ f.seed('A','default','one');
+ await f.pool.change('A',{action:'set-methods',id:'default',methods:{screenshot:true,solve:false}});
+ await assert.rejects(f.pool.query('A',question),e=>e.code==='soutijiang_image_too_large');
+ const second=await f.add('A','two');
+ await f.pool.change('A',{action:'set-methods',id:second,methods:{screenshot:false,solve:true}});
+ f.replies.set('two',[{errNo:0,result:{option:'A'}}]);assert.equal((await f.pool.query('A',question)).answer,'A');
+ assert.deepEqual(f.calls,[{id:'two',type:'SolveExercise'}]);assert.equal(f.pool.rows('A')[0].screenshotExhausted,false);
+});
 test('a bank login supplies the plugin without a second login operation',async t=>{
  const f=fixture(t);f.seed('A','default','one');const ticket=f.pool.ticket('A');const result=await f.pool.exchange(ticket.token,{snapshot:empty(),revision:0});assert.equal(Auth.user(result.snapshot).providerUid,'one');assert.equal(f.calls.length,0);assert.deepEqual(f.pool.view('B').accounts,[]);
  assert(!JSON.stringify(f.pool.view('A')).includes('private-'));assert(!fs.readFileSync(f.pool.file,'utf8').includes('private-'));

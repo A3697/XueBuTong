@@ -24,6 +24,7 @@ class ActivityTests(unittest.TestCase):
    batch.query(self.question('First question'),None);batch.query(self.question('First question'),None);batch.query(self.question('Second question'),None)
   finally:batch.close()
   self.assertEqual([e['payload']['completed'] for e in self.events],[1,2]);self.assertEqual([e['payload']['total'] for e in self.events],[2,2])
+  self.assertEqual((self.state['queried'],self.state['found']),(2,1))
   self.assertTrue(all(e['type']=='integration.answer-progress' for e in self.events));self.assertTrue(all(e['payload']['batch_id']==batch.batch_id for e in self.events))
   self.assertTrue(all(e['payload']['queue_index']==2 and e['payload']['chapter_id']=='chapter-fixture' for e in self.events))
  def test_lookup_error_never_claims_progress(self):

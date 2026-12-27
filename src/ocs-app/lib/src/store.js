@@ -53,11 +53,11 @@ exports.store = new electron_store_1.default();
 /**
  * 获取解密后的渲染进程数据
  */
-function getDecryptedRenderData() {
-    var _a, _b, _c;
-    if (typeof ((_a = exports.store === null || exports.store === void 0 ? void 0 : exports.store.store) === null || _a === void 0 ? void 0 : _a.render) === 'string') {
-        return JSON.parse(electron_1.safeStorage.decryptString(Buffer.from((_b = exports.store === null || exports.store === void 0 ? void 0 : exports.store.store) === null || _b === void 0 ? void 0 : _b.render, 'base64')));
-    }
-    return ((_c = exports.store === null || exports.store === void 0 ? void 0 : exports.store.store) === null || _c === void 0 ? void 0 : _c.render) || {};
+function getDecryptedRenderData(snapshot = exports.store.store) {
+    // electron-store reads its file on each .store access.
+    const render = snapshot.render;
+    return typeof render === 'string'
+        ? JSON.parse(electron_1.safeStorage.decryptString(Buffer.from(render, 'base64')))
+        : render || {};
 }
 exports.getDecryptedRenderData = getDecryptedRenderData;
